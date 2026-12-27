@@ -194,10 +194,10 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
               aria-label="9ja Boutique Stores Home"
             >
               <span className="font-sans text-lg font-extrabold tracking-[0.16em] uppercase">
-                9JA BOUTIQUE STORES
+                9JA
               </span>
               <span className="hidden text-[10px] font-semibold tracking-[0.2em] text-ink-muted uppercase sm:inline">
-                Boutique
+                Boutique Stores
               </span>
             </Link>
           ) : (
