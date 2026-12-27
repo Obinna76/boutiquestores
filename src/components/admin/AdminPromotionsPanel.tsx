@@ -539,7 +539,7 @@ export function AdminPromotionsPanel() {
                 <input className={inputClass} value={draft.ctaLabel} disabled={locked} maxLength={40} onChange={(e) => update("ctaLabel", e.target.value)} placeholder="Shop the sale" />
               </Field>
               <Field label="Button link">
-                <input className={inputClass} value={draft.ctaUrl} disabled={locked} onChange={(e) => update("ctaUrl", e.target.value)} placeholder="https://www.ogobestboutique.com.ng/shop" />
+                <input className={inputClass} value={draft.ctaUrl} disabled={locked} onChange={(e) => update("ctaUrl", e.target.value)} placeholder="https://www.boutiquestores.ng/shop" />
               </Field>
             </div>
           </Section>
@@ -587,7 +587,7 @@ export function AdminPromotionsPanel() {
             </div>
           </Section>
 
-          {!isPost && <Section title="Send" hint="Sent from promotions@ogobestboutique.com.ng. Customers who unsubscribed are skipped.">
+          {!isPost && <Section title="Send" hint="Sent from promotions@boutiquestores.ng. Customers who unsubscribed are skipped.">
             {status === "sent" && (
               <div className="grid grid-cols-3 gap-3 text-center">
                 <Stat label="Sent" value={stats.sent} />

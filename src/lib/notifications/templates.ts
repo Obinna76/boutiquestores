@@ -8,7 +8,7 @@ export interface OrderEmailLine {
   lineKobo: number;
 }
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.ogobestboutique.com.ng";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.boutiquestores.ng";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
@@ -145,7 +145,7 @@ export function applicationDecision(input: { to: string; name: string; role: App
   const body = text([
     input.approved
       ? `Hi ${name}, your ${label} application has been approved. Open your workspace: ${SITE}${ROLE_PATH[input.role]}`
-      : `Hi ${name}, we are unable to approve your ${label} application at this time. Contact support at support@ogobestboutique.com.ng.`,
+      : `Hi ${name}, we are unable to approve your ${label} application at this time. Contact support at support@boutiquestores.ng.`,
   ]);
   return { category: "accounts", to: input.to, subject, html, text: body };
 }

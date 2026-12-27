@@ -48,5 +48,5 @@ export function PolicySection({ heading, children }: { heading: string; children
 }
 
 export function supportEmail(): string {
-  return process.env.SUPPORT_EMAIL || "support@ogobestboutique.com.ng";
+  return process.env.SUPPORT_EMAIL || "support@boutiquestores.ng";
 }
