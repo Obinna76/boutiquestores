@@ -7,10 +7,9 @@ import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { AuthModal } from "@/components/account/AuthModal";
 import { WelcomeModal } from "@/components/account/WelcomeModal";
-import { PromoBanner } from "@/components/layout/PromoBanner";
 import { useAccountStore } from "@/lib/store/account-store";
 
-export function StorefrontShell({ children }: { children: React.ReactNode }) {
+export function StorefrontShell({ children, topStrip }: { children: React.ReactNode; topStrip?: React.ReactNode }) {
   const pathname = usePathname();
   const isAdminRoute = pathname.startsWith("/admin");
   const isPartnerRoute = pathname.startsWith("/business");
@@ -33,8 +32,7 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink">
-      <PromoBanner />
-      <Navbar />
+      <Navbar strip={topStrip} />
       <div className="flex-1">{children}</div>
       <Footer />
       <CartDrawer />

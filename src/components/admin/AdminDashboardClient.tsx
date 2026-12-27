@@ -45,6 +45,8 @@ import { AdminRefundsPanel } from "@/components/admin/AdminRefundsPanel";
 import { AdminSettingsPanel } from "@/components/admin/AdminSettingsPanel";
 import { AdminPayoutsPanel } from "@/components/admin/AdminPayoutsPanel";
 import { AdminPromotionsPanel } from "@/components/admin/AdminPromotionsPanel";
+import { motion, LayoutGroup } from "motion/react";
+import { DashMotion, FadeSection } from "@/components/ui/motion";
 
 type AdminTab = "overview" | "orders" | "store_orders" | "riders" | "officers" | "confirm_payment" | "products" | "sellers" | "collection" | "ready_delivery" | "payouts" | "promotions" | "customers" | "settings";
 
@@ -84,6 +86,7 @@ export function AdminDashboardClient() {
   const updateSettings = useAdminStore((state) => state.updateSettings);
 
   const orders = useAdminStore((state) => state.orders);
+  const ordersLoaded = useAdminStore((state) => state.ordersLoaded);
   const deleteOrder = useAdminStore((state) => state.deleteOrder);
   const clearAllOrders = useAdminStore((state) => state.clearAllOrders);
 
@@ -311,17 +314,22 @@ export function AdminDashboardClient() {
                   <button
                     type="button"
                     onClick={() => handleSelectTab(item.id)}
-                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
-                      isActive
-                        ? "bg-white text-[#111111] shadow-2xs"
-                        : "text-[#5D5952] hover:bg-white/60 hover:text-[#111111]"
+                    className={`relative flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+                      isActive ? "text-[#111111]" : "text-[#5D5952] hover:bg-white/60 hover:text-[#111111]"
                     }`}
                   >
-                    <span className="flex items-center gap-2.5">
+                    {isActive && (
+                      <motion.span
+                        layoutId="admin-nav-pill"
+                        aria-hidden
+                        className="absolute inset-0 rounded-xl bg-white shadow-2xs"
+                      />
+                    )}
+                    <span className="relative flex items-center gap-2.5">
                       <Icon className="h-4 w-4" />
                       {item.label}
                     </span>
-                    <span className="flex items-center gap-1">
+                    <span className="relative flex items-center gap-1">
                       {typeof item.badge === "number" && item.badge > 0 && (
                         <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">
                           {item.badge}
@@ -423,7 +431,7 @@ export function AdminDashboardClient() {
       <div className="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 overflow-hidden bg-surface shadow-xs sm:rounded-3xl sm:border sm:border-[#ECE8E1]">
         {/* Desktop Sidebar */}
         <aside className="hidden w-64 shrink-0 overflow-y-auto overscroll-contain border-r border-[#ECE8E1] bg-[#F7F5F2]/65 [scrollbar-width:thin] lg:block">
-          {sidebarContent}
+          <LayoutGroup id="admin-nav-desktop">{sidebarContent}</LayoutGroup>
         </aside>
 
         {/* Mobile Sidebar Drawer */}
@@ -442,7 +450,7 @@ export function AdminDashboardClient() {
               >
                 <X className="h-4 w-4" />
               </button>
-              {sidebarContent}
+              <LayoutGroup id="admin-nav-mobile">{sidebarContent}</LayoutGroup>
             </aside>
           </div>
         )}
@@ -503,10 +511,13 @@ export function AdminDashboardClient() {
 
           {/* Active Tab Content */}
           <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 [scrollbar-width:thin] sm:p-8">
+            <DashMotion>
+            <FadeSection key={activeTab}>
             {activeTab === "overview" && (
               <AdminOverview
                 products={products}
                 orders={orders}
+                ordersLoaded={ordersLoaded}
                 onManageOrder={handleManageOrder}
                 onGoToOrders={() => setActiveTab("orders")}
               />
@@ -608,6 +619,8 @@ export function AdminDashboardClient() {
                 onSaveSettings={updateSettings}
               />
             )}
+            </FadeSection>
+            </DashMotion>
           </div>
         </div>
       </div>

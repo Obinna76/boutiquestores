@@ -29,6 +29,8 @@ interface AdminStoreState {
   products: Product[];
   productsLoaded: boolean;
   orders: Order[];
+  /** True once the first orders snapshot has arrived, or the sync failed. */
+  ordersLoaded: boolean;
   settings: StoreSettings;
   syncError: string | null;
   startSync: () => () => void;
@@ -82,6 +84,7 @@ export const useAdminStore = create<AdminStoreState>()((set, get) => {
     products: [],
     productsLoaded: false,
     orders: [],
+    ordersLoaded: false,
     settings: DEFAULT_SETTINGS,
     syncError: null,
 
@@ -96,8 +99,11 @@ export const useAdminStore = create<AdminStoreState>()((set, get) => {
         onError,
       );
       const unsubOrders = subscribeToAdminOrders(
-        (orders) => set({ orders }),
-        onError,
+        (orders) => set({ orders, ordersLoaded: true }),
+        (error: Error) => {
+          report(error);
+          set({ ordersLoaded: true });
+        },
       );
       return () => {
         unsubProducts();

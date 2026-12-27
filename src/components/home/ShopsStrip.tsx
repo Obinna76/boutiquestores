@@ -2,43 +2,43 @@ import Image from "next/image";
 import Link from "next/link";
 import { listApprovedShops } from "@/lib/sellers/shops";
 
-/** Every approved seller shop with a photo, as a horizontal strip. Renders nothing when there are none. */
+/**
+ * Compact row of approved seller shops, shown just under the top navigation on every storefront page.
+ * Renders nothing when there are no approved shops.
+ */
 export async function ShopsStrip() {
   const shops = await listApprovedShops();
   if (shops.length === 0) return null;
 
   return (
-    <section id="shops" className="bg-surface py-4 sm:py-14">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-        <div className="text-center">
-          <p className="text-[11px] font-semibold tracking-[0.22em] text-[#6E6A63] uppercase">Our sellers</p>
-        </div>
+    <nav aria-label="Our sellers" className="bg-surface">
+      <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2.5 sm:px-6 lg:px-10">
+        <p className="hidden shrink-0 text-[11px] font-semibold tracking-[0.18em] text-[#6E6A63] uppercase md:block">
+          Our sellers
+        </p>
 
-        <ul className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:thin]">
+        <ul className="flex min-w-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {shops.map((shop) => (
-            <li key={shop.id} className="w-56 shrink-0 snap-start sm:w-64">
+            <li key={shop.id} className="snap-start shrink-0">
               <Link
                 href={`/seller/${shop.slug}`}
-                className="group block overflow-hidden rounded-2xl border border-[#ECE8E1] bg-white transition duration-300 hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(0,0,0,0.08)]"
+                className="group flex items-center gap-2.5 rounded-full bg-[#F9D7E2] py-1 pr-4 pl-1 transition hover:bg-[#F4C2D3]"
               >
-                <div className="relative aspect-[4/3] bg-[#EFEDE8]">
+                <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-[#EFEDE8]">
                   <Image
                     src={shop.imageUrl}
                     alt={shop.imageAlt || shop.name}
                     fill
-                    sizes="256px"
-                    className="object-cover transition duration-500 group-hover:scale-105"
+                    sizes="32px"
+                    className="object-cover transition duration-500 group-hover:scale-110"
                   />
-                </div>
-                <div className="p-4">
-                  <p className="truncate font-display text-base font-bold text-[#111111]">{shop.name}</p>
-                  {shop.location && <p className="mt-1 text-xs text-[#6E6A63]">{shop.location}</p>}
-                </div>
+                </span>
+                <span className="whitespace-nowrap text-xs font-semibold text-[#5A1630]">{shop.name}</span>
               </Link>
             </li>
           ))}
         </ul>
       </div>
-    </section>
+    </nav>
   );
 }

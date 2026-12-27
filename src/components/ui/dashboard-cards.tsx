@@ -1,4 +1,7 @@
-import type { ComponentType, ReactNode } from "react";
+"use client";
+
+import { useId, type ComponentType, type ReactNode } from "react";
+import { LayoutGroup, motion } from "motion/react";
 
 /** A white card with a title, an optional count and an optional action. Shared by the seller and collection dashboards. */
 export function DashCard({
@@ -84,23 +87,30 @@ export interface DashNavItem<K extends string> {
   badgeLabel?: string;
 }
 
-/** Section tabs: four equal tabs on phones, a sidebar on desktop. */
+/**
+ * Section tabs: four equal tabs on phones, a sidebar on desktop.
+ * With `animated`, the active highlight slides between tabs instead of jumping.
+ */
 export function DashNav<K extends string>({
   ariaLabel,
   items,
   active,
   onSelect,
+  animated = false,
 }: {
   ariaLabel: string;
   items: DashNavItem<K>[];
   active: K;
   onSelect: (key: K) => void;
+  animated?: boolean;
 }) {
-  return (
+  const groupId = useId();
+  const nav = (
     <nav aria-label={ariaLabel} className="grid grid-cols-4 gap-1 rounded-2xl border border-[#E7E3DB] bg-white p-1 lg:flex lg:flex-col lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0">
       {items.map((item) => {
         const selected = active === item.key;
         const Icon = item.icon;
+        const slides = animated && selected;
         return (
           <button
             key={item.key}
@@ -108,11 +118,20 @@ export function DashNav<K extends string>({
             onClick={() => onSelect(item.key)}
             aria-current={selected ? "page" : undefined}
             className={`relative flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-2.5 text-center transition lg:flex-row lg:justify-between lg:gap-3 lg:rounded-2xl lg:px-4 lg:py-3 lg:text-left ${
-              selected ? "bg-[#111111] text-white" : "text-[#111111] hover:bg-[#F7F5F2]"
+              selected ? (animated ? "text-white" : "bg-[#111111] text-white") : "text-[#111111] hover:bg-[#F7F5F2]"
             }`}
           >
-            <Icon className="h-4 w-4 lg:hidden" />
-            <span className="text-[11px] leading-tight font-semibold sm:text-xs lg:text-sm">{item.label}</span>
+            {slides && (
+              <motion.span
+                layoutId="dash-nav-pill"
+                aria-hidden
+                className="absolute inset-0 rounded-xl bg-[#111111] lg:rounded-2xl"
+              />
+            )}
+            <span className="relative flex flex-col items-center gap-1 lg:flex-row lg:gap-3">
+              <Icon className="h-4 w-4 lg:hidden" />
+              <span className="text-[11px] leading-tight font-semibold sm:text-xs lg:text-sm">{item.label}</span>
+            </span>
             {item.badge !== undefined && item.badge > 0 && (
               <span
                 aria-label={item.badgeLabel ?? `${item.badge} waiting`}
@@ -126,4 +145,5 @@ export function DashNav<K extends string>({
       })}
     </nav>
   );
+  return <LayoutGroup id={groupId}>{nav}</LayoutGroup>;
 }

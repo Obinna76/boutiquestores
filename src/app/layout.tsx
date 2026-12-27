@@ -1,8 +1,13 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { STORE_INFO } from "@/lib/constants/store";
 import { StorefrontShell } from "@/components/layout/StorefrontShell";
 import { PartnerRedirect } from "@/components/partner/PartnerRedirect";
+import { ShopsStrip } from "@/components/home/ShopsStrip";
+import { CategoryStrip } from "@/components/home/CategoryStrip";
+import { getPublishedProducts } from "@/lib/data/products";
+import { getUniqueColors, getUniqueSizes } from "@/lib/utils/catalog";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -50,11 +55,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const products = await getPublishedProducts();
+  const allVariants = products.flatMap((p) => p.variants);
+  const sizes = getUniqueSizes(allVariants);
+  const colors = getUniqueColors(allVariants);
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ClothingStore",
@@ -92,7 +102,18 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <PartnerRedirect />
-        <StorefrontShell>{children}</StorefrontShell>
+        <StorefrontShell
+          topStrip={
+            <>
+              <ShopsStrip />
+              <Suspense fallback={null}>
+                <CategoryStrip sizes={sizes} colors={colors} />
+              </Suspense>
+            </>
+          }
+        >
+          {children}
+        </StorefrontShell>
       </body>
     </html>
   );

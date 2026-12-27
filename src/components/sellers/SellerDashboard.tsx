@@ -17,6 +17,7 @@ import {
 import { SELLER_DELIVERY_LABELS, SELLER_DELIVERY_STEPS, sellerOrderStatusLabel } from "@/lib/sellers/delivery-steps";
 import { TrackingCard } from "@/components/ui/TrackingCard";
 import { DashNav, type DashNavItem } from "@/components/ui/dashboard-cards";
+import { DashMotion, FadeSection, Skeleton } from "@/components/ui/motion";
 import { ClipboardList, Home, Package } from "lucide-react";
 import { useAccountStore } from "@/lib/store/account-store";
 import { logOut } from "@/lib/firebase/account";
@@ -134,40 +135,44 @@ export function SellerDashboard() {
 
   return (
     <Shell>
-      <PayoutAccountPrompt
-        bank={seller.bank}
-        onSaved={(bank) => setSeller((prev) => (prev ? { ...prev, bank } : prev))}
-      />
-      <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <DashNav ariaLabel="Seller sections" items={navItems} active={tab} onSelect={setTab} />
-        </aside>
+      <DashMotion>
+        <PayoutAccountPrompt
+          bank={seller.bank}
+          onSaved={(bank) => setSeller((prev) => (prev ? { ...prev, bank } : prev))}
+        />
+        <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
+          <aside className="lg:sticky lg:top-24 lg:self-start">
+            <DashNav ariaLabel="Seller sections" items={navItems} active={tab} onSelect={setTab} animated />
+          </aside>
 
-        <div className="min-w-0">
-          {tab === "overview" && (
-            <SellerOverview
-              seller={seller}
-              orders={orders}
-              ordersLoaded={ordersLoaded}
-              waitingCount={waitingCount}
-              onOpenOrders={() => setTab("orders")}
-              onOpenProducts={() => setTab("products")}
-            />
-          )}
-          {tab === "products" && (
-            <div className="space-y-4">
-              <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">Products</h2>
-              <SellerProductsTab />
-            </div>
-          )}
-          {tab === "orders" && (
-            <div className="space-y-4">
-              <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">Orders</h2>
-              <SellerOrdersTab orders={orders} loaded={ordersLoaded} error={ordersError} />
-            </div>
-          )}
+          <div className="min-w-0">
+            <FadeSection key={tab}>
+              {tab === "overview" && (
+                <SellerOverview
+                  seller={seller}
+                  orders={orders}
+                  ordersLoaded={ordersLoaded}
+                  waitingCount={waitingCount}
+                  onOpenOrders={() => setTab("orders")}
+                  onOpenProducts={() => setTab("products")}
+                />
+              )}
+              {tab === "products" && (
+                <div className="space-y-4">
+                  <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">Products</h2>
+                  <SellerProductsTab />
+                </div>
+              )}
+              {tab === "orders" && (
+                <div className="space-y-4">
+                  <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">Orders</h2>
+                  <SellerOrdersTab orders={orders} loaded={ordersLoaded} error={ordersError} />
+                </div>
+              )}
+            </FadeSection>
+          </div>
         </div>
-      </div>
+      </DashMotion>
     </Shell>
   );
 }
@@ -206,7 +211,11 @@ function SellerProductsTab() {
         </p>
       )}
       {loading ? (
-        <p className="text-sm text-[#6E6A63]">Loading products…</p>
+        <div className="space-y-3" aria-label="Loading products">
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
       ) : (
         <AdminProductsPanel
           products={products}
@@ -245,7 +254,14 @@ function SellerOrdersTab({
   loaded: boolean;
   error: string | null;
 }) {
-  if (!loaded) return <p className="text-sm text-[#6E6A63]">Loading orders…</p>;
+  if (!loaded) {
+    return (
+      <div className="space-y-3" aria-label="Loading orders">
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-20 w-full" />
+      </div>
+    );
+  }
   if (orders.length === 0) {
     return (
       <p className="rounded-2xl border border-dashed border-[#DED9D0] p-6 text-center text-sm text-[#6E6A63]">

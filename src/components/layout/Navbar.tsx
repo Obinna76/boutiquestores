@@ -66,7 +66,8 @@ function useIsClient(): boolean {
   );
 }
 
-export function Navbar() {
+/** `strip` is rendered inside the sticky header, directly under the main navigation row. */
+export function Navbar({ strip }: { strip?: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const isLanding = pathname === "/";
@@ -142,7 +143,7 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#ECE8E1] bg-surface/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 bg-surface">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
         {/* Left: Mobile Menu (or Back outside the landing page) + Brand Wordmark */}
         <div className="flex items-center gap-3">
@@ -333,6 +334,8 @@ export function Navbar() {
           </form>
         </div>
       )}
+
+      {strip}
 
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (

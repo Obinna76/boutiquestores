@@ -41,9 +41,8 @@ export default async function CategoryShopPage({
 
   return (
     <ShopCatalogClient
-      key={match.slug}
       products={products}
-      initialCategory={match.slug}
+      filters={{ category: match.slug, query: "", inStockOnly: false, sort: "featured" }}
     />
   );
 }

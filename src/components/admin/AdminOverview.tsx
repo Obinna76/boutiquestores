@@ -15,11 +15,14 @@ import {
 import { formatNaira } from "@/lib/utils/currency";
 import { getProductTotalStock } from "@/lib/utils/catalog";
 import { formatTrackingDate } from "@/lib/tracking/tracking-service";
+import { Skeleton, Stagger, StaggerItem } from "@/components/ui/motion";
 import type { Order, PaymentMethod, Product } from "@/types/store";
 
 interface AdminOverviewProps {
   products: Product[];
   orders: Order[];
+  /** False until the first orders snapshot arrives. Order-based figures show placeholders until then. */
+  ordersLoaded: boolean;
   onManageOrder: (orderId: string) => void;
   onGoToOrders: () => void;
 }
@@ -94,6 +97,7 @@ function buildSmoothPath(points: Array<{ x: number; y: number }>): string {
 export function AdminOverview({
   products,
   orders,
+  ordersLoaded,
   onManageOrder,
   onGoToOrders,
 }: AdminOverviewProps) {
@@ -178,8 +182,8 @@ export function AdminOverview({
   return (
     <div className="space-y-6">
       {/* 4 KPI Cards (matching Saledash top row in warm-neutral palette) */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="flex items-center gap-3.5 rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2]/80 p-4">
+      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StaggerItem className="flex items-center gap-3.5 rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2]/80 p-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#111111] shadow-2xs">
             <Package className="h-5 w-5" />
           </div>
@@ -194,44 +198,52 @@ export function AdminOverview({
               </span>
             </div>
           </div>
-        </div>
+        </StaggerItem>
 
-        <div className="flex items-center gap-3.5 rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2]/80 p-4">
+        <StaggerItem className="flex items-center gap-3.5 rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2]/80 p-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#111111] shadow-2xs">
             <CheckCircle2 className="h-5 w-5" />
           </div>
           <div>
             <p className="text-xs text-[#6E6A63]">Paid orders</p>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="font-sans text-xl font-extrabold text-[#111111]">
-                {paidOrders.length}
-              </span>
+              {ordersLoaded ? (
+                <span className="font-sans text-xl font-extrabold text-[#111111]">
+                  {paidOrders.length}
+                </span>
+              ) : (
+                <Skeleton className="h-6 w-12" />
+              )}
               <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-700">
                 <ArrowUpRight className="h-3 w-3" />
                 Verified
               </span>
             </div>
           </div>
-        </div>
+        </StaggerItem>
 
-        <div className="flex items-center gap-3.5 rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2]/80 p-4">
+        <StaggerItem className="flex items-center gap-3.5 rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2]/80 p-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#111111] shadow-2xs">
             <Clock className="h-5 w-5" />
           </div>
           <div>
             <p className="text-xs text-[#6E6A63]">Pending / Pickup</p>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="font-sans text-xl font-extrabold text-[#111111]">
-                {pendingOrders.length}
-              </span>
+              {ordersLoaded ? (
+                <span className="font-sans text-xl font-extrabold text-[#111111]">
+                  {pendingOrders.length}
+                </span>
+              ) : (
+                <Skeleton className="h-6 w-12" />
+              )}
               <span className="text-[11px] font-semibold text-amber-700">
                 Actionable
               </span>
             </div>
           </div>
-        </div>
+        </StaggerItem>
 
-        <div className="flex items-center gap-3.5 rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2]/80 p-4">
+        <StaggerItem className="flex items-center gap-3.5 rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2]/80 p-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#111111] shadow-2xs">
             <Award className="h-5 w-5" />
           </div>
@@ -246,8 +258,8 @@ export function AdminOverview({
               </span>
             </div>
           </div>
-        </div>
-      </div>
+        </StaggerItem>
+      </Stagger>
 
       {/* Sales Report Card (Left revenue + timeframe pills, Right SVG curve + dark tooltip) */}
       <div className="rounded-2xl border border-[#ECE8E1] bg-surface p-6">
@@ -428,7 +440,18 @@ export function AdminOverview({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#ECE8E1]">
-                {filteredOrders.map((order) => {
+                {!ordersLoaded && (
+                  <tr>
+                    <td colSpan={6} className="py-4">
+                      <div className="space-y-3" aria-label="Loading orders">
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-3/4" />
+                      </div>
+                    </td>
+                  </tr>
+                )}
+                {ordersLoaded && filteredOrders.map((order) => {
                   const badge = CHANNEL_BADGE[order.paymentMethod];
                   return (
                     <tr

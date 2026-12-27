@@ -18,7 +18,7 @@ export async function NewArrivalsSection() {
   })).filter((group) => group.items.length > 0);
 
   return (
-    <section id="new-arrivals" className="bg-surface sm:py-16">
+    <section id="new-arrivals" className="bg-surface py-8 sm:py-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         <div className="text-center">
           <p className="text-[11px] font-semibold tracking-[0.22em] text-[#6E6A63] uppercase">

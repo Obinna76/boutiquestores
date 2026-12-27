@@ -11,6 +11,7 @@ import type { Product, Seller } from "@/types/store";
 import type { SellerOrderView } from "@/lib/sellers/seller-orders";
 import { DashCard, DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
 import { ShopLinkShare } from "@/components/sellers/ShopLinkShare";
+import { Skeleton, Stagger, StaggerItem } from "@/components/ui/motion";
 
 const LOW_STOCK = 2;
 const DAYS = 7;
@@ -109,19 +110,33 @@ export function SellerOverview({ seller, orders, ordersLoaded, waitingCount, onO
 
       {seller.status === "approved" && <ShopLinkShare />}
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <DashStat label="Total sales" value={formatNaira(salesKobo)} hint="Paid orders, your items" icon={TrendingUp} />
-        <DashStat label="Earnings" value={formatNaira(earningsKobo)} hint={`After ${seller.commissionPercent}% commission`} icon={Store} />
-        <DashStat
-          label="To hand over"
-          value={String(waitingCount)}
-          hint="Items to pack and deliver"
-          icon={Clock}
-          onClick={onOpenOrders}
-          highlight={waitingCount > 0}
-        />
-        <DashStat label="Paid orders" value={String(paid.length)} hint="Orders with your items" icon={ArrowRight} onClick={onOpenOrders} />
-      </div>
+      <Stagger className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <StaggerItem className="h-full">
+          <DashStat label="Total sales" value={ordersLoaded ? formatNaira(salesKobo) : "—"} hint="Paid orders, your items" icon={TrendingUp} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Earnings" value={ordersLoaded ? formatNaira(earningsKobo) : "—"} hint={`After ${seller.commissionPercent}% commission`} icon={Store} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat
+            label="To hand over"
+            value={ordersLoaded ? String(waitingCount) : "—"}
+            hint="Items to pack and deliver"
+            icon={Clock}
+            onClick={onOpenOrders}
+            highlight={waitingCount > 0}
+          />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat
+            label="Paid orders"
+            value={ordersLoaded ? String(paid.length) : "—"}
+            hint="Orders with your items"
+            icon={ArrowRight}
+            onClick={onOpenOrders}
+          />
+        </StaggerItem>
+      </Stagger>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <DashCard title="Sales this week" className="lg:col-span-2">
@@ -161,7 +176,11 @@ export function SellerOverview({ seller, orders, ordersLoaded, waitingCount, onO
 
         <DashCard title="Stock alerts" action={{ label: "Products", onClick: onOpenProducts }}>
           {!products ? (
-            <p className="text-sm text-[#6E6A63]">Loading…</p>
+            <div className="space-y-2.5" aria-label="Loading stock">
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-3/4" />
+            </div>
           ) : lowStock.length === 0 ? (
             <DashEmpty text={`Every variant has at least ${LOW_STOCK + 1} in stock.`} />
           ) : (
@@ -183,7 +202,11 @@ export function SellerOverview({ seller, orders, ordersLoaded, waitingCount, onO
 
       <DashCard title="Recent orders" action={{ label: "All orders", onClick: onOpenOrders }}>
         {!ordersLoaded ? (
-          <p className="text-sm text-[#6E6A63]">Loading orders…</p>
+          <div className="space-y-3" aria-label="Loading recent orders">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-3/4" />
+          </div>
         ) : recent.length === 0 ? (
           <DashEmpty text="No orders with your products yet." />
         ) : (
