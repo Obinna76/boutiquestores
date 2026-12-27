@@ -57,7 +57,7 @@ export async function markSellerCollected(orderId: string, sellerId: string): Pr
     let advanced: Order = { ...order, sellerDeliveries: deliveries };
     const withDeliveries = advanced;
     if (allResolved) {
-      advanced = applyStage(advanced, "packed", "Packed at OgoBest Boutique", now);
+      advanced = applyStage(advanced, "packed", "Packed at 9ja Boutique Stores", now);
       if (isSameStateOrder(order)) {
         advanced = applyStage(advanced, "in_transit", IN_TRANSIT_SAME_STATE_LOCATION, now);
       }

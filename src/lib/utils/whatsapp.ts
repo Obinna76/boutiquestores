@@ -31,7 +31,7 @@ export function buildSellerWhatsAppUrl(params: {
 }): string | null {
   const phone = normalizeNigerianWhatsApp(params.sellerWhatsApp);
   if (!phone) return null;
-  const message = `Hello ${params.sellerName}, this is OgoBest Boutique about order ${params.orderCode}. Please bring your items to the collection centre.`;
+  const message = `Hello ${params.sellerName}, this is 9ja Boutique Stores about order ${params.orderCode}. Please bring your items to the collection centre.`;
   return buildWhatsAppUrl(message, phone);
 }
 
@@ -51,7 +51,7 @@ export function buildProductWhatsAppUrl(params: {
       : "";
   const urlLine = params.productUrl ? `\nLink: ${params.productUrl}` : "";
 
-  const message = `Hello OgoBest Boutique! I'm interested in:\n*${params.productName}*${variantText}\nPrice: ${formatNaira(params.priceKobo)}${urlLine}\nIs this available?`;
+  const message = `Hello 9ja Boutique Stores! I'm interested in:\n*${params.productName}*${variantText}\nPrice: ${formatNaira(params.priceKobo)}${urlLine}\nIs this available?`;
   return buildWhatsAppUrl(message);
 }
 
@@ -63,6 +63,6 @@ export function buildTransferProofWhatsAppUrl(params: {
   totalKobo: number;
   customerName: string;
 }): string {
-  const message = `Hello OgoBest Boutique! I just made a bank transfer for my order:\nOrder Code: *${params.orderCode}*\nName: ${params.customerName}\nAmount: ${formatNaira(params.totalKobo)}\nI'm attaching my payment receipt below.`;
+  const message = `Hello 9ja Boutique Stores! I just made a bank transfer for my order:\nOrder Code: *${params.orderCode}*\nName: ${params.customerName}\nAmount: ${formatNaira(params.totalKobo)}\nI'm attaching my payment receipt below.`;
   return buildWhatsAppUrl(message);
 }

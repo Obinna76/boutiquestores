@@ -3,20 +3,20 @@ import Link from "next/link";
 import { PartnerCard, PartnerHeader } from "@/components/partner/ui";
 import { HubRedirect } from "@/components/partner/HubRedirect";
 
-const BUSINESS_DESCRIPTION = "Workspaces for OgoBest riders, sellers and collection officers.";
+const BUSINESS_DESCRIPTION = "Workspaces for 9ja Boutique Stores riders, sellers and collection officers.";
 
 export const metadata: Metadata = {
-  title: "OgoBest Business",
+  title: "9ja Boutique Stores Business",
   description: BUSINESS_DESCRIPTION,
   openGraph: {
-    title: "OgoBest Business",
+    title: "9ja Boutique Stores Business",
     description: BUSINESS_DESCRIPTION,
     url: "/business",
-    images: [{ url: "/images/ogobestbusiness.jpg", width: 1672, height: 941, type: "image/jpeg", alt: "OgoBest Business" }],
+    images: [{ url: "/images/ogobestbusiness.jpg", width: 1672, height: 941, type: "image/jpeg", alt: "9ja Boutique Stores Business" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "OgoBest Business",
+    title: "9ja Boutique Stores Business",
     description: BUSINESS_DESCRIPTION,
     images: ["/images/ogobestbusiness.jpg"],
   },
@@ -32,7 +32,7 @@ export default function PartnerHubPage() {
   return (
     <div className="space-y-6">
       <HubRedirect />
-      <PartnerHeader eyebrow="OgoBest Business" title="Choose your workspace"subtitle="Pick your business type to log in or join." />
+      <PartnerHeader eyebrow="9ja Boutique Stores Business" title="Choose your workspace"subtitle="Pick your business type to log in or join." />
       <div className="grid gap-3 sm:grid-cols-3">
         {WORKSPACES.map((w) => (
           <Link key={w.href} href={w.href} className="group">

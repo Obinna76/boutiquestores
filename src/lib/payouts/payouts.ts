@@ -266,7 +266,7 @@ export async function processPayout(id: string): Promise<PayoutStatus> {
       amountKobo: payout.amountKobo,
       recipientCode,
       reference: payout.reference,
-      reason: `OgoBest ${payout.type === "seller" ? "sale" : "delivery"} ${payout.orderCode}`,
+      reason: `9ja Boutique Stores ${payout.type === "seller" ? "sale" : "delivery"} ${payout.orderCode}`,
     });
     return applyPaystackStatus(id, transfer.status);
   } catch (error) {

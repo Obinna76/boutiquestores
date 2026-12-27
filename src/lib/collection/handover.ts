@@ -83,7 +83,7 @@ export async function handBucketToRider(input: HandInput): Promise<number> {
 
       const carrier: CarrierInfo = { courierName: company, ...(waybill ? { waybillNumber: waybill } : {}) };
       let next: Order = { ...order, dispatchedBuckets, carrierInfo: carrier };
-      next = applyStage(next, "packed", "Packed at OgoBest Boutique", timestamp);
+      next = applyStage(next, "packed", "Packed at 9ja Boutique Stores", timestamp);
       next = applyStage(next, "dispatched", "Dispatched from the boutique", timestamp);
       next = applyStage(next, "in_transit", `In transit to ${stateName(input.destState)}`, timestamp);
 

@@ -1,7 +1,7 @@
 import type { SellerDeliveryStatus } from "@/types/store";
 
 /**
- * Steps a seller moves through, in order. The seller can't mark "collected"; OgoBest does that
+ * Steps a seller moves through, in order. The seller can't mark "collected"; 9ja Boutique Stores does that
  * after checking the goods in at the collection centre. Safe to use in the browser.
  */
 export const SELLER_DELIVERY_STEPS: SellerDeliveryStatus[] = [
@@ -14,7 +14,7 @@ export const SELLER_DELIVERY_LABELS: Record<SellerDeliveryStatus, string> = {
   awaiting_packing: "Awaiting packing",
   packed: "Packed",
   at_collection_centre: "Delivered to collection centre",
-  collected: "Collected by OgoBest",
+  collected: "Collected by 9ja Boutique Stores",
   dispatched: "Dispatched",
   out_for_delivery: "Out for delivery",
   delivered: "Delivered",

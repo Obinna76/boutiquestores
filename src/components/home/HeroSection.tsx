@@ -66,7 +66,7 @@ export function HeroSection() {
           <div className="relative h-full w-full overflow-hidden lg:[mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.85)_14%,black_26%),linear-gradient(to_left,transparent_0%,rgba(0,0,0,0.85)_10%,black_22%)] lg:[mask-composite:intersect] lg:[-webkit-mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.85)_14%,black_26%),linear-gradient(to_left,transparent_0%,rgba(0,0,0,0.85)_10%,black_22%)] lg:[-webkit-mask-composite:source-in]">
             <Image
               src="/images/hero-editorial.jpg"
-              alt="OgoBest Boutique modern editorial fashion lookbook"
+              alt="9ja Boutique Stores modern editorial fashion lookbook"
               fill
               priority
               sizes="(max-width: 1024px) 100vw, 56vw"

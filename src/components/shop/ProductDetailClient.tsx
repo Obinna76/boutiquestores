@@ -548,7 +548,7 @@ export function ProductDetailClient({
                   YOU MAY ALSO LIKE
                 </p>
                 <h2 className="mt-1 font-sans text-2xl font-extrabold text-[#111111]">
-                  More From OgoBest Boutique
+                  More From 9ja Boutique Stores
                 </h2>
               </div>
               <Link

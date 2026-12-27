@@ -113,7 +113,7 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
   const paymentBadge = PAYMENT_STATUS_BADGES[order.paymentStatus];
 
   const supportUrl = buildWhatsAppUrl(
-    `Hello OgoBest Boutique! I need an update on Order *${order.orderCode}*.`,
+    `Hello 9ja Boutique Stores! I need an update on Order *${order.orderCode}*.`,
   );
 
   const transferProofUrl = buildTransferProofWhatsAppUrl({
@@ -239,14 +239,14 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
                   {order.carrierInfo?.riderName ||
                     order.carrierInfo?.courierName ||
                     (order.fulfillmentType === "pickup"
-                      ? "OgoBest Pickup Counter"
-                      : "OgoBest Dispatch Team")}
+                      ? "9ja Boutique Stores Pickup Counter"
+                      : "9ja Boutique Stores Dispatch Team")}
                 </p>
                 <p className="text-[11px] text-white/65">
                   {order.carrierInfo?.waybillNumber
                     ? `Waybill: ${order.carrierInfo.waybillNumber}`
                     : order.carrierInfo?.courierName ||
-                      "OgoBest boutique"}
+                      "9ja Boutique Stores boutique"}
                 </p>
               </div>
             </div>
@@ -320,7 +320,7 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
 
           {completedAt ? (
             <p className="mt-4 rounded-xl bg-emerald-50 p-4 text-xs font-semibold text-emerald-700">
-              Order completed. Thank you for shopping with OgoBest.
+              Order completed. Thank you for shopping with 9ja Boutique Stores.
             </p>
           ) : showConfirm ? (
             <div className="mt-4 space-y-2.5 rounded-xl bg-[#F7F5F2] p-4 text-xs text-[#4D4942]">

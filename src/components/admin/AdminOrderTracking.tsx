@@ -43,7 +43,7 @@ interface AdminOrderTrackingProps {
 }
 
 const LOCATION_PRESETS = [
-  "Packed at OgoBest Boutique",
+  "Packed at 9ja Boutique Stores",
   "Dispatched from the boutique",
   "In Transit — New Haven / Independence Layout",
   "Sent via Peace Mass Transit Waybill",

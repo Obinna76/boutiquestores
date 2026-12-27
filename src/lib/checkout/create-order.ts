@@ -196,8 +196,8 @@ export async function createOrder(request: CheckoutRequest): Promise<Order> {
                 ? "pay_on_delivery"
                 : "pay_on_pickup";
         const initialLocation = isPickup
-          ? "OgoBest Boutique (Alaba Market, Lagos or Ogbete Main Market, Enugu)"
-          : "Order received at OgoBest Boutique";
+          ? "9ja Boutique Stores (Alaba Market, Lagos or Ogbete Main Market, Enugu)"
+          : "Order received at 9ja Boutique Stores";
         const sellerIds = [
           ...new Set(orderItems.map((item) => item.sellerId).filter((id): id is string => Boolean(id))),
         ];

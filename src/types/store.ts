@@ -270,7 +270,7 @@ export type SellerDeliveryStatus =
   | "delivered"
   /** The seller has taken their items to a collection centre (seller marks this). */
   | "at_collection_centre"
-  /** OgoBest has checked in the goods at the collection centre (admin marks this). */
+  /** 9ja Boutique Stores has checked in the goods at the collection centre (admin marks this). */
   | "collected"
   /** The seller missed the delivery deadline. Their items were cancelled. */
   | "cancelled";

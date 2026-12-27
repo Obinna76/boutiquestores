@@ -70,7 +70,7 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
     );
   }, []);
 
-  // Tab 1: goods the seller has already brought to this centre, waiting for OgoBest to confirm.
+  // Tab 1: goods the seller has already brought to this centre, waiting for 9ja Boutique Stores to confirm.
   const awaiting: AwaitingGoods[] = useMemo(
     () => (orders ? (buildAwaitingByState(orders, sellers).get(stateId) ?? []) : []),
     [orders, sellers, stateId],

@@ -39,9 +39,9 @@ export function defaultLocationFor(
 ): string {
   switch (stage) {
     case "payment_confirmed":
-      return "Payment confirmed at OgoBest Boutique";
+      return "Payment confirmed at 9ja Boutique Stores";
     case "packed":
-      return "Packed at OgoBest Boutique";
+      return "Packed at 9ja Boutique Stores";
     case "dispatched":
       return "Dispatched from the boutique";
     case "in_transit":

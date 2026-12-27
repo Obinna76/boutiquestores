@@ -145,7 +145,7 @@ export function AdminDashboardClient() {
     [orders],
   );
 
-  // Seller goods brought to a collection centre and waiting for OgoBest to confirm collection.
+  // Seller goods brought to a collection centre and waiting for 9ja Boutique Stores to confirm collection.
   const collectionWaitingCount = useMemo(
     () =>
       orders.reduce(
@@ -281,7 +281,7 @@ export function AdminDashboardClient() {
           <Link href="/" className="flex items-center gap-2.5">
             <Image
               src="/images/logo.webp"
-              alt="OgoBest Boutique"
+              alt="9ja Boutique Stores"
               width={1024}
               height={1024}
               className="h-12 w-auto"

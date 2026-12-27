@@ -27,8 +27,8 @@ export const DELIVERY_ZONES: Array<{
 ];
 
 export const DEFAULT_BANK_TRANSFER: BankTransferDetails = {
-  bankName: "OgoBest Business Bank (Placeholder)",
-  accountName: "OgoBest Boutique",
+  bankName: "9ja Boutique Stores Business Bank (Placeholder)",
+  accountName: "9ja Boutique Stores",
   accountNumber: "0000000000",
 };
 

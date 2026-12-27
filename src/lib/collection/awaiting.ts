@@ -66,7 +66,7 @@ export function buildOutstandingByState(orders: Order[], sellers: Seller[]): Map
   return byState;
 }
 
-/** One seller's goods at a collection centre that OgoBest has not yet confirmed. */
+/** One seller's goods at a collection centre that 9ja Boutique Stores has not yet confirmed. */
 export interface AwaitingGoods {
   orderId: string;
   orderCode: string;

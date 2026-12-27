@@ -73,7 +73,7 @@ export const MOCK_ORDERS: Order[] = [
       {
         status: "packed",
         title: "Packed at Boutique",
-        location: "OgoBest Boutique, Ogbete Main Market, Enugu",
+        location: "9ja Boutique Stores, Ogbete Main Market, Enugu",
         note: "Items inspected and sealed.",
         timestamp: "2026-12-06T11:05:00.000Z",
       },
@@ -87,7 +87,7 @@ export const MOCK_ORDERS: Order[] = [
       {
         status: "order_placed",
         title: "Order Placed",
-        location: "OgoBest Boutique Online",
+        location: "9ja Boutique Stores Online",
         timestamp: "2026-12-06T10:10:00.000Z",
       },
     ],
@@ -147,13 +147,13 @@ export const MOCK_ORDERS: Order[] = [
       {
         status: "packed",
         title: "Packed at Boutique",
-        location: "OgoBest Boutique, Ogbete Main Market, Enugu",
+        location: "9ja Boutique Stores, Ogbete Main Market, Enugu",
         timestamp: "2026-12-05T09:45:00.000Z",
       },
       {
         status: "order_placed",
         title: "Order Placed",
-        location: "OgoBest Boutique Online",
+        location: "9ja Boutique Stores Online",
         timestamp: "2026-12-05T08:30:00.000Z",
       },
     ],
@@ -187,20 +187,20 @@ export const MOCK_ORDERS: Order[] = [
     paymentMethod: "pay_on_pickup",
     paymentStatus: "pay_on_pickup",
     trackingStatus: "ready_for_pickup",
-    currentLocation: "OgoBest Boutique, Ogbete Main Market, Holy Ghost Park, Enugu",
+    currentLocation: "9ja Boutique Stores, Ogbete Main Market, Holy Ghost Park, Enugu",
     estimatedDelivery: "Ready today until 4:00 PM (Mon–Sat)",
     trackingHistory: [
       {
         status: "ready_for_pickup",
         title: "Ready for Pickup",
-        location: "OgoBest Boutique, Ogbete Main Market, Enugu",
+        location: "9ja Boutique Stores, Ogbete Main Market, Enugu",
         note: "Reserved at counter. Pay on collection.",
         timestamp: "2026-12-06T09:30:00.000Z",
       },
       {
         status: "order_placed",
         title: "Order Placed",
-        location: "OgoBest Boutique Online",
+        location: "9ja Boutique Stores Online",
         timestamp: "2026-12-06T08:45:00.000Z",
       },
     ],

@@ -547,7 +547,7 @@ export function AdminProductsPanel({
             .replace(/(^-|-$)/g, "")}-${suffix}`,
       name,
       description:
-        draft.description.trim() || "Curated piece from OgoBest Boutique, Nigeria.",
+        draft.description.trim() || "Curated piece from 9ja Boutique Stores, Nigeria.",
       category: draft.category,
       priceKobo: nairaToKobo(priceNum),
       images:
@@ -1182,7 +1182,7 @@ export function AdminProductsPanel({
                       ) : (
                         <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600">
                           <BadgeCheck className="h-3.5 w-3.5" />
-                          OgoBest Admin
+                          9ja Boutique Stores Admin
                         </p>
                       )
                     )}

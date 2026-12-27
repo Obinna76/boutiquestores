@@ -4,9 +4,9 @@ import type { MetadataRoute } from "next";
 export type BusinessAppType = "rider" | "seller" | "collection";
 
 const APP_NAMES: Record<BusinessAppType, string> = {
-  rider: "OgoBest Rider",
-  seller: "OgoBest Seller",
-  collection: "OgoBest Collection",
+  rider: "9ja Boutique Stores Rider",
+  seller: "9ja Boutique Stores Seller",
+  collection: "9ja Boutique Stores Collection",
 };
 
 /**
@@ -20,7 +20,7 @@ export function businessManifest(type: BusinessAppType): MetadataRoute.Manifest 
     id: start,
     name,
     short_name: name,
-    description: "OgoBest Business workspace.",
+    description: "9ja Boutique Stores Business workspace.",
     start_url: start,
     scope: "/business/",
     display: "standalone",

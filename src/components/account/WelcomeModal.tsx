@@ -18,7 +18,7 @@ export function WelcomeModal() {
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-8"
       role="dialog"
       aria-modal="true"
-      aria-label="Welcome to OgoBest Boutique"
+      aria-label="Welcome to 9ja Boutique Stores"
     >
       <div className="relative w-full max-w-sm rounded-3xl border border-[#ECE8E1] bg-surface p-8 text-center shadow-xl">
         <button

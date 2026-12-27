@@ -46,7 +46,7 @@ function ShareBody({
   onCopy: (value: boolean) => void;
   onFail: (value: boolean) => void;
 }) {
-  const message = `Shop with me on OgoBest Boutique: ${link}`;
+  const message = `Shop with me on 9ja Boutique Stores: ${link}`;
 
   async function copyLink() {
     onFail(false);

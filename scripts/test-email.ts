@@ -14,9 +14,9 @@ async function main() {
   const sent = await sendEmail({
     category: "accounts",
     to,
-    subject: "OgoBest Boutique email test",
-    html: "<p>This is a test email from your local OgoBest Boutique app.</p>",
-    text: "This is a test email from your local OgoBest Boutique app.",
+    subject: "9ja Boutique Stores email test",
+    html: "<p>This is a test email from your local 9ja Boutique Stores app.</p>",
+    text: "This is a test email from your local 9ja Boutique Stores app.",
   });
 
   if (!sent) {

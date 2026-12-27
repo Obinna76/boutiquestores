@@ -21,12 +21,12 @@ function layout(title: string, bodyHtml: string, ctaUrl?: string, ctaLabel?: str
     : "";
   return `<!doctype html><html><body style="margin:0;background:#F6F4EF;font-family:Arial,Helvetica,sans-serif;color:#111111">
 <div style="max-width:560px;margin:0 auto;padding:32px 20px">
-<p style="margin:0 0 20px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#6B6B6B">OgoBest Boutique</p>
+<p style="margin:0 0 20px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#6B6B6B">9ja Boutique Stores</p>
 <div style="background:#ffffff;border:1px solid #E6E1D8;border-radius:16px;padding:28px">
 <h1 style="margin:0 0 16px;font-size:20px">${escapeHtml(title)}</h1>
 <div style="font-size:15px;line-height:1.6">${bodyHtml}</div>${cta}
 </div>
-<p style="margin:20px 0 0;font-size:12px;color:#8A8A8A">You are receiving this because of activity on your OgoBest Boutique account.</p>
+<p style="margin:20px 0 0;font-size:12px;color:#8A8A8A">You are receiving this because of activity on your 9ja Boutique Stores account.</p>
 </div></body></html>`;
 }
 
@@ -109,7 +109,7 @@ export function payoutFailed(input: { to: string; name: string; amountKobo: numb
 
 export function riderApproved(input: { to: string; name: string }): EmailMessage {
   const name = input.name.trim() || "there";
-  const subject = "Your OgoBest rider application has been approved";
+  const subject = "Your 9ja Boutique Stores rider application has been approved";
   const html = layout(
     "Your rider application is approved",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(name)}, your rider application has been approved. You can now sign in and open your rider workspace.</p>`,
@@ -222,9 +222,9 @@ export function welcomeCustomer(input: { to: string } & WelcomeDetails): EmailMe
         `<tr><td style="padding:6px 12px 6px 0;color:#6B6B6B;vertical-align:top">${label}</td><td style="padding:6px 0">${escapeHtml(value)}</td></tr>`,
     )
     .join("");
-  const subject = "Welcome to OgoBest Boutique: your account details";
+  const subject = "Welcome to 9ja Boutique Stores: your account details";
   const html = layout(
-    "Welcome to OgoBest Boutique",
+    "Welcome to 9ja Boutique Stores",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(name)}, your account is ready. Here are the details you gave us:</p><table style="border-collapse:collapse;margin-top:8px">${table}</table><p style="margin:14px 0 0">If anything is wrong, update it in your account or reply to this email.</p>`,
     `${SITE}/account`,
     "Open your account",
@@ -243,14 +243,14 @@ export function applicationReceived(input: { to: string; name: string; role: App
   const html = layout(
     "Your application is under review",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(name)},</p>` +
-      `<p style="margin:0 0 12px">Thank you for applying to join OgoBest Boutique as a ${label}. Your application is now under review.</p>` +
+      `<p style="margin:0 0 12px">Thank you for applying to join 9ja Boutique Stores as a ${label}. Your application is now under review.</p>` +
       `<p style="margin:0 0 12px">We will email you as soon as it has been approved. You can start working with us once your account is verified. Until then, there is nothing you need to do.</p>` +
       `<p style="margin:0">Your workspace: <a href="${workspace}" style="color:#111111">${workspace}</a></p>`,
   );
   const body = text([
     `Hi ${name},`,
     "",
-    `Thank you for applying to join OgoBest Boutique as a ${label}. Your application is now under review.`,
+    `Thank you for applying to join 9ja Boutique Stores as a ${label}. Your application is now under review.`,
     "",
     "We will email you as soon as it has been approved. You can start working with us once your account is verified. Until then, there is nothing you need to do.",
     "",

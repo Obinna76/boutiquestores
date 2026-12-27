@@ -36,7 +36,7 @@ export interface SellerOrderView {
   delivery: SellerDelivery;
   /** When this seller must deliver by. Set once the order is paid. */
   deliveryDeadline?: string;
-  /** False until OgoBest confirms payment. The seller may only start packing when this is true. */
+  /** False until 9ja Boutique Stores confirms payment. The seller may only start packing when this is true. */
   readyToPack: boolean;
   /** Same-state orders skip the collection centre: a rider collects from the shop once packed. */
   sameState: boolean;
@@ -159,9 +159,9 @@ export async function advanceSellerDelivery(
     }
     const current = order.sellerDeliveries?.[sellerId]?.status ?? "awaiting_packing";
     if (current === "cancelled") throw new SellerOrderError("These items were cancelled for missing the deadline.", 409);
-    // Once OgoBest has collected the goods, or the order is on an older flow, the seller can't move it.
+    // Once 9ja Boutique Stores has collected the goods, or the order is on an older flow, the seller can't move it.
     if (current !== "awaiting_packing" && SELLER_DELIVERY_STEPS.indexOf(current) === -1) {
-      throw new SellerOrderError("OgoBest has already taken over this order.", 409);
+      throw new SellerOrderError("9ja Boutique Stores has already taken over this order.", 409);
     }
     if (SELLER_DELIVERY_STEPS.indexOf(current) >= nextIndex) {
       throw new SellerOrderError("This step has already been passed.", 409);

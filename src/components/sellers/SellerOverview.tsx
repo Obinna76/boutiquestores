@@ -42,7 +42,7 @@ export function SellerOverview({ seller, orders, ordersLoaded, waitingCount, onO
     };
   }, []);
 
-  // An order is paid once OgoBest confirms payment (readyToPack); only those count as sales.
+  // An order is paid once 9ja Boutique Stores confirms payment (readyToPack); only those count as sales.
   const paid = useMemo(() => orders.filter((o) => o.readyToPack), [orders]);
   const salesKobo = useMemo(() => paid.reduce((sum, o) => sum + o.itemsSubtotalKobo, 0), [paid]);
   const earningsKobo = Math.round((salesKobo * (100 - seller.commissionPercent)) / 100);
@@ -148,7 +148,7 @@ export function SellerOverview({ seller, orders, ordersLoaded, waitingCount, onO
             <Row label="Commission" value={`${seller.commissionPercent}%`} />
             <Row label="State" value={seller.state || "Not set"} />
           </dl>
-          <p className="mt-4 text-[11px] leading-relaxed text-[#6E6A63]">Payouts are paid by OgoBest after each sale is complete.</p>
+          <p className="mt-4 text-[11px] leading-relaxed text-[#6E6A63]">Payouts are paid by 9ja Boutique Stores after each sale is complete.</p>
         </DashCard>
       </div>
 

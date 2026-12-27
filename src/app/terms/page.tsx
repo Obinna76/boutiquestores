@@ -22,8 +22,8 @@ export default function TermsPage() {
         <p>We accept payment through Paystack. Your order is confirmed once payment is verified.</p>
       </PolicySection>
 
-      <PolicySection heading="Sellers on OgoBest">
-        <p>Some products are sold by independent sellers. OgoBest collects payment for them, arranges delivery and pays each seller their share after the order is complete. Each product page names the seller and the state it is sold from.</p>
+      <PolicySection heading="Sellers on 9ja Boutique Stores">
+        <p>Some products are sold by independent sellers. 9ja Boutique Stores collects payment for them, arranges delivery and pays each seller their share after the order is complete. Each product page names the seller and the state it is sold from.</p>
       </PolicySection>
 
       <PolicySection heading="Delivery and confirmation">

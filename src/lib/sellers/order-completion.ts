@@ -6,7 +6,7 @@ import { markOrderDelivered } from "@/lib/tracking/mark-delivered";
 import type { Order, SellerDeliveryStatus, SellerSettlement } from "@/types/store";
 
 /**
- * A seller's part is finished once OgoBest has collected the goods (or it was delivered
+ * A seller's part is finished once 9ja Boutique Stores has collected the goods (or it was delivered
  * under the old flow), or the items were cancelled for missing the deadline.
  */
 export function isResolved(status: SellerDeliveryStatus | undefined): boolean {

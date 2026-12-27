@@ -579,7 +579,7 @@ function DeliveryPage({
   const body = { orderId: pkg.orderId, sellerId: pkg.sellerId };
   const buyerWa = normalizeNigerianWhatsApp(pkg.buyerPhone);
   const waHref = buyerWa
-    ? buildWhatsAppUrl(`Hello ${pkg.buyerName}, this is OgoBest Boutique delivering your order ${pkg.orderCode}.`, buyerWa)
+    ? buildWhatsAppUrl(`Hello ${pkg.buyerName}, this is 9ja Boutique Stores delivering your order ${pkg.orderCode}.`, buyerWa)
     : null;
 
   // The next action depends on where the package is in its journey.

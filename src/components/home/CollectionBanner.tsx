@@ -40,7 +40,7 @@ export function CollectionBanner() {
           <div className="relative aspect-[16/10] w-full lg:col-span-6 lg:aspect-auto lg:h-[360px]">
             <Image
               src="/images/editorial-banner.jpg"
-              alt="OgoBest Boutique everyday collection look"
+              alt="9ja Boutique Stores everyday collection look"
               fill
               sizes="(max-width: 1024px) 100vw, 50vw"
               className="object-cover object-top"

@@ -53,14 +53,14 @@ export async function updateOrder(orderId: string, update: OrderUpdate): Promise
         updatedAt: now,
       };
       if (update.paymentStatus === "paid") {
-        next = applyStage(next, "payment_confirmed", "Payment confirmed at OgoBest Boutique", now);
+        next = applyStage(next, "payment_confirmed", "Payment confirmed at 9ja Boutique Stores", now);
       }
     } else if (update.type === "handed_to_transport") {
       if (isSameStateOrder(order)) {
         throw new CheckoutError("Same-state orders go out for delivery from the boutique, not by transport.", 409);
       }
       if (STAGE_RANK[order.trackingStatus] !== STAGE_RANK.packed) {
-        throw new CheckoutError("The goods must be packed at OgoBest Boutique before they go to transport.", 409);
+        throw new CheckoutError("The goods must be packed at 9ja Boutique Stores before they go to transport.", 409);
       }
       next = { ...order, carrierInfo: { ...order.carrierInfo, ...update.carrierInfo } };
       next = applyStage(next, "dispatched", "Dispatched from the boutique", now);

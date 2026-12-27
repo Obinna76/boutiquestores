@@ -3,7 +3,7 @@ import { AccountPage } from "@/components/account/AccountPage";
 
 export const metadata: Metadata = {
   title: "My account",
-  description: "Your OgoBest Boutique details, delivery state and account.",
+  description: "Your 9ja Boutique Stores details, delivery state and account.",
 };
 
 export default function AccountRoute() {

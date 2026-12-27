@@ -1,7 +1,7 @@
-# OgoBest Boutique — Online Store Implementation Plan
+# 9ja Boutique Stores — Online Store Implementation Plan
 
 ## Store Profile & Technical Stack
-- **Store Name**: OgoBest Boutique
+- **Store Name**: 9ja Boutique Stores
 - **Physical Location**: Ogbete Main Market, Holy Ghost Park, Enugu 400102, Nigeria
 - **Hours**: Monday – Saturday, 8:00 AM – 4:00 PM (Closed Sundays)
 - **Phone / WhatsApp**: `+234 708 331 6507`
@@ -28,7 +28,7 @@
   - `Category` (`womens-wear`, `mens-wear`, `shoes`, `bags`, `accessories`)
   - `CartItem`, `Order`, `TrackingEvent`, `StoreSettings`
 - Create `.env.example` with placeholders for **Firebase**, **Cloudinary**, **Paystack**, **WhatsApp**, and **Bank Transfer** details (ready for you to paste keys later).
-- Set up Nigerian Naira (`₦`) currency formatting utilities and base SEO metadata + `ClothingStore` JSON-LD schema for OgoBest Boutique.
+- Set up Nigerian Naira (`₦`) currency formatting utilities and base SEO metadata + `ClothingStore` JSON-LD schema for 9ja Boutique Stores.
 
 **Exit Criteria**: App boots locally with clean Tailwind styling, typed models, and documented `.env.example`.
 
@@ -38,7 +38,7 @@
 **Goal**: Implement the storefront shell and Home page matching your design.
 
 - Build responsive **Header / Navbar**:
-  - Brand logo/title (**OgoBest Boutique**)
+  - Brand logo/title (**9ja Boutique Stores**)
   - Category links (Women's Wear, Men's Wear, Shoes, Bags, Accessories)
   - Search bar/modal trigger, **Track Order** link, and Cart drawer trigger with item count
 - Build **Footer**:
@@ -152,7 +152,7 @@
 ---
 
 ## Phase 10 — Seller Marketplace *(Built and pushed · Browser testing pending)*
-**Goal**: Let approved local businesses sell through OgoBest Boutique. Customers pay OgoBest; OgoBest handles delivery follow-up and pays each seller manually.
+**Goal**: Let approved local businesses sell through 9ja Boutique Stores. Customers pay 9ja Boutique Stores; 9ja Boutique Stores handles delivery follow-up and pays each seller manually.
 
 **Business rules (agreed)**
 - Commission: 5% per seller.
@@ -271,7 +271,7 @@
 - [x] **Customers cannot apply as a business**; application routes return a message pointing to the Business page.
 - [x] **Business accounts cannot shop**: checkout, likes and order history refuse them (403). Customer pages (`/account`, `/likes`, `/track`, `/orders`) redirect them to their workspace.
 - [x] **Workspace routes moved** from `/partner/...` to `/business/...`. Old `/rider` and `/seller` links redirect to the new pages.
-- [x] **Wording**: "OgoBest Business", "Register a business", "Create business account". The seller page shows login and the application in place, instead of a link to another page.
+- [x] **Wording**: "9ja Boutique Stores Business", "Register a business", "Create business account". The seller page shows login and the application in place, instead of a link to another page.
 - [ ] **Run the one-time migration** `POST /api/admin/partner-accounts` (admin token) so that riders, sellers and officers who applied before this change get the business claim.
 - [ ] Browser test: customer sign-up, Google sign-up, each partner application, business sign-up, redirects.
 
@@ -305,7 +305,7 @@
 ## Phase 16 — Navigation, Admin Tools & Partner Pages *(Built and pushed · browser testing pending)*
 **Goal**: Simpler navigation outside the home page, safe admin deletes, and cleaner partner lists.
 
-- [x] **Header outside the home page**: a back arrow replaces the menu, and the page name replaces the OGOBEST wordmark. Business accounts don't see the cart or likes icons.
+- [x] **Header outside the home page**: a back arrow replaces the menu, and the page name replaces the 9JA BOUTIQUE STORES wordmark. Business accounts don't see the cart or likes icons.
 - [x] **Admin delete** for riders, collection officers and sellers. A seller with any order cannot be deleted; deleting a seller also removes their products.
 - [x] **Partner lists**: compact one-row tracking cards for riders (buckets, single deliveries), sellers (orders) and collection officers.
 - [x] **Rider delivery page**: route map backdrop on the tracking card.

@@ -7,7 +7,7 @@ import { NewsletterBand } from "@/components/layout/NewsletterBand";
 
 export function Footer() {
   const whatsappHref = buildWhatsAppUrl(
-    "Hello OgoBest Boutique! I'd like to ask about your available styles.",
+    "Hello 9ja Boutique Stores! I'd like to ask about your available styles.",
   );
 
   return (
@@ -19,10 +19,10 @@ export function Footer() {
       <div className="border-t border-[#ECE8E1] bg-canvas">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
           <div className="lg:col-span-2">
-            <Link href="/" className="inline-flex text-ink" aria-label="OgoBest Boutique Home">
+            <Link href="/" className="inline-flex text-ink" aria-label="9ja Boutique Stores Home">
               <Image
                 src="/images/logo.webp"
-                alt="OgoBest Boutique"
+                alt="9ja Boutique Stores"
                 width={1024}
                 height={1024}
                 className="h-20 w-auto"

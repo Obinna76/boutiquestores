@@ -3,7 +3,7 @@ import { SellerOrderDetail } from "@/components/sellers/SellerOrderDetail";
 
 export const metadata: Metadata = {
   title: "Seller order",
-  description: "View and update one of your orders on OgoBest Boutique.",
+  description: "View and update one of your orders on 9ja Boutique Stores.",
 };
 
 export default async function SellerOrderPage({ params }: { params: Promise<{ orderId: string }> }) {

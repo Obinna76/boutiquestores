@@ -85,7 +85,7 @@ export function RiderApplyForm({ onSubmitted }: { onSubmitted: (rider: Rider) =>
     <div className="mx-auto max-w-md space-y-6">
       <div>
         <p className="text-[11px] font-semibold tracking-[0.2em] text-[#6E6A63] uppercase">Rider application</p>
-        <h1 className="mt-1 font-sans text-2xl font-extrabold tracking-tight text-[#111111]">Ride with OgoBest</h1>
+        <h1 className="mt-1 font-sans text-2xl font-extrabold tracking-tight text-[#111111]">Ride with 9ja Boutique Stores</h1>
       </div>
       <PartnerCard className="space-y-6 sm:p-7">
         <Stepper steps={STEPS} current={step} />

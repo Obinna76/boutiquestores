@@ -4,7 +4,7 @@ import { PartnerProfilePage, type PartnerRole } from "@/components/partner/Partn
 
 export const metadata: Metadata = {
   title: "Your profile",
-  description: "View and update your OgoBest partner details.",
+  description: "View and update your 9ja Boutique Stores partner details.",
 };
 
 const ROLES: PartnerRole[] = ["rider", "seller", "collection"];

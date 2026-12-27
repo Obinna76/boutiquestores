@@ -49,7 +49,7 @@ export function SellerPage() {
   return (
     <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
       <div className={cardClass}>
-        <h1 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">Sell on OgoBest</h1>
+        <h1 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">Sell on 9ja Boutique Stores</h1>
 
         {status === "loading" && <p className="mt-4 text-sm text-[#6E6A63]">Loading…</p>}
 

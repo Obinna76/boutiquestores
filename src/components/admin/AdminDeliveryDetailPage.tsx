@@ -97,7 +97,7 @@ export function AdminDeliveryDetailPage({
           waHref={
             buyerWa
               ? buildWhatsAppUrl(
-                  `Hello ${order.customer.fullName}, this is OgoBest Boutique about your delivery ${order.orderCode}.`,
+                  `Hello ${order.customer.fullName}, this is 9ja Boutique Stores about your delivery ${order.orderCode}.`,
                   buyerWa,
                 )
               : null

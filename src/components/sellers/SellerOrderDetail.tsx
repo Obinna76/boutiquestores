@@ -132,7 +132,7 @@ function SellerOrderCard({
         </p>
       )}
 
-      {/* Buyer details are never shown to sellers. OgoBest handles delivery from the collection centre. */}
+      {/* Buyer details are never shown to sellers. 9ja Boutique Stores handles delivery from the collection centre. */}
       <div className="mt-4 grid gap-4 text-xs text-[#4D4942] sm:grid-cols-2">
         <div>
           <p className="font-semibold text-[#111111]">Your items</p>
@@ -173,7 +173,7 @@ function SellerOrderCard({
 
       {next && !order.readyToPack ? (
         <p className="mt-4 text-xs font-semibold text-[#6E6A63]">
-          Packing starts once OgoBest confirms this customer&apos;s payment. You will see the packing button here then.
+          Packing starts once 9ja Boutique Stores confirms this customer&apos;s payment. You will see the packing button here then.
         </p>
       ) : next ? (
         <div className="mt-4 flex flex-wrap items-end gap-2">
@@ -201,9 +201,9 @@ function SellerOrderCard({
       ) : current === "packed" && order.sameState ? (
         <p className="mt-4 text-xs font-semibold text-[#6E6A63]">Packed. Waiting for a rider to collect from your shop.</p>
       ) : current === "at_collection_centre" ? (
-        <p className="mt-4 text-xs font-semibold text-[#6E6A63]">Waiting for OgoBest to confirm collection.</p>
+        <p className="mt-4 text-xs font-semibold text-[#6E6A63]">Waiting for 9ja Boutique Stores to confirm collection.</p>
       ) : current === "collected" ? (
-        <p className="mt-4 text-xs font-semibold text-emerald-700">Collected by OgoBest.</p>
+        <p className="mt-4 text-xs font-semibold text-emerald-700">Collected by 9ja Boutique Stores.</p>
       ) : (
         <p className="mt-4 text-xs font-semibold text-emerald-700">Delivered</p>
       )}

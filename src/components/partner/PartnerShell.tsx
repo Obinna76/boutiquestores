@@ -144,7 +144,7 @@ export function PartnerShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Link href="/business" className="truncate font-sans text-sm font-extrabold tracking-tight whitespace-nowrap">
-              OgoBest <span className="font-medium text-[#6E6A63]">Business</span>
+              9ja Boutique Stores <span className="font-medium text-[#6E6A63]">Business</span>
             </Link>
             {role && (
               <span className="hidden rounded-full bg-[#F7F5F2] px-3 py-1 text-[11px] font-semibold text-[#111111] sm:inline">

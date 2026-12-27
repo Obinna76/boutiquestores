@@ -3,7 +3,7 @@ import { SellerDashboard } from "@/components/sellers/SellerDashboard";
 
 export const metadata: Metadata = {
   title: "Seller workspace",
-  description: "Manage your products and orders on OgoBest Boutique.",
+  description: "Manage your products and orders on 9ja Boutique Stores.",
 };
 
 export default function SellerPage() {

@@ -191,10 +191,10 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
             <Link
               href="/"
               className="flex items-baseline gap-1.5 text-ink"
-              aria-label="OgoBest Boutique Home"
+              aria-label="9ja Boutique Stores Home"
             >
               <span className="font-sans text-lg font-extrabold tracking-[0.16em] uppercase">
-                OGOBEST
+                9JA BOUTIQUE STORES
               </span>
               <span className="hidden text-[10px] font-semibold tracking-[0.2em] text-ink-muted uppercase sm:inline">
                 Boutique

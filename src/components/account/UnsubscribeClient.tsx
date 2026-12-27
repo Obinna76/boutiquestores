@@ -28,7 +28,7 @@ export function UnsubscribeClient({ uid, token }: { uid: string; token: string }
       <div>
         <h1 className="font-display text-2xl font-bold text-ink">You are unsubscribed</h1>
         <p className="mt-3 text-sm leading-6 text-ink-muted">
-          You will no longer receive promotional emails from OgoBest Boutique. You will still get emails about your orders.
+          You will no longer receive promotional emails from 9ja Boutique Stores. You will still get emails about your orders.
         </p>
         <button
           type="button"
@@ -54,7 +54,7 @@ export function UnsubscribeClient({ uid, token }: { uid: string; token: string }
     <div>
       <h1 className="font-display text-2xl font-bold text-ink">Email preferences</h1>
       <p className="mt-3 text-sm leading-6 text-ink-muted">
-        Stop receiving promotional emails from OgoBest Boutique. You will still get emails about your orders.
+        Stop receiving promotional emails from 9ja Boutique Stores. You will still get emails about your orders.
       </p>
       <button
         type="button"

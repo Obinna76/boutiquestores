@@ -17,7 +17,7 @@ export interface EmailMessage {
 const RESEND_URL = "https://api.resend.com/emails";
 const TIMEOUT_MS = 8000;
 const EMAIL_DOMAIN = "ogobestboutique.com.ng";
-const DISPLAY_NAME = "OgoBest Boutique";
+const DISPLAY_NAME = "9ja Boutique Stores";
 /** Where customers' replies go. Must be a real mailbox on the verified domain. */
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || `support@${EMAIL_DOMAIN}`;
 

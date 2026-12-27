@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "OgoBest Rider",
+    title: "9ja Boutique Stores Rider",
     statusBarStyle: "default",
   },
 };

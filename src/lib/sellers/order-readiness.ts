@@ -1,7 +1,7 @@
 import type { Order } from "@/types/store";
 
 /**
- * Online orders are ready for the seller only after OgoBest confirms payment.
+ * Online orders are ready for the seller only after 9ja Boutique Stores confirms payment.
  * Pay on Delivery and Pay on Pickup orders are ready at once.
  */
 export function isReadyToPack(order: Pick<Order, "paymentMethod" | "paymentStatus">): boolean {

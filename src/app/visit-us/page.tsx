@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function VisitUsPage() {
   const whatsappUrl = buildWhatsAppUrl(
-    "Hello OgoBest Boutique! I'd like directions or assistance with an order.",
+    "Hello 9ja Boutique Stores! I'd like directions or assistance with an order.",
   );
   const googleMapsUrl =
     "https://www.google.com/maps/search/?api=1&query=Alaba+Market+Lagos+State";
@@ -208,7 +208,7 @@ export default function VisitUsPage() {
           <div className="overflow-hidden rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2] lg:col-span-6">
             <div className="aspect-[4/3] w-full bg-[#ECE8E1]">
               <iframe
-                title="OgoBest Boutique head office at Alaba Market, Lagos"
+                title="9ja Boutique Stores head office at Alaba Market, Lagos"
                 src="https://www.google.com/maps?q=Alaba+Market,+Lagos+State&output=embed"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
