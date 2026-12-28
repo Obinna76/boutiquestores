@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { listApprovedShops } from "@/lib/sellers/shops";
+import { SellerRail } from "@/components/home/SellerRail";
 
 /**
  * Compact row of approved seller shops, shown just under the top navigation on every storefront page.
@@ -17,7 +18,7 @@ export async function ShopsStrip() {
           Our sellers
         </p>
 
-        <ul className="flex min-w-0 flex-1 overscroll-x-contain gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <SellerRail>
           {shops.map((shop) => (
             <li key={shop.id} className="shrink-0">
               <Link
@@ -37,7 +38,7 @@ export async function ShopsStrip() {
               </Link>
             </li>
           ))}
-        </ul>
+        </SellerRail>
       </div>
     </nav>
   );
