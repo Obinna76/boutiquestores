@@ -9,8 +9,19 @@ import { AuthModal } from "@/components/account/AuthModal";
 import { WelcomeModal } from "@/components/account/WelcomeModal";
 import { useAccountStore } from "@/lib/store/account-store";
 
-/** `topStrip` sits inside the sticky navbar, directly under the main navigation row. */
-export function StorefrontShell({ children, topStrip }: { children: React.ReactNode; topStrip?: React.ReactNode }) {
+/**
+ * `topStrip` sits inside the sticky navbar, under the main navigation row.
+ * `belowHeader` sits in the page itself, under the navbar, and scrolls away with the page.
+ */
+export function StorefrontShell({
+  children,
+  topStrip,
+  belowHeader,
+}: {
+  children: React.ReactNode;
+  topStrip?: React.ReactNode;
+  belowHeader?: React.ReactNode;
+}) {
   const pathname = usePathname();
   const isAdminRoute = pathname.startsWith("/admin");
   const isPartnerRoute = pathname.startsWith("/business");
@@ -34,6 +45,7 @@ export function StorefrontShell({ children, topStrip }: { children: React.ReactN
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink">
       <Navbar strip={topStrip} />
+      {belowHeader}
       <div className="flex-1">{children}</div>
       <Footer />
       <CartDrawer />
