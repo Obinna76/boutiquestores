@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { AudienceTabs } from "@/components/shop/AudienceTabs";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { ProductFilterPanel, type ProductFilterValue } from "@/components/shop/ProductFilterPanel";
+import { ProductTypeLinks } from "@/components/shop/ProductTypeLinks";
 import { ProductImage } from "@/components/shop/ProductImage";
 import { DashMotion } from "@/components/ui/motion";
 import { optimizedImageUrl } from "@/lib/cloudinary/image";
@@ -14,7 +15,8 @@ import { CATEGORY_TONES } from "@/lib/constants/category-tones";
 import { CATEGORIES } from "@/lib/constants/store";
 import { filterAndSortProducts, getUniqueColors, getUniqueSizes, type CatalogSortOption } from "@/lib/utils/catalog";
 import { audienceTabs, categoryAudience, isShopAudience, listingTitle, type AudienceTarget, type ShopAudience } from "@/lib/utils/audience";
-import type { CategorySlug, Product } from "@/types/store";
+import { parseProductType, typesForCategory } from "@/lib/constants/product-types";
+import type { CategorySlug, Product, ProductType } from "@/types/store";
 
 type CategoryFilter = CategorySlug | "all";
 
@@ -43,6 +45,7 @@ export function SellerShopCatalog(props: CatalogProps) {
       search={params.toString()}
       category={category ?? "all"}
       audience={isShopAudience(audience) ? audience : undefined}
+      productType={parseProductType(params.get("type"), category ?? "all")}
       filters={{
         size: params.get("size") ?? "",
         color: params.get("color") ?? "",
@@ -59,6 +62,7 @@ export function SellerShopCatalogView({
   shopImageUrl,
   category,
   audience: requestedAudience,
+  productType,
   sort,
   filters = { size: "", color: "", inStockOnly: false },
   search = "",
@@ -66,6 +70,7 @@ export function SellerShopCatalogView({
   filters?: ProductFilterValue;
   category: CategoryFilter;
   audience?: ShopAudience;
+  productType?: ProductType;
   sort: CatalogSortOption;
   /** The address's current query, so tab links keep the other filters. */
   search?: string;
@@ -81,9 +86,18 @@ export function SellerShopCatalogView({
     color: filters.color || undefined,
     inStockOnly: filters.inStockOnly,
   });
-  const shown = filterAndSortProducts(matching, { category, audience, sort });
-  const heading = category === "all" && !audience ? "All items" : listingTitle(category, audience);
-  const tabs = audienceTabs(matching, category, (target) => filterUrl(search, targetFilters(target)));
+  const onSide = filterAndSortProducts(matching, { category, audience, sort });
+  const shown = filterAndSortProducts(onSide, { productType, sort });
+  // Only the types this seller has, so a small shop is not full of empty choices.
+  const types = typesForCategory(category)
+    .filter((t) => t.slug === productType || products.some((p) => p.category === category && p.productType === t.slug))
+    .map((t) => ({ ...t, count: onSide.filter((p) => p.productType === t.slug).length }));
+  const typeHrefs = Object.fromEntries([
+    ["all", filterUrl(search, { type: undefined })],
+    ...types.map((t) => [t.slug, filterUrl(search, { type: t.slug })]),
+  ]);
+  const heading = category === "all" && !audience ? "All items" : listingTitle(category, audience, productType);
+  const tabs = audienceTabs(productType ? filterAndSortProducts(matching, { productType }) : matching, category, (target) => filterUrl(search, targetFilters(target)));
 
   const tiles = [
     { slug: "all" as const, name: "All items", imageUrl: shopImageUrl, count: products.length, tone: "bg-brand text-white" },
@@ -187,6 +201,12 @@ export function SellerShopCatalogView({
           </div>
         </div>
 
+        {types.length > 0 && (
+          <div className="mt-3">
+            <ProductTypeLinks types={types} active={productType} hrefFor={typeHrefs} onSelect={(type) => openFilter({ type })} />
+          </div>
+        )}
+
         {filterOpen && (
           <div
             id="seller-filters"
@@ -224,7 +244,7 @@ export function SellerShopCatalogView({
         {/* Animates when the filter changes, not on first load. */}
         <AnimatePresence initial={false} mode="popLayout">
           <motion.div
-            key={`${category}-${audience}-${sort}-${filters.size}-${filters.color}-${filters.inStockOnly}`}
+            key={`${category}-${audience}-${productType}-${sort}-${filters.size}-${filters.color}-${filters.inStockOnly}`}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 sm:gap-y-10 md:grid-cols-3 lg:grid-cols-4"
@@ -239,10 +259,10 @@ export function SellerShopCatalogView({
   );
 }
 
-type FilterChanges = Partial<Record<"category" | "for" | "size" | "color" | "stock" | "sort", string | undefined>>;
+type FilterChanges = Partial<Record<"category" | "for" | "type" | "size" | "color" | "stock" | "sort", string | undefined>>;
 
 /** Everything except the sort order. */
-const CLEAR_ALL: FilterChanges = { category: undefined, for: undefined, size: undefined, color: undefined, stock: undefined };
+const CLEAR_ALL: FilterChanges = { category: undefined, for: undefined, type: undefined, size: undefined, color: undefined, stock: undefined };
 
 function targetFilters({ category, audience }: AudienceTarget): FilterChanges {
   return { category: category === "all" ? undefined : category, for: audience };

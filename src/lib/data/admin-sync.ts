@@ -10,7 +10,7 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { getClientAuth, getClientDb } from "@/lib/firebase/client";
-import type { Order, Product, ProductAudience, ProductVariant, StoreSettings } from "@/types/store";
+import type { Order, Product, ProductLabels, ProductVariant, StoreSettings } from "@/types/store";
 
 export const SETTINGS_DOC_PATH = ["storeSettings", "main"] as const;
 
@@ -56,6 +56,7 @@ export async function saveProduct(product: Product): Promise<void> {
     {
       ...data,
       compareAtPriceKobo: data.compareAtPriceKobo ?? deleteField(),
+      productType: data.productType ?? deleteField(),
     },
     { merge: true },
   );
@@ -81,10 +82,10 @@ export async function saveProductPublished(
   });
 }
 
-/** Labels a shoe, bag or accessory for women, men or both. */
-export async function saveProductAudience(productId: string, audience: ProductAudience): Promise<void> {
+/** Sets who a product is for or its type, leaving everything else as it is. */
+export async function saveProductLabels(productId: string, labels: ProductLabels): Promise<void> {
   await updateDoc(doc(getClientDb(), "products", productId), {
-    audience,
+    ...labels,
     updatedAt: new Date().toISOString(),
   });
 }

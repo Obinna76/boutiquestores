@@ -9,6 +9,22 @@ export type CategorySlug =
 /** Who a product is for. Unisex products show under both women and men. */
 export type ProductAudience = "women" | "men" | "unisex";
 
+/** A finer kind of product inside a category. Optional: most products only need a category. */
+export type ProductType =
+  | "watches"
+  | "sunglasses"
+  | "jewelry"
+  | "caps-hats"
+  | "belts"
+  | "underwear"
+  | "traditional";
+
+/** The labels buyers filter by. */
+export interface ProductLabels {
+  audience?: ProductAudience;
+  productType?: ProductType;
+}
+
 export interface CategoryInfo {
   slug: CategorySlug;
   name: string;
@@ -43,6 +59,7 @@ export interface Product {
   category: CategorySlug;
   /** Missing on shoes, bags and accessories added before this was asked. Read it with `productAudience`. */
   audience?: ProductAudience;
+  productType?: ProductType;
   priceKobo: number;
   compareAtPriceKobo?: number;
   images: ProductImage[];

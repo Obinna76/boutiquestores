@@ -32,7 +32,7 @@ import { AdminOverview } from "@/components/admin/AdminOverview";
 import { AdminOrdersPanel } from "@/components/admin/AdminOrdersPanel";
 import { AdminConfirmPaymentPanel, isAwaitingPayment } from "@/components/admin/AdminConfirmPaymentPanel";
 import { AdminProductsPanel } from "@/components/admin/AdminProductsPanel";
-import { saveProductAudience, saveProductReview } from "@/lib/data/admin-sync";
+import { saveProductLabels, saveProductReview } from "@/lib/data/admin-sync";
 import { AdminSellersPanel } from "@/components/admin/AdminSellersPanel";
 import { AdminCollectionCentresPanel } from "@/components/admin/AdminCollectionCentresPanel";
 import { AdminReadyForDeliveryPanel } from "@/components/admin/AdminReadyForDeliveryPanel";
@@ -288,10 +288,10 @@ export function AdminDashboardClient() {
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
             <Image
-              src="/images/logo.webp"
+              src="/images/boutique-stores-logo.webp"
               alt="9ja Boutique Stores"
-              width={1024}
-              height={1024}
+              width={900}
+              height={707}
               className="h-12 w-auto rounded-xl bg-white p-1"
             />
             <p className="text-[10px] font-medium text-white/60">
@@ -573,7 +573,7 @@ export function AdminDashboardClient() {
               <AdminProductsPanel
                 products={products}
                 onReviewProduct={saveProductReview}
-                onSetAudience={saveProductAudience}
+                onLabelProduct={saveProductLabels}
                 onUpdateVariantStock={updateVariantStock}
                 onTogglePublished={toggleProductPublished}
                 onAddProduct={addProduct}

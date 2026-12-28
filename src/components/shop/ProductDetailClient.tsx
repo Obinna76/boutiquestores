@@ -17,6 +17,7 @@ import {
   Truck,
 } from "lucide-react";
 import { isShopAudience, listingTitle, productAudience, shopCategoryHref } from "@/lib/utils/audience";
+import { productTypeName } from "@/lib/constants/product-types";
 import { CATEGORY_TONES } from "@/lib/constants/category-tones";
 import { CATEGORIES } from "@/lib/constants/store";
 import { useCartStore } from "@/lib/store/cart-store";
@@ -209,10 +210,10 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
           <div className="flex flex-col lg:col-span-6">
             {categoryInfo && (
               <Link
-                href={shopCategoryHref(categoryInfo.slug, shopAudience)}
+                href={shopCategoryHref(categoryInfo.slug, shopAudience, product.productType)}
                 className={`self-start rounded-full px-3.5 py-1.5 text-xs font-semibold transition hover:underline ${CATEGORY_TONES[categoryInfo.slug].card} ${CATEGORY_TONES[categoryInfo.slug].text}`}
               >
-                {audience === "unisex" ? `Unisex ${categoryInfo.name}` : listingTitle(categoryInfo.slug, shopAudience)}
+                {audience === "unisex" ? `Unisex ${productTypeName(product.productType) ?? categoryInfo.name}` : listingTitle(categoryInfo.slug, shopAudience, product.productType)}
               </Link>
             )}
 

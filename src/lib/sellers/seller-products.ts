@@ -2,7 +2,8 @@ import "server-only";
 import { z } from "zod";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { categoryAudience, productAudience } from "@/lib/utils/audience";
-import type { Product, ProductAudience } from "@/types/store";
+import { PRODUCT_TYPE_SLUGS, typesForCategory } from "@/lib/constants/product-types";
+import type { CategorySlug, Product, ProductLabels, ProductType } from "@/types/store";
 import { getSellerById } from "@/lib/sellers/sellers";
 
 const PRODUCTS = "products";
@@ -46,6 +47,7 @@ export const sellerProductSchema = z.object({
   description: z.string().trim().max(3000),
   category: z.enum(["womens-wear", "mens-wear", "shoes", "bags", "accessories"]),
   audience: z.enum(["women", "men", "unisex"]).optional(),
+  productType: z.enum(PRODUCT_TYPE_SLUGS).optional(),
   priceKobo: z.number().int().min(50000, "Price must be at least ₦500."),
   compareAtPriceKobo: z.number().int().min(0).optional(),
   images: z.array(imageSchema).min(1, "Upload at least one product photo.").max(6),
@@ -69,6 +71,10 @@ function checkUniqueSkus(variants: SellerProductInput["variants"]) {
   }
 }
 
+function typeFits(type: ProductType | undefined, category: CategorySlug): boolean {
+  return !type || typesForCategory(category).some((t) => t.slug === type);
+}
+
 function parseInput(input: unknown): SellerProductInput {
   const parsed = sellerProductSchema.safeParse(input);
   if (!parsed.success) {
@@ -77,6 +83,9 @@ function parseInput(input: unknown): SellerProductInput {
   checkUniqueSkus(parsed.data.variants);
   const audience = productAudience(parsed.data);
   if (!audience) throw new SellerProductError("Choose who this product is for: women, men or unisex.", 400);
+  if (!typeFits(parsed.data.productType, parsed.data.category)) {
+    throw new SellerProductError("This product type does not belong to the category you chose.", 400);
+  }
   return { ...parsed.data, audience };
 }
 
@@ -131,11 +140,13 @@ export async function updateSellerProduct(sellerId: string, productId: string, i
     ...rest,
     ...data,
     compareAtPriceKobo: data.compareAtPriceKobo,
+    productType: data.productType,
     isPublished: false,
     reviewStatus: "pending",
     updatedAt: new Date().toISOString(),
   };
   if (product.compareAtPriceKobo === undefined) delete product.compareAtPriceKobo;
+  if (product.productType === undefined) delete product.productType;
   await ref.set(product);
   return product;
 }
@@ -158,22 +169,25 @@ export async function setSellerProductPublished(
   return updated;
 }
 
-/** Labels a shoe, bag or accessory for women, men or both. Does not need a new review. */
-export async function setSellerProductAudience(
+/** Sets who a product is for or its type, without a new review. */
+export async function setSellerProductLabels(
   sellerId: string,
   productId: string,
-  audience: ProductAudience,
+  labels: ProductLabels,
 ): Promise<Product> {
   const ref = requireDb().collection(PRODUCTS).doc(productId);
   const snapshot = await ref.get();
   const existing = snapshot.exists ? ({ ...(snapshot.data() as Omit<Product, "id">), id: productId } as Product) : null;
   if (!existing || existing.sellerId !== sellerId) throw new SellerProductError("Product not found.", 404);
-  if (categoryAudience(existing.category)) {
+  if (labels.audience && categoryAudience(existing.category)) {
     throw new SellerProductError("The category already says who this product is for.", 400);
   }
-  const updatedAt = new Date().toISOString();
-  await ref.update({ audience, updatedAt });
-  return { ...existing, audience, updatedAt };
+  if (!typeFits(labels.productType, existing.category)) {
+    throw new SellerProductError("This product type does not belong to this product's category.", 400);
+  }
+  const update = { ...labels, updatedAt: new Date().toISOString() };
+  await ref.update(update);
+  return { ...existing, ...update };
 }
 
 /** Stock changes do not need a new review. */

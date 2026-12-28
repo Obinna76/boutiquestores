@@ -1,5 +1,6 @@
 import { CATEGORIES } from "@/lib/constants/store";
-import type { CategorySlug, Product, ProductAudience } from "@/types/store";
+import { productTypeName, typesForCategory } from "@/lib/constants/product-types";
+import type { CategorySlug, Product, ProductAudience, ProductType } from "@/types/store";
 
 /** The sides of the shop a buyer can filter by. Unisex products show in both. */
 export type ShopAudience = Exclude<ProductAudience, "unisex">;
@@ -32,16 +33,22 @@ export function matchesAudience(product: Product, audience: ShopAudience): boole
 }
 
 /** The shop address for a category, narrowed to women or men where the category covers both. */
-export function shopCategoryHref(category: CategorySlug | "all", audience?: ShopAudience): string {
+export function shopCategoryHref(category: CategorySlug | "all", audience?: ShopAudience, type?: ProductType): string {
   const params = new URLSearchParams();
   if (category !== "all") params.set("category", category);
   if (audience && !categoryAudience(category)) params.set("for", audience);
+  if (type) params.set("type", type);
   const query = params.toString();
   return query ? `/shop?${query}` : "/shop";
 }
 
-/** For example "Women's Shoes", "Men's Fashion" or "Bags". */
-export function listingTitle(category: CategorySlug | "all", audience?: ShopAudience): string {
+/** For example "Women's Shoes", "Men's Watches", "Men's Fashion" or "Bags". */
+export function listingTitle(category: CategorySlug | "all", audience?: ShopAudience, type?: ProductType): string {
+  const typeName = productTypeName(type);
+  if (typeName) {
+    const side = categoryAudience(category) ?? audience;
+    return side ? `${AUDIENCE_LABEL[side]}'s ${typeName}` : typeName;
+  }
   const name = CATEGORIES.find((c) => c.slug === category)?.name;
   if (!audience || categoryAudience(category)) return name ?? "All styles";
   return `${AUDIENCE_LABEL[audience]}'s ${name ?? "Fashion"}`;
@@ -52,21 +59,36 @@ export interface ShopMenuGroup {
   links: Array<{ label: string; href: string }>;
 }
 
-/** The women's and men's menu groups: every category, on each side. */
+/** The women's and men's menu groups: every category on each side, with its clothing types. */
 export const SHOP_MENU: ShopMenuGroup[] = SHOP_AUDIENCES.map((audience) => {
   const title = listingTitle("all", audience);
   const categories = CATEGORIES.filter((c) => (categoryAudience(c.slug) ?? audience) === audience);
   return {
     title,
     links: [
-      ...categories.map((c) => ({
-        label: categoryAudience(c.slug) ? "Clothing" : c.name,
-        href: shopCategoryHref(c.slug, audience),
-      })),
+      ...categories.flatMap((c) =>
+        categoryAudience(c.slug)
+          ? [
+              { label: "Clothing", href: shopCategoryHref(c.slug) },
+              ...typesForCategory(c.slug).map((t) => ({ label: t.name, href: shopCategoryHref(c.slug, undefined, t.slug) })),
+            ]
+          : [{ label: c.name, href: shopCategoryHref(c.slug, audience) }],
+      ),
       { label: `All ${title.toLowerCase()}`, href: shopCategoryHref("all", audience) },
     ],
   };
 });
+
+/** Watches, Sunglasses and Jewelry, each split into men's and women's. */
+export const ACCESSORY_MENU: ShopMenuGroup[] = typesForCategory("accessories")
+  .filter((t) => t.slug === "watches" || t.slug === "sunglasses" || t.slug === "jewelry")
+  .map((t) => ({
+    title: t.name,
+    links: SHOP_AUDIENCES.map((audience) => ({
+      label: listingTitle("accessories", audience, t.slug),
+      href: shopCategoryHref("accessories", audience, t.slug),
+    })),
+  }));
 
 /** Where a tab leads: a category and, where that category covers both sides, women or men. */
 export interface AudienceTarget {

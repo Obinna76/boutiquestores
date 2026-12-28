@@ -1,4 +1,5 @@
-import type { CategorySlug, Product, ProductVariant } from "@/types/store";
+import { productTypeName } from "@/lib/constants/product-types";
+import type { CategorySlug, Product, ProductType, ProductVariant } from "@/types/store";
 import { matchesAudience, type ShopAudience } from "@/lib/utils/audience";
 import { HEAD_OFFICE_STATE_ID } from "@/lib/constants/nigeria-states";
 
@@ -12,6 +13,7 @@ export interface CatalogFilterParams {
   category?: CategorySlug | "all";
   /** Only women's or men's products. Unisex products match both. */
   audience?: ShopAudience;
+  productType?: ProductType;
   query?: string;
   size?: string;
   color?: string;
@@ -90,11 +92,16 @@ export function filterAndSortProducts(
       return false;
     }
 
+    if (filters.productType && product.productType !== filters.productType) {
+      return false;
+    }
+
     if (normalizedQuery) {
       const searchable = [
         product.name,
         product.description,
         product.category,
+        productTypeName(product.productType) ?? "",
         ...product.tags,
       ]
         .join(" ")

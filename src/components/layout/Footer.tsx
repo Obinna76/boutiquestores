@@ -21,11 +21,11 @@ export function Footer() {
           <div className="lg:col-span-2">
             <Link href="/" className="inline-flex text-ink" aria-label="9ja Boutique Stores Home">
               <Image
-                src="/images/logo.webp"
+                src="/images/boutique-stores-logo.webp"
                 alt="9ja Boutique Stores"
-                width={1024}
-                height={1024}
-                className="h-20 w-auto"
+                width={900}
+                height={707}
+                className="h-28 w-auto"
               />
             </Link>
             <p className="mt-3 max-w-md text-xs leading-relaxed text-ink-muted sm:text-sm">

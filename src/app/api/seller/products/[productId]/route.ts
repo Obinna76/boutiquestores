@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { PRODUCT_TYPE_SLUGS } from "@/lib/constants/product-types";
 import { authorizeApprovedSeller } from "@/lib/sellers/seller-auth";
 import {
-  setSellerProductAudience,
+  setSellerProductLabels,
   setSellerProductPublished,
   setSellerVariantStock,
   SellerProductError,
@@ -13,7 +14,12 @@ export const dynamic = "force-dynamic";
 
 const patchSchema = z.union([
   z.object({ isPublished: z.boolean() }),
-  z.object({ audience: z.enum(["women", "men", "unisex"]) }),
+  z.object({
+    labels: z
+      .object({ audience: z.enum(["women", "men", "unisex"]), productType: z.enum(PRODUCT_TYPE_SLUGS) })
+      .partial()
+      .refine((labels) => Object.keys(labels).length > 0),
+  }),
   z.object({ variantStock: z.object({ sku: z.string().min(1), stock: z.number() }) }),
 ]);
 
@@ -34,7 +40,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ prod
   }
 }
 
-/** Hide/show an approved product, set who it is for, or change one variant's stock. */
+/** Hide/show an approved product, set who it is for or its type, or change one variant's stock. */
 export async function PATCH(request: Request, { params }: { params: Promise<{ productId: string }> }) {
   const check = await authorizeApprovedSeller(request);
   if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status });
@@ -48,8 +54,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ pr
     const product =
       "isPublished" in data
         ? await setSellerProductPublished(check.seller.id, productId, data.isPublished)
-        : "audience" in data
-          ? await setSellerProductAudience(check.seller.id, productId, data.audience)
+        : "labels" in data
+          ? await setSellerProductLabels(check.seller.id, productId, data.labels)
           : await setSellerVariantStock(check.seller.id, productId, data.variantStock.sku, data.variantStock.stock);
     return NextResponse.json({ product });
   } catch (error) {

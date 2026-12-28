@@ -1,5 +1,5 @@
 import { getClientAuth } from "@/lib/firebase/client";
-import type { PayoutBankAccount, Product, ProductAudience, Seller, SellerDeliveryStatus, SellerStatus } from "@/types/store";
+import type { PayoutBankAccount, Product, ProductLabels, Seller, SellerDeliveryStatus, SellerStatus } from "@/types/store";
 import type { SellerOrderView } from "@/lib/sellers/seller-orders";
 import type { SellerApplicationInput, SellerProfileInput } from "@/lib/sellers/schema";
 
@@ -138,10 +138,10 @@ export async function setSellerProductPublishedRequest(productId: string, isPubl
   return data.product;
 }
 
-export async function setSellerProductAudienceRequest(productId: string, audience: ProductAudience): Promise<Product> {
+export async function setSellerProductLabelsRequest(productId: string, labels: ProductLabels): Promise<Product> {
   const data = await authedFetch<{ product: Product }>(
     `/api/seller/products/${encodeURIComponent(productId)}`,
-    { method: "PATCH", body: JSON.stringify({ audience }) },
+    { method: "PATCH", body: JSON.stringify({ labels }) },
   );
   return data.product;
 }

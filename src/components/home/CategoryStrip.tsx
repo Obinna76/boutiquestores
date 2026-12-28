@@ -53,7 +53,7 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
   const activeColor = searchParams.get("color") ?? "";
   const activeStock = searchParams.get("stock") === "1";
   const filterCount = [activeSize, activeColor, activeStock].filter(Boolean).length;
-  const allActive = pathname === "/shop" && !activeCategory && !activeState && !searchParams.has("for");
+  const allActive = pathname === "/shop" && !activeCategory && !activeState && !searchParams.has("for") && !searchParams.has("type");
 
   /** Keeps the current parameters and changes only the ones given. A null value removes that parameter. */
   function shopUrl(changes: Record<string, string | null>) {

@@ -10,7 +10,7 @@ import { fetchMySeller } from "@/lib/sellers/client";
 import { fetchMyRider } from "@/lib/riders/client";
 import { fetchMyOfficer } from "@/lib/officers/client";
 import { ShopMenu } from "@/components/layout/ShopMenu";
-import { SHOP_MENU } from "@/lib/utils/audience";
+import { ACCESSORY_MENU, SHOP_MENU } from "@/lib/utils/audience";
 import { canGoBackInStore, recordPageView } from "@/lib/navigation/visit-trail";
 
 /** The work icon a signed-in worker sees in place of the profile icon. */
@@ -344,7 +344,7 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
       {mobileMenuOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="border-t border-[#ECE8E1] bg-surface px-4 py-4 md:hidden"
+          className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-[#ECE8E1] bg-surface px-4 py-4 md:hidden"
         >
           <ul className="space-y-1">
             {NAV_LINKS.map((link) => (
@@ -360,7 +360,7 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
             ))}
           </ul>
             <div className="mt-3 grid grid-cols-2 gap-4 border-t border-[#ECE8E1] px-3 pt-4">
-              {SHOP_MENU.map((group) => (
+              {[...SHOP_MENU, ...ACCESSORY_MENU].map((group) => (
                 <div key={group.title}>
                   <p className="font-sans text-sm font-extrabold text-ink">{group.title}</p>
                   <ul className="mt-1">

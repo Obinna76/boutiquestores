@@ -3,6 +3,7 @@ import { CATEGORIES, STORE_INFO } from "@/lib/constants/store";
 import { isNigerianStateId } from "@/lib/constants/nigeria-states";
 import { getPublishedProducts } from "@/lib/data/products";
 import { categoryAudience, isShopAudience } from "@/lib/utils/audience";
+import { parseProductType } from "@/lib/constants/product-types";
 import type { CategorySlug } from "@/types/store";
 import type { CatalogSortOption } from "@/lib/utils/catalog";
 import { ShopCatalogClient, type ShopFilters } from "@/components/shop/ShopCatalogClient";
@@ -42,6 +43,7 @@ export default async function ShopPage({
     category,
     // Women's Wear and Men's Wear already say who they are for.
     audience: isShopAudience(rawAudience) && !categoryAudience(category) ? rawAudience : undefined,
+    productType: parseProductType(single(params.type), category),
     stateId: rawState && isNigerianStateId(rawState) ? rawState : undefined,
     query: single(params.q) ?? "",
     size: single(params.size),
