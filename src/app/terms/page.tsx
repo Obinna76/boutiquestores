@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PolicyPage, PolicySection, ToConfirm } from "@/components/policy/PolicyPage";
+import { PolicyPage, PolicySection } from "@/components/policy/PolicyPage";
 import { STORE_INFO } from "@/lib/constants/store";
 
 export const metadata: Metadata = {
@@ -43,10 +43,12 @@ export default function TermsPage() {
         </p>
       </PolicySection>
 
-      <PolicySection heading="Governing law">
+      <PolicySection heading="Disputes and governing law">
         <p>
-          These terms are governed by the laws of the Federal Republic of Nigeria.{" "}
-          <ToConfirm>the court or dispute process to use, and the registered business name the terms are made with.</ToConfirm>
+          These terms are governed by the laws of the Federal Republic of Nigeria. They are an agreement between you and {STORE_INFO.name}.
+        </p>
+        <p>
+          If something goes wrong, please contact us first so we can try to settle it with you. If we cannot agree, either of us can take the matter to the Nigerian courts.
         </p>
       </PolicySection>
 

@@ -6,6 +6,7 @@ import { AlertTriangle, BadgeCheck, Check, ChevronDown, Eye, EyeOff, ImagePlus, 
 import { motion } from "motion/react";
 import { DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { fetchAdminSellers } from "@/lib/sellers/client";
 import { CATEGORIES } from "@/lib/constants/store";
 import { AUDIENCE_LABEL, AUDIENCE_OPTIONS, categoryAudience, productAudience } from "@/lib/utils/audience";
@@ -1345,12 +1346,12 @@ export function AdminProductsPanel({
                     {!sellerMode && (
                       product.sellerId && sellerNames[product.sellerId] ? (
                         <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
-                          <BadgeCheck className="h-3.5 w-3.5" />
+                          <VerifiedBadge size={14} />
                           {sellerNames[product.sellerId]}
                         </p>
                       ) : (
                         <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600">
-                          <BadgeCheck className="h-3.5 w-3.5" />
+                          <VerifiedBadge size={14} />
                           9ja Boutique Stores Admin
                         </p>
                       )

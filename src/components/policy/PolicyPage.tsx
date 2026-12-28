@@ -2,11 +2,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { STORE_INFO } from "@/lib/constants/store";
 
-/** Highlighted note for a detail the owner has not confirmed yet. Replace it before launch. */
-export function ToConfirm({ children }: { children: ReactNode }) {
-  return <mark className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-900">Owner to confirm: {children}</mark>;
-}
-
 /** Shared layout for the policy pages: a title band, the last-updated date, and readable body text. */
 export function PolicyPage({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
   return (

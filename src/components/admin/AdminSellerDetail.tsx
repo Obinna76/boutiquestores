@@ -6,7 +6,8 @@ import Link from "next/link";
 import { SelfieReview } from "@/components/admin/SelfieReview";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { ArrowLeft, BadgeCheck, ChevronDown } from "lucide-react";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import { saveProductReview, subscribeToAdminProducts } from "@/lib/data/admin-sync";
 import { fetchAdminSellers, setAdminSellerState, setAdminSellerStatus } from "@/lib/sellers/client";
 import { formatNaira } from "@/lib/utils/currency";
@@ -115,8 +116,8 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <BadgeCheck className="h-4 w-4 shrink-0 text-amber-500" aria-label="Seller" />
                 <h1 className="truncate font-sans text-lg font-extrabold text-[#111111]">{seller.businessName}</h1>
+                {seller.status === "approved" && <VerifiedBadge />}
                 <StatusBadge status={seller.status} />
               </div>
               <p className="truncate text-xs text-[#4D4942]">{seller.email}</p>

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { listApprovedShops } from "@/lib/sellers/shops";
 
 /**
@@ -23,7 +24,7 @@ export async function ShopsStrip() {
             <li key={shop.id} className="shrink-0">
               <Link
                 href={`/seller/${shop.slug}`}
-                className="group flex max-w-[10.5rem] items-center gap-2 rounded-full bg-[#F9D7E2] py-1 pr-3 pl-1 transition hover:bg-[#F4C2D3] sm:gap-2.5 sm:pr-4"
+                className="group flex max-w-[12rem] items-center gap-2 rounded-full bg-[#F9D7E2] py-1 pr-3 pl-1 transition hover:bg-[#F4C2D3] sm:gap-2.5 sm:pr-4"
               >
                 <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-[#EFEDE8] sm:h-8 sm:w-8">
                   <Image
@@ -35,6 +36,7 @@ export async function ShopsStrip() {
                   />
                 </span>
                 <span className="min-w-0 truncate text-[11px] font-semibold text-[#5A1630] sm:text-xs">{shop.name}</span>
+                <VerifiedBadge size={14} className="-ml-1" />
               </Link>
             </li>
           ))}

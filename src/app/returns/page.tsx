@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PolicyPage, PolicySection, ToConfirm } from "@/components/policy/PolicyPage";
+import { PolicyPage, PolicySection } from "@/components/policy/PolicyPage";
 import { STORE_INFO } from "@/lib/constants/store";
 
 export const metadata: Metadata = {
@@ -11,7 +11,7 @@ export default function ReturnsPage() {
   return (
     <PolicyPage
       title="Returns and Refunds"
-      intro="This page explains how to confirm your delivery, what happens when a seller cannot hand over your items, how to return an item, and how refunds are paid."
+      intro="This page explains how to confirm your delivery, what happens when a seller cannot hand over your items, how to exchange or return an item, how to cancel, and how refunds are paid."
     >
       <PolicySection heading="Confirming your delivery">
         <p>
@@ -28,31 +28,39 @@ export default function ReturnsPage() {
         </p>
       </PolicySection>
 
-      <PolicySection heading="Returns and exchanges">
+      <PolicySection heading="Exchanges">
         <p>
-          <ToConfirm>whether returns or exchanges are accepted, how many days after delivery the customer has to ask, which items are excluded (for example worn, altered or sale items), and who pays for return delivery.</ToConfirm>
+          If you would like a different size or colour, you can ask for an exchange within three days of delivery. The item must be unworn and unaltered, and the size or colour you want must be in stock. You pay for sending the item back.
         </p>
+        <p>We do not give refunds for a change of mind. Wrong, faulty or damaged items are covered in the next section.</p>
         <p>
-          To start a return, call {STORE_INFO.phoneDisplay} or WhatsApp {STORE_INFO.whatsappDisplay} with your order code.
+          To ask for an exchange, call {STORE_INFO.phoneDisplay} or WhatsApp {STORE_INFO.whatsappDisplay} with your order code.
         </p>
       </PolicySection>
 
       <PolicySection heading="Wrong, faulty or damaged items">
         <p>
-          If an item is the wrong one, faulty or damaged, tell us within <ToConfirm>number of days</ToConfirm> with a photo of the item and its packaging. We will arrange a replacement or refund.
+          If an item is the wrong one, faulty or damaged, tell us within three days of delivery. Call or WhatsApp us with your order code and send a photo of the item and its packaging. We will arrange a replacement or a refund, and we pay for the return delivery.
         </p>
-      </PolicySection>
-
-      <PolicySection heading="How refunds are paid">
         <p>
-          Refunds are paid to the bank account you add on the tracking page. <ToConfirm>how long a refund takes to reach the account after it is approved.</ToConfirm>
+          Please check your items before you tap <strong className="text-ink">Received</strong>.
         </p>
       </PolicySection>
 
       <PolicySection heading="Cancelling an order">
         <p>
-          <ToConfirm>whether a customer can cancel an order before it is handed over for delivery, and how to ask.</ToConfirm>
+          You can cancel a paid order at any time before the seller hands the item over for delivery. Call {STORE_INFO.phoneDisplay} or WhatsApp {STORE_INFO.whatsappDisplay} with your order code and you will get a full refund. After the item has been handed over, the order can no longer be cancelled.
         </p>
+      </PolicySection>
+
+      <PolicySection heading="How refunds are paid">
+        <p>
+          Refunds are paid to the bank account you add on the tracking page, within 24 hours of the refund being approved. Please add your account details as soon as you can, because we cannot pay the refund without them.
+        </p>
+      </PolicySection>
+
+      <PolicySection heading="Your legal rights">
+        <p>Nothing on this page limits any rights you have under Nigerian consumer law.</p>
       </PolicySection>
     </PolicyPage>
   );

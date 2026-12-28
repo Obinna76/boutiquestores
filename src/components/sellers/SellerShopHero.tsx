@@ -1,13 +1,17 @@
 import Image from "next/image";
-import { BadgeCheck, MapPin, ShoppingBag, Tag } from "lucide-react";
+import { MapPin, ShoppingBag, Tag } from "lucide-react";
 import { ShareOfferButton } from "@/components/offers/ShareOfferButton";
 import { optimizedImageUrl } from "@/lib/cloudinary/image";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import type { PublicShop } from "@/lib/sellers/shops";
 import { formatNaira } from "@/lib/utils/currency";
 import type { Product } from "@/types/store";
 
 /** The top of a seller's page: shop photo, name, location and a short summary of what they sell. */
 export function SellerShopHero({ shop, products }: { shop: PublicShop; products: Product[] }) {
+  const words = shop.name.trim().split(/\s+/);
+  const lastWord = words.pop();
+  const nameStart = words.length > 0 ? `${words.join(" ")} ` : "";
   const facts = [
     ...(shop.location ? [{ icon: MapPin, label: shop.location }] : []),
     ...(products.length > 0
@@ -34,12 +38,13 @@ export function SellerShopHero({ shop, products }: { shop: PublicShop; products:
       </div>
 
       <div className="relative -mt-10 flex flex-col items-start px-5 pb-6 sm:mt-0 sm:w-3/5 sm:justify-center sm:p-10 lg:w-1/2">
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-lime px-3 py-1.5 text-xs font-bold text-brand">
-          <BadgeCheck className="h-4 w-4" aria-hidden />
-          Approved seller
-        </p>
-        <h1 className="mt-3 max-w-full font-sans text-3xl font-extrabold tracking-tight break-words sm:text-4xl lg:text-5xl">
-          {shop.name}
+        <h1 className="max-w-full font-sans text-3xl font-extrabold tracking-tight break-words sm:text-4xl lg:text-5xl">
+          {nameStart}
+          {/* Kept together so the tick never drops onto a line of its own. */}
+          <span className="inline-flex max-w-full items-center gap-2">
+            <span className="min-w-0">{lastWord}</span>
+            <VerifiedBadge size={32} className="h-6 w-6 sm:h-8 sm:w-8" />
+          </span>
         </h1>
         {facts.length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-2">

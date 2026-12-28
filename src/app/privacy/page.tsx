@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PolicyPage, PolicySection, ToConfirm } from "@/components/policy/PolicyPage";
+import { PolicyPage, PolicySection, supportEmail } from "@/components/policy/PolicyPage";
 import { STORE_INFO } from "@/lib/constants/store";
 
 export const metadata: Metadata = {
@@ -47,7 +47,7 @@ export default function PrivacyPage() {
 
       <PolicySection heading="How long we keep it">
         <p>
-          <ToConfirm>how long order records, account details and seller or rider documents are kept, and the reason for each period.</ToConfirm>
+          We keep your information only for as long as we need it to deliver your orders, handle payments, refunds and disputes, run your account, and meet our legal and accounting duties. The same applies to the details and documents that sellers and riders give us. When we no longer need information, we delete it.
         </p>
       </PolicySection>
 
@@ -65,7 +65,11 @@ export default function PrivacyPage() {
 
       <PolicySection heading="Who is responsible">
         <p>
-          <ToConfirm>the registered business name, registration number and the contact for data-protection requests.</ToConfirm>
+          {STORE_INFO.name} is responsible for your personal information. To ask to see, correct or delete it, email{" "}
+          <a className="font-semibold text-ink underline" href={`mailto:${supportEmail()}`}>
+            {supportEmail()}
+          </a>
+          .
         </p>
         <p>
           We are based at {STORE_INFO.address.full}, and our head-office hours are {STORE_INFO.hours.summary}.
