@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { STORE_INFO } from "@/lib/constants/store";
+import { SiteAnalytics } from "@/components/layout/SiteAnalytics";
 import { StorefrontShell } from "@/components/layout/StorefrontShell";
 import { PartnerRedirect } from "@/components/partner/PartnerRedirect";
 import { ShopsStrip } from "@/components/home/ShopsStrip";
@@ -112,6 +113,7 @@ export default async function RootLayout({
         >
           {children}
         </StorefrontShell>
+        <SiteAnalytics />
       </body>
     </html>
   );

@@ -19,6 +19,9 @@ export default function PrivacyPage() {
         <p>
           Sellers and riders also give us business or personal details, a bank account for payouts, and a live selfie taken when they register. These are used only to verify their identity and to pay them.
         </p>
+        <p>
+          We also count visits to our shop pages, including the page viewed, the site you came from, your country, and your type of device and browser. This does not use cookies, and we leave out order codes.
+        </p>
       </PolicySection>
 
       <PolicySection heading="How we use it">
@@ -26,6 +29,7 @@ export default function PrivacyPage() {
           <li>To take, confirm and deliver your order.</li>
           <li>To send order updates by email and WhatsApp, and to let you track your order.</li>
           <li>To process refunds and payments to sellers and riders.</li>
+          <li>To see which pages are visited, so we can improve the shop.</li>
           <li>To prevent fraud and keep the store safe for everyone.</li>
         </ul>
       </PolicySection>
@@ -40,7 +44,7 @@ export default function PrivacyPage() {
             <strong className="text-ink">Sellers and riders</strong> receive your name, phone number and delivery address only for the orders they handle.
           </li>
           <li>
-            <strong className="text-ink">Service providers</strong> host our database, product images and transactional emails.
+            <strong className="text-ink">Service providers</strong> host our website, database, product images and transactional emails, and count visits to our pages.
           </li>
         </ul>
               </PolicySection>
