@@ -180,12 +180,12 @@ export function CartDrawer() {
             </div>
             {savedStateId && deliveryFeeKobo != null ? (
               <p className="mt-1 text-xs text-ink-muted">
-                Delivery to {stateName(savedStateId)}: {formatNaira(deliveryFeeKobo)}. In-store pickup is free.
+                Delivery to {stateName(savedStateId)}: {formatNaira(deliveryFeeKobo)}.
                 Final total confirmed at checkout.
               </p>
             ) : (
               <p className="mt-1 text-xs text-ink-muted">
-                Delivery fee or free pickup selected at checkout.
+                The delivery fee is added at checkout.
               </p>
             )}
             <div className="mt-4 flex flex-col gap-2">

@@ -4,30 +4,26 @@ import Link from "next/link";
 import { ProductImage } from "@/components/shop/ProductImage";
 import { useMemo, useRef, useState } from "react";
 import {
+  ArrowRight,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   MapPin,
   MessageCircle,
   Minus,
-  Package,
   Plus,
+  ShieldCheck,
   ShoppingBag,
   Truck,
 } from "lucide-react";
-import { CATEGORIES, STORE_INFO } from "@/lib/constants/store";
+import { CATEGORY_TONES } from "@/lib/constants/category-tones";
+import { CATEGORIES } from "@/lib/constants/store";
 import { useCartStore } from "@/lib/store/cart-store";
 import { useAccountStore } from "@/lib/store/account-store";
 import { stateName } from "@/lib/constants/nigeria-states";
 import { FALLBACK_DEFAULTS } from "@/lib/collection/fees";
 import { previewDeliveryFeeKobo, useDeliveryTable } from "@/lib/collection/client";
-import {
-  findVariant,
-  getUniqueColors,
-  getUniqueSizes,
-  productStateId,
-} from "@/lib/utils/catalog";
+import { findVariant, getUniqueColors, getUniqueSizes, productStateId } from "@/lib/utils/catalog";
 import { formatNaira } from "@/lib/utils/currency";
 import { buildProductWhatsAppUrl } from "@/lib/utils/whatsapp";
 import type { Product } from "@/types/store";
@@ -38,63 +34,43 @@ interface ProductDetailClientProps {
   relatedProducts: Product[];
 }
 
-export function ProductDetailClient({
-  product,
-  relatedProducts,
-}: ProductDetailClientProps) {
+export function ProductDetailClient({ product, relatedProducts }: ProductDetailClientProps) {
   const addItem = useCartStore((state) => state.addItem);
   const savedStateId = useAccountStore((s) => s.profile?.state ?? "");
   const deliveryTable = useDeliveryTable();
-  const productFeeKobo = previewDeliveryFeeKobo(deliveryTable, savedStateId, [productStateId(product)]);
+  const sellerStateId = productStateId(product);
+  const productFeeKobo = previewDeliveryFeeKobo(deliveryTable, savedStateId, [sellerStateId]);
 
-  const uniqueColors = useMemo(
-    () => getUniqueColors(product.variants),
-    [product.variants],
-  );
-  const uniqueSizes = useMemo(
-    () => getUniqueSizes(product.variants),
-    [product.variants],
-  );
+  const uniqueColors = useMemo(() => getUniqueColors(product.variants), [product.variants]);
+  const uniqueSizes = useMemo(() => getUniqueSizes(product.variants), [product.variants]);
 
   // Pick initial in-stock variant when available
-  const firstInStock =
-    product.variants.find((v) => v.stock > 0) ?? product.variants[0];
+  const firstInStock = product.variants.find((v) => v.stock > 0) ?? product.variants[0];
 
-  const [selectedColor, setSelectedColor] = useState<string>(
-    firstInStock?.color ?? uniqueColors[0]?.color ?? "",
-  );
-  const [selectedSize, setSelectedSize] = useState<string>(
-    firstInStock?.size ?? uniqueSizes[0] ?? "",
-  );
-  const [activeImageIndex, setActiveImageIndex] = useState<number>(
-    firstInStock?.imageIndex ?? 0,
-  );
+  const [selectedColor, setSelectedColor] = useState<string>(firstInStock?.color ?? uniqueColors[0]?.color ?? "");
+  const [selectedSize, setSelectedSize] = useState<string>(firstInStock?.size ?? uniqueSizes[0] ?? "");
+  const [activeImageIndex, setActiveImageIndex] = useState<number>(firstInStock?.imageIndex ?? 0);
   const photoRef = useRef<HTMLDivElement>(null);
   const [quantity, setQuantity] = useState<number>(1);
   const [addedFeedback, setAddedFeedback] = useState(false);
-  const [descOpen, setDescOpen] = useState(true);
-  const [shippingOpen, setShippingOpen] = useState(true);
 
-  const activeVariant = findVariant(
-    product.variants,
-    selectedSize,
-    selectedColor,
-  );
+  const activeVariant = findVariant(product.variants, selectedSize, selectedColor);
 
-  const activePriceKobo =
-    activeVariant?.priceOverrideKobo ?? product.priceKobo;
+  const activePriceKobo = activeVariant?.priceOverrideKobo ?? product.priceKobo;
   const variantStock = activeVariant?.stock ?? 0;
   const isAvailable = Boolean(activeVariant && variantStock > 0);
 
+  const discountPercent =
+    product.compareAtPriceKobo && product.compareAtPriceKobo > activePriceKobo
+      ? Math.round((1 - activePriceKobo / product.compareAtPriceKobo) * 100)
+      : 0;
+
   const categoryInfo = CATEGORIES.find((c) => c.slug === product.category);
-  const displayImage =
-    product.images[activeImageIndex] ?? product.images[0];
+  const displayImage = product.images[activeImageIndex] ?? product.images[0];
 
   function showPrevImage() {
     if (product.images.length === 0) return;
-    setActiveImageIndex(
-      (activeImageIndex - 1 + product.images.length) % product.images.length,
-    );
+    setActiveImageIndex((activeImageIndex - 1 + product.images.length) % product.images.length);
   }
 
   function showNextImage() {
@@ -105,11 +81,7 @@ export function ProductDetailClient({
   function handleColorSelect(color: string, imageIndex?: number) {
     setSelectedColor(color);
     setQuantity(1);
-    if (
-      typeof imageIndex === "number" &&
-      imageIndex >= 0 &&
-      imageIndex < product.images.length
-    ) {
+    if (typeof imageIndex === "number" && imageIndex >= 0 && imageIndex < product.images.length) {
       setActiveImageIndex(imageIndex);
     }
 
@@ -127,9 +99,7 @@ export function ProductDetailClient({
     // Keep current size if it has stock in the new color; otherwise pick first in-stock size for this color
     const currentCombo = findVariant(product.variants, selectedSize, color);
     if (!currentCombo || currentCombo.stock <= 0) {
-      const fallback = product.variants.find(
-        (v) => v.color === color && v.stock > 0,
-      );
+      const fallback = product.variants.find((v) => v.color === color && v.stock > 0);
       if (fallback) {
         setSelectedSize(fallback.size);
       }
@@ -171,13 +141,13 @@ export function ProductDetailClient({
   return (
     <main className="bg-surface">
       {/* Main Product Section */}
-      <section className="mx-auto max-w-7xl px-4 pt-6 pb-10 sm:px-6 sm:pt-8 sm:pb-14 lg:px-10">
-        <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
+      <section className="mx-auto max-w-7xl px-4 pt-2 pb-10 sm:px-6 sm:pt-4 sm:pb-14 lg:px-10">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-12">
           {/* Left: Gallery */}
           <div className="lg:col-span-6">
             <div
               ref={photoRef}
-              className="group relative aspect-[4/5] w-full scroll-mt-24 overflow-hidden rounded-2xl bg-[#E3DCCF]"
+              className="group relative aspect-[4/5] w-full scroll-mt-24 overflow-hidden rounded-3xl bg-[#E3DCCF]"
             >
               <ProductImage
                 src={displayImage?.url || "/images/placeholder-product.svg"}
@@ -193,7 +163,7 @@ export function ProductDetailClient({
                     type="button"
                     onClick={showPrevImage}
                     aria-label="Previous image"
-                    className="absolute top-1/2 left-3 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#DED9D0] bg-white/90 text-[#111111] shadow-sm transition hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+                    className="absolute top-1/2 left-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[#DED9D0] bg-white/90 text-[#111111] shadow-sm transition hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
@@ -201,7 +171,7 @@ export function ProductDetailClient({
                     type="button"
                     onClick={showNextImage}
                     aria-label="Next image"
-                    className="absolute top-1/2 right-3 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#DED9D0] bg-white/90 text-[#111111] shadow-sm transition hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+                    className="absolute top-1/2 right-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[#DED9D0] bg-white/90 text-[#111111] shadow-sm transition hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
                   >
                     <ChevronRight className="h-5 w-5" />
                   </button>
@@ -218,18 +188,13 @@ export function ProductDetailClient({
                       key={img.publicId || idx}
                       type="button"
                       onClick={() => setActiveImageIndex(idx)}
-                      className={`relative aspect-[4/5] overflow-hidden rounded-lg bg-[#E3DCCF] transition ${
-                        isActive
-                          ? "ring-2 ring-[#111111] ring-offset-2"
-                          : "opacity-75 hover:opacity-100"
+                      aria-label={`Show photo ${idx + 1}`}
+                      aria-pressed={isActive}
+                      className={`relative aspect-[4/5] overflow-hidden rounded-xl bg-[#E3DCCF] transition ${
+                        isActive ? "ring-2 ring-[#0F7A56] ring-offset-2" : "opacity-75 hover:opacity-100"
                       }`}
                     >
-                      <ProductImage
-                        src={img.url}
-                        alt={img.alt}
-                        sizes="120px"
-                        className="object-cover"
-                      />
+                      <ProductImage src={img.url} alt={img.alt} sizes="120px" className="object-cover" />
                     </button>
                   );
                 })}
@@ -242,65 +207,58 @@ export function ProductDetailClient({
             {categoryInfo && (
               <Link
                 href={`/shop/${categoryInfo.slug}`}
-                className="text-[11px] font-semibold tracking-[0.2em] text-[#6E6A63] uppercase transition hover:text-[#111111]"
+                className={`self-start rounded-full px-3.5 py-1.5 text-xs font-semibold transition hover:underline ${CATEGORY_TONES[categoryInfo.slug].card} ${CATEGORY_TONES[categoryInfo.slug].text}`}
               >
                 {categoryInfo.name}
               </Link>
             )}
 
-            <h1 className="mt-2 font-sans text-2xl font-extrabold tracking-tight text-[#111111] sm:text-3xl">
+            <h1 className="mt-3 font-sans text-2xl font-extrabold tracking-tight text-balance text-[#111111] sm:text-4xl">
               {product.name}
             </h1>
 
-            <div className="mt-3 flex items-baseline gap-3">
-              <span className="text-xl font-bold text-[#111111]">
-                {formatNaira(activePriceKobo)}
-              </span>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <span className="text-2xl font-extrabold text-[#0B5A40] sm:text-3xl">{formatNaira(activePriceKobo)}</span>
               {product.compareAtPriceKobo && (
-                <span className="text-sm text-[#9E9990] line-through">
-                  {formatNaira(product.compareAtPriceKobo)}
+                <span className="text-base text-[#6E6A63] line-through">{formatNaira(product.compareAtPriceKobo)}</span>
+              )}
+              {discountPercent > 0 && (
+                <span className="rounded-full bg-lime px-3 py-1 text-xs font-bold text-brand">
+                  {discountPercent}% off
                 </span>
               )}
             </div>
 
-            <p className="mt-4 text-sm leading-relaxed text-[#5D5952]">
-              {product.description}
-            </p>
+            <p className="mt-4 text-base leading-relaxed whitespace-pre-line text-[#5D5952]">{product.description}</p>
 
             {/* Color Selector */}
             {uniqueColors.length > 0 && (
-              <div className="mt-7 border-t border-[#ECE8E1] pt-6">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold tracking-wider text-[#111111] uppercase">
-                    Color:{" "}
-                    <span className="font-normal text-[#6E6A63]">
-                      {selectedColor}
-                    </span>
+              <div className="mt-6 border-t border-[#ECE8E1] pt-6">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="font-bold text-[#111111]">
+                    Colour: <span className="font-normal text-[#6E6A63]">{selectedColor}</span>
                   </span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2.5">
                   {uniqueColors.map((swatch) => {
                     const isActive = selectedColor === swatch.color;
-                    const colorHasStock = product.variants.some(
-                      (v) => v.color === swatch.color && v.stock > 0,
-                    );
+                    const colorHasStock = product.variants.some((v) => v.color === swatch.color && v.stock > 0);
                     return (
                       <button
                         key={swatch.color}
                         type="button"
-                        onClick={() =>
-                          handleColorSelect(swatch.color, swatch.imageIndex)
-                        }
+                        onClick={() => handleColorSelect(swatch.color, swatch.imageIndex)}
                         title={swatch.color}
-                        aria-label={`Select color ${swatch.color}`}
-                        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                        aria-label={`Select colour ${swatch.color}`}
+                        aria-pressed={isActive}
+                        className={`inline-flex items-center gap-2 rounded-full border h-11 px-4 text-sm font-medium transition ${
                           isActive
-                            ? "border-[#111111] bg-[#F7F5F2] text-[#111111]"
-                            : "border-[#DED9D0] bg-white text-[#111111] hover:border-[#111111]"
+                            ? "border-[#0F7A56] bg-[#EFFAF5] text-[#0B5A40] ring-1 ring-[#0F7A56]"
+                            : "border-[#DED9D0] bg-white text-[#111111] hover:border-[#0F7A56] hover:bg-[#EFFAF5]"
                         } ${!colorHasStock ? "opacity-50" : ""}`}
                       >
                         <span
-                          className="h-3.5 w-3.5 rounded-full border border-black/15"
+                          className="h-4 w-4 rounded-full border border-black/15"
                           style={{ backgroundColor: swatch.colorHex }}
                         />
                         {swatch.color}
@@ -314,30 +272,27 @@ export function ProductDetailClient({
             {/* Size Selector (evaluated against selected Color) */}
             {uniqueSizes.length > 0 && (
               <div className="mt-6">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold tracking-wider text-[#111111] uppercase">
-                    Size:{" "}
-                    <span className="font-normal text-[#6E6A63]">
-                      {selectedSize}
-                    </span>
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="font-bold text-[#111111]">
+                    Size: <span className="font-normal text-[#6E6A63]">{selectedSize}</span>
                   </span>
 
                   {activeVariant ? (
                     variantStock > 3 ? (
-                      <span className="font-medium text-emerald-700">
+                      <span className="rounded-full px-3 py-1 text-xs font-semibold bg-[#EFFAF5] text-[#0B5A40]">
                         In stock ({variantStock} available)
                       </span>
                     ) : variantStock > 0 ? (
-                      <span className="font-medium text-amber-700">
+                      <span className="rounded-full px-3 py-1 text-xs font-semibold bg-[#FFF3D1] text-[#6B4300]">
                         Only {variantStock} left
                       </span>
                     ) : (
-                      <span className="font-medium text-rose-700">
+                      <span className="rounded-full px-3 py-1 text-xs font-semibold bg-rose-50 text-rose-800">
                         Out of stock in {selectedColor}
                       </span>
                     )
                   ) : (
-                    <span className="font-medium text-[#6E6A63]">
+                    <span className="rounded-full bg-[#F4F1EC] px-3 py-1 text-xs font-semibold text-[#5D5952]">
                       Unavailable in {selectedColor}
                     </span>
                   )}
@@ -345,11 +300,7 @@ export function ProductDetailClient({
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   {uniqueSizes.map((size) => {
-                    const combo = findVariant(
-                      product.variants,
-                      size,
-                      selectedColor,
-                    );
+                    const combo = findVariant(product.variants, size, selectedColor);
                     const comboInStock = Boolean(combo && combo.stock > 0);
                     const isActive = selectedSize === size;
 
@@ -359,12 +310,13 @@ export function ProductDetailClient({
                         type="button"
                         disabled={!combo}
                         onClick={() => handleSizeSelect(size)}
-                        className={`min-w-12 rounded-[4px] border px-4 py-2 text-xs font-semibold transition ${
+                        aria-pressed={isActive}
+                        className={`h-11 min-w-12 rounded-full border px-4 text-sm font-semibold transition ${
                           isActive
-                            ? "border-[#111111] bg-[#111111] text-white"
+                            ? "border-brand bg-brand text-white"
                             : comboInStock
-                              ? "border-[#DED9D0] bg-white text-[#111111] hover:border-[#111111]"
-                              : "border-[#ECE8E1] bg-[#F7F5F2] text-[#9E9990] line-through"
+                              ? "border-[#DED9D0] bg-white text-[#111111] hover:border-[#0F7A56] hover:bg-[#EFFAF5]"
+                              : "border-[#ECE8E1] bg-[#F7F5F2] text-[#7D7870] line-through"
                         } disabled:cursor-not-allowed disabled:opacity-40`}
                       >
                         {size}
@@ -377,26 +329,24 @@ export function ProductDetailClient({
 
             {/* Quantity + Add to Bag + WhatsApp */}
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <div className="inline-flex h-12 items-center justify-between rounded-[4px] border border-[#DED9D0] px-2 sm:w-32">
+              <div className="inline-flex h-13 items-center justify-between rounded-full border border-[#DED9D0] px-1.5 sm:w-36">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   disabled={!isAvailable || quantity <= 1}
-                  className="flex h-8 w-8 items-center justify-center text-[#111111] hover:bg-[#F7F5F2] disabled:opacity-35"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-[#111111] transition hover:bg-[#EFFAF5] disabled:opacity-35"
                   aria-label="Decrease quantity"
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
-                <span className="text-sm font-semibold text-[#111111]">
+                <span aria-live="polite" className="text-base font-bold text-[#111111]">
                   {quantity}
                 </span>
                 <button
                   type="button"
-                  onClick={() =>
-                    setQuantity((q) => Math.min(variantStock, q + 1))
-                  }
+                  onClick={() => setQuantity((q) => Math.min(variantStock, q + 1))}
                   disabled={!isAvailable || quantity >= variantStock}
-                  className="flex h-8 w-8 items-center justify-center text-[#111111] hover:bg-[#F7F5F2] disabled:opacity-35"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-[#111111] transition hover:bg-[#EFFAF5] disabled:opacity-35"
                   aria-label="Increase quantity"
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -407,20 +357,20 @@ export function ProductDetailClient({
                 type="button"
                 disabled={!isAvailable}
                 onClick={handleAddToBag}
-                className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-[4px] bg-[#111111] px-6 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#2A2A2A] disabled:cursor-not-allowed disabled:bg-[#9E9990] sm:w-auto sm:flex-1"
+                className="inline-flex h-13 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-[#ECE8E1] disabled:text-[#5D5952] sm:w-auto sm:flex-1"
               >
                 {addedFeedback ? (
                   <>
                     <Check className="h-4 w-4" />
-                    Added to Bag
+                    Added to bag
                   </>
                 ) : isAvailable ? (
                   <>
                     <ShoppingBag className="h-4 w-4" />
-                    Add to Bag — {formatNaira(activePriceKobo * quantity)}
+                    Add to bag · {formatNaira(activePriceKobo * quantity)}
                   </>
                 ) : (
-                  "Out of Stock"
+                  "Out of stock"
                 )}
               </button>
             </div>
@@ -429,137 +379,69 @@ export function ProductDetailClient({
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[4px] border border-[#111111]/40 bg-transparent px-5 text-xs font-semibold tracking-wide text-[#111111] transition hover:border-[#111111] hover:bg-[#F7F5F2]"
+              className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#9FD4BF] px-5 text-sm font-semibold text-[#0B5A40] transition hover:border-[#0F7A56] hover:bg-[#EFFAF5]"
             >
               <MessageCircle className="h-4 w-4" />
-              Order or Ask on WhatsApp ({STORE_INFO.phoneDisplay})
+              Ask about this on WhatsApp
             </a>
 
-            {/* Accordion Cards matching attached Phase 4 design language */}
-            <div className="mt-8 space-y-3">
-              {/* Description & Fit Card */}
-              <div className="rounded-2xl border border-[#ECE8E1] bg-surface">
-                <button
-                  type="button"
-                  onClick={() => setDescOpen((prev) => !prev)}
-                  className="flex w-full items-center justify-between px-5 py-4 text-left"
-                >
-                  <span className="text-xs font-bold text-[#111111] sm:text-sm">
-                    Description &amp; Details
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 text-[#6E6A63] transition-transform ${
-                      descOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {descOpen && (
-                  <div className="border-t border-[#ECE8E1] px-5 py-4 text-xs leading-relaxed text-[#5D5952]">
-                    <p>{product.description}</p>
-                    {activeVariant && (
-                      <p className="mt-2.5 text-[11px] text-[#6E6A63]">
-                        Selected SKU:{" "}
-                        <span className="font-mono font-semibold text-[#111111]">
-                          {activeVariant.sku}
-                        </span>
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
+            {/* Keep these in step with what checkout offers: delivery only, paid through Paystack. */}
+            <ul aria-label="Delivery and payment" className="mt-6 grid gap-3 sm:grid-cols-2">
+              <li className="flex items-start gap-3 rounded-2xl bg-[#F1F7FE] p-4">
+                <Truck className="mt-0.5 h-5 w-5 shrink-0 text-[#184F90]" aria-hidden />
+                <div>
+                  <p className="text-sm font-bold text-[#111111]">
+                    {savedStateId ? `Delivery to ${stateName(savedStateId)}` : "Delivery to every state"}
+                  </p>
+                  <p className="mt-0.5 text-sm text-[#5D5952]">
+                    {productFeeKobo != null
+                      ? formatNaira(productFeeKobo)
+                      : `${formatNaira(FALLBACK_DEFAULTS.sameStateKobo)} same state · ${formatNaira(FALLBACK_DEFAULTS.otherStateKobo)} other states`}
+                  </p>
+                </div>
+              </li>
+              <li className="flex items-start gap-3 rounded-2xl bg-[#EFFAF5] p-4">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#0B5A40]" aria-hidden />
+                <div>
+                  <p className="text-sm font-bold text-[#111111]">Secure payment</p>
+                  <p className="mt-0.5 text-sm text-[#5D5952]">Card, bank transfer or USSD on Paystack</p>
+                </div>
+              </li>
+              {sellerStateId && (
+                <li className="flex items-start gap-3 rounded-2xl bg-[#FFF9EA] p-4 sm:col-span-2">
+                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#6B4300]" aria-hidden />
+                  <p className="text-sm font-bold text-[#111111]">Sold from {stateName(sellerStateId)}</p>
+                </li>
+              )}
+            </ul>
 
-              {/* Delivery & Pickup 2x2 Icon Grid Card */}
-              <div className="rounded-2xl border border-[#ECE8E1] bg-surface">
-                <button
-                  type="button"
-                  onClick={() => setShippingOpen((prev) => !prev)}
-                  className="flex w-full items-center justify-between px-5 py-4 text-left"
-                >
-                  <span className="text-xs font-bold text-[#111111] sm:text-sm">
-                    Delivery &amp; Pickup
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 text-[#6E6A63] transition-transform ${
-                      shippingOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {shippingOpen && (
-                  <div className="grid gap-4 border-t border-[#ECE8E1] px-5 py-4 sm:grid-cols-2">
-                    <div className="flex items-start gap-2.5">
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
-                      <div>
-                        <p className="text-[11px] text-[#6E6A63]">
-                          In-Store Pickup
-                        </p>
-                        <p className="text-xs font-semibold text-[#111111]">
-                          Free · Alaba Market, Lagos (head office) or Ogbete Main Market, Enugu
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <Package className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
-                      <div>
-                        <p className="text-[11px] text-[#6E6A63]">
-                          Delivery fee{savedStateId ? ` to ${stateName(savedStateId)}` : ""}
-                        </p>
-                        <p className="text-xs font-semibold text-[#111111]">
-                          {productFeeKobo != null
-                            ? formatNaira(productFeeKobo)
-                            : `${formatNaira(FALLBACK_DEFAULTS.sameStateKobo)} same state · ${formatNaira(FALLBACK_DEFAULTS.otherStateKobo)} other states`}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
-                      <div>
-                        <p className="text-[11px] text-[#6E6A63]">
-                          Delivery to any Nigerian state
-                        </p>
-                        <p className="text-xs font-semibold text-[#111111]">
-                          {savedStateId ? "Timing confirmed at checkout" : "Choose your state at checkout"}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
-                      <div>
-                        <p className="text-[11px] text-[#6E6A63]">Payment</p>
-                        <p className="text-xs font-semibold text-[#111111]">
-                          Paystack, Transfer, Pickup
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
+            {activeVariant && (
+              <p className="mt-4 text-xs text-[#6E6A63]">
+                Product code: <span className="font-mono">{activeVariant.sku}</span>
+              </p>
+            )}
           </div>
         </div>
       </section>
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (
-        <section className="border-t border-[#ECE8E1] bg-surface py-14">
+        <section className="border-t border-[#ECE8E1] bg-surface py-10 sm:py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-[#6E6A63] uppercase">
-                  YOU MAY ALSO LIKE
-                </p>
-                <h2 className="mt-1 font-sans text-2xl font-extrabold text-[#111111]">
-                  More From 9ja Boutique Stores
-                </h2>
-              </div>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-sans text-xl font-extrabold tracking-tight text-[#111111] sm:text-2xl">
+                You may also like
+              </h2>
               <Link
                 href="/shop"
-                className="text-xs font-semibold text-[#111111] underline-offset-4 hover:underline"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#EFFAF5] px-4 text-sm font-semibold text-[#0B5A40] transition hover:bg-[#D9F2E7]"
               >
-                View All →
+                See all
+                <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             </div>
 
-            <div className="mt-8 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4">
               {relatedProducts.map((item) => (
                 <ProductCard key={item.id} product={item} showQuickSelect />
               ))}
