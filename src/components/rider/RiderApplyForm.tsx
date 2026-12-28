@@ -11,10 +11,10 @@ import { AboutYouFields, type AboutYouDraft } from "@/components/ui/AboutYouFiel
 import { Stepper, StepNav } from "@/components/ui/Stepper";
 import { LiveSelfie } from "@/components/ui/LiveSelfie";
 import type { SelfieSubmit } from "@/lib/business/selfie-schema";
-import { ErrorLine, PartnerCard, inputClass, labelClass } from "@/components/partner/ui";
+import { ErrorLine, PartnerCard, PartnerHeader, inputClass, labelClass } from "@/components/partner/ui";
 import type { Rider } from "@/types/store";
 
-const STEPS = [{ title: "Contact" }, { title: "Riding" }, { title: "Plate" }, { title: "Selfie" }, { title: "Review" }];
+const STEPS = [{ title: "Contact" }, { title: "Riding" }, { title: "Selfie" }, { title: "Review" }];
 
 /** Rider application in short steps, each with only a few fields. The store reviews it before the rider can take deliveries. */
 export function RiderApplyForm({ onSubmitted }: { onSubmitted: (rider: Rider) => void }) {
@@ -36,8 +36,7 @@ export function RiderApplyForm({ onSubmitted }: { onSubmitted: (rider: Rider) =>
       const check = riderApplicationSchema.pick({ state: true, vehicleType: true }).safeParse(riding);
       return check.success ? null : (check.error.issues[0]?.message ?? "Check your riding details.");
     }
-    if (index === 2) return null;
-    if (index === 3) return selfie ? null : "Take your live selfie to continue.";
+    if (index === 2) return selfie ? null : "Take your live selfie to continue.";
     return confirmed ? null : "Please confirm your details are correct.";
   }
 
@@ -82,12 +81,9 @@ export function RiderApplyForm({ onSubmitted }: { onSubmitted: (rider: Rider) =>
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-6">
-      <div>
-        <p className="text-[11px] font-semibold tracking-[0.2em] text-[#6E6A63] uppercase">Rider application</p>
-        <h1 className="mt-1 font-sans text-2xl font-extrabold tracking-tight text-[#111111]">Ride with 9ja Boutique Stores</h1>
-      </div>
-      <PartnerCard className="space-y-6 sm:p-7">
+    <div className="space-y-6">
+      <PartnerHeader eyebrow="Rider application" title="Ride with 9ja Boutique Stores" subtitle="The store reviews every application before you can take deliveries." />
+      <PartnerCard className="mx-auto max-w-md space-y-6 sm:p-7">
         <Stepper steps={STEPS} current={step} />
         <form onSubmit={handleSubmit} className="space-y-6">
           {step === 0 && <AboutYouFields value={aboutValues} onChange={setAbout} part="reach" emailLocked />}
@@ -111,19 +107,16 @@ export function RiderApplyForm({ onSubmitted }: { onSubmitted: (rider: Rider) =>
                   ))}
                 </select>
               </label>
+              <label className={labelClass}>
+                Plate number (optional)
+                <input className={inputClass} value={riding.plateNumber} onChange={(e) => setRiding({ ...riding, plateNumber: e.target.value })} />
+              </label>
             </div>
           )}
 
-          {step === 2 && (
-            <label className={labelClass}>
-              Plate number (optional)
-              <input className={inputClass} value={riding.plateNumber} onChange={(e) => setRiding({ ...riding, plateNumber: e.target.value })} />
-            </label>
-          )}
+          {step === 2 && <LiveSelfie onCaptured={setSelfie} />}
 
-          {step === 3 && <LiveSelfie onCaptured={setSelfie} />}
-
-          {step === 4 && (
+          {step === 3 && (
             <div className="space-y-5">
               <dl className="divide-y divide-[#ECE8E1] rounded-xl border border-[#ECE8E1] text-xs">
                 <ReviewRow label="Phone" value={aboutValues.phone} />

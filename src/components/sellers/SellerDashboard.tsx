@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PayoutAccountPrompt } from "@/components/partner/PayoutAccountCard";
+import { PartnerHeader } from "@/components/partner/ui";
 import { useEffect, useState } from "react";
 import { AdminProductsPanel } from "@/components/admin/AdminProductsPanel";
 import {
@@ -118,12 +119,8 @@ export function SellerDashboard() {
     }
     return (
       <Shell>
-        <div className="space-y-5">
-          <p className="text-sm text-[#4D4942]">
-            Fill in your business details and bank account. Admin approves each seller before you can post products.
-          </p>
-          <SellerApplyForm onSubmitted={handleSellerApplied} />
-        </div>
+        <PartnerHeader eyebrow="Seller application" title="Sell on 9ja Boutique Stores" subtitle="Fill in your business details and bank account. The admin approves each seller before you can post products." />
+        <SellerApplyForm onSubmitted={handleSellerApplied} />
       </Shell>
     );
   }
