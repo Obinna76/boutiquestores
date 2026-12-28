@@ -3,13 +3,14 @@
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Clock, Settings, Store, TrendingUp } from "lucide-react";
+import { Clock, Settings, ShoppingBag, TrendingUp, Wallet } from "lucide-react";
 import { fetchSellerProducts } from "@/lib/sellers/client";
 import { formatNaira } from "@/lib/utils/currency";
 import { sellerOrderStatusLabel } from "@/lib/sellers/delivery-steps";
 import type { Product, Seller } from "@/types/store";
 import type { SellerOrderView } from "@/lib/sellers/seller-orders";
-import { DashCard, DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
+import { DashCard, DashEmpty, DashHero, DashStat } from "@/components/ui/dashboard-cards";
+import { TrendChart, formatNairaCompact } from "@/components/ui/dashboard-charts";
 import { ShopLinkShare } from "@/components/sellers/ShopLinkShare";
 import { Skeleton, Stagger, StaggerItem } from "@/components/ui/motion";
 
@@ -91,48 +92,47 @@ export function SellerOverview({ seller, orders, ordersLoaded, waitingCount, onO
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-col gap-4 rounded-3xl bg-[#111111] p-5 text-white sm:flex-row sm:items-end sm:justify-between sm:p-6">
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold tracking-wider text-white/60 uppercase">Welcome back</p>
-          <h2 className="mt-1 truncate font-sans text-2xl font-extrabold tracking-tight sm:text-3xl">{seller.businessName}</h2>
-          <p className="mt-2 text-sm text-white/70">
-            {waitingCount} to hand over · {paid.length} paid {paid.length === 1 ? "order" : "orders"}
-          </p>
-        </div>
-        <Link
-          href="/sell"
-          className="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-full bg-white px-5 text-xs font-semibold text-[#111111] transition hover:bg-[#F4F1EC] sm:self-auto"
-        >
-          <Settings className="h-3.5 w-3.5" aria-hidden />
-          Shop profile
-        </Link>
-      </header>
+      <DashHero
+        eyebrow="Welcome back"
+        title={seller.businessName}
+        subtitle={ordersLoaded ? `${waitingCount} to hand over · ${paid.length} paid ${paid.length === 1 ? "order" : "orders"}` : "Loading your orders…"}
+        action={
+          <Link
+            href="/sell"
+            className="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-full bg-white px-5 text-xs font-semibold text-brand transition hover:bg-lime sm:self-auto"
+          >
+            <Settings className="h-3.5 w-3.5" aria-hidden />
+            Shop profile
+          </Link>
+        }
+      />
 
       {seller.status === "approved" && <ShopLinkShare />}
 
       <Stagger className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StaggerItem className="h-full">
-          <DashStat label="Total sales" value={ordersLoaded ? formatNaira(salesKobo) : "—"} hint="Paid orders, your items" icon={TrendingUp} />
+          <DashStat label="Total sales" value={ordersLoaded ? salesKobo : "—"} format={formatNaira} hint="Paid orders, your items" icon={TrendingUp} tone="green" />
         </StaggerItem>
         <StaggerItem className="h-full">
-          <DashStat label="Earnings" value={ordersLoaded ? formatNaira(earningsKobo) : "—"} hint={`After ${seller.commissionPercent}% commission`} icon={Store} />
+          <DashStat label="Earnings" value={ordersLoaded ? earningsKobo : "—"} format={formatNaira} hint={`After ${seller.commissionPercent}% commission`} icon={Wallet} tone="violet" />
         </StaggerItem>
         <StaggerItem className="h-full">
           <DashStat
             label="To hand over"
-            value={ordersLoaded ? String(waitingCount) : "—"}
+            value={ordersLoaded ? waitingCount : "—"}
             hint="Items to pack and deliver"
             icon={Clock}
             onClick={onOpenOrders}
-            highlight={waitingCount > 0}
+            tone="amber"
           />
         </StaggerItem>
         <StaggerItem className="h-full">
           <DashStat
             label="Paid orders"
-            value={ordersLoaded ? String(paid.length) : "—"}
+            value={ordersLoaded ? paid.length : "—"}
             hint="Orders with your items"
-            icon={ArrowRight}
+            icon={ShoppingBag}
+            tone="blue"
             onClick={onOpenOrders}
           />
         </StaggerItem>
@@ -140,7 +140,16 @@ export function SellerOverview({ seller, orders, ordersLoaded, waitingCount, onO
 
       <div className="grid gap-5 lg:grid-cols-3">
         <DashCard title="Sales this week" className="lg:col-span-2">
-          <WeeklyChart days={weekly} />
+          {ordersLoaded ? (
+            <TrendChart
+              points={weekly.map((d) => ({ label: d.label, value: d.kobo }))}
+              ariaLabel="Sales for the last 7 days"
+              formatValue={formatNaira}
+              formatTick={formatNairaCompact}
+            />
+          ) : (
+            <Skeleton className="h-52 w-full" />
+          )}
         </DashCard>
         <DashCard title="Shop status">
           <dl className="divide-y divide-[#F0EDE7] text-sm">
@@ -246,34 +255,6 @@ function Row({ label, value }: { label: string; value: string }) {
     <div className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
       <dt className="text-[#6E6A63]">{label}</dt>
       <dd className="font-semibold text-[#111111]">{value}</dd>
-    </div>
-  );
-}
-
-function WeeklyChart({ days }: { days: { label: string; kobo: number }[] }) {
-  const max = Math.max(1, ...days.map((d) => d.kobo));
-  const width = 560;
-  const height = 160;
-  const step = width / Math.max(1, days.length - 1);
-  const points = days.map((d, i) => `${i * step},${height - (d.kobo / max) * (height - 16) - 8}`);
-  const line = points.join(" ");
-  return (
-    <div>
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-36 w-full sm:h-40" role="img" aria-label="Sales for the last 7 days">
-        <defs>
-          <linearGradient id="seller-sales-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#111111" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#111111" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <polygon points={`0,${height} ${line} ${width},${height}`} fill="url(#seller-sales-fill)" />
-        <polyline points={line} fill="none" stroke="#111111" strokeWidth="2" strokeLinejoin="round" />
-      </svg>
-      <div className="mt-2 flex justify-between text-[11px] text-[#6E6A63]">
-        {days.map((d, i) => (
-          <span key={`${d.label}-${i}`}>{d.label}</span>
-        ))}
-      </div>
     </div>
   );
 }

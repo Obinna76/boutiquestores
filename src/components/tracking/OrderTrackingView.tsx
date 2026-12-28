@@ -128,7 +128,7 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Card 1: Dark Location & Stylized Route Map Card (details page) */}
         {view === "details" && (
-        <div className="relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl bg-[#161616] p-6 text-white lg:col-span-6">
+        <div className="relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl bg-brand p-6 text-white lg:col-span-6">
           {/* Stylized Vector Route Map Backdrop */}
           <svg
             aria-hidden="true"
@@ -138,24 +138,24 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
             {/* Subtle city grid lines */}
             <path
               d="M60 0 V220 M140 0 V220 M220 0 V220 M300 0 V220 M0 55 H420 M0 115 H420 M0 175 H420"
-              stroke="#262626"
+              stroke="#145540"
               strokeWidth="1"
             />
             {/* Curved active route path */}
             <path
               d="M75 170 C 140 165, 175 105, 240 100 C 295 95, 330 60, 365 42"
               fill="none"
-              stroke="#A3E635"
+              stroke="#D4F53C"
               strokeWidth="2.5"
               strokeDasharray="5 4"
             />
             {/* Origin Ring */}
-            <circle cx="75" cy="170" r="8" fill="#2A2A2A" stroke="#A3E635" strokeWidth="2" />
+            <circle cx="75" cy="170" r="8" fill="#145540" stroke="#D4F53C" strokeWidth="2" />
             {/* Moving Checkpoint */}
-            <circle cx="240" cy="100" r="14" fill="#A3E635" fillOpacity="0.18" />
-            <circle cx="240" cy="100" r="5" fill="#A3E635" />
+            <circle cx="240" cy="100" r="14" fill="#D4F53C" fillOpacity="0.18" />
+            <circle cx="240" cy="100" r="5" fill="#D4F53C" />
             {/* Destination Pin */}
-            <circle cx="365" cy="42" r="9" fill="#A3E635" fillOpacity="0.22" />
+            <circle cx="365" cy="42" r="9" fill="#D4F53C" fillOpacity="0.22" />
             <circle cx="365" cy="42" r="4" fill="#FFFFFF" />
           </svg>
 
@@ -165,9 +165,9 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
             </p>
 
             <div className="mt-5">
-              <p className="text-[11px] text-white/55">Current Location</p>
+              <p className="text-[11px] text-white/75">Current Location</p>
               <div className="mt-1 flex items-start gap-2">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#A3E635]" />
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#D4F53C]" />
                 <p className="text-sm font-semibold leading-snug text-white">
                   {order.currentLocation}
                 </p>
@@ -177,11 +177,11 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
 
           <div className="relative z-10 mt-6 flex items-end justify-between">
             <div>
-              <p className="text-[11px] text-white/55">Status</p>
+              <p className="text-[11px] text-white/75">Status</p>
               <div className="mt-1 inline-flex items-center gap-2">
                 <span className="relative flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#A3E635] opacity-75" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#A3E635]" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D4F53C] opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#D4F53C]" />
                 </span>
                 <span className="text-xs font-semibold text-white lowercase">
                   {statusLabel}
@@ -198,7 +198,7 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
 
         {/* Card 2: Dark Stage Progress & Carrier/Rider Card (summary page) */}
         {view === "summary" && (
-        <div className="flex min-h-[220px] flex-col justify-between rounded-2xl bg-[#161616] p-6 text-white lg:col-span-6">
+        <div className="flex min-h-[220px] flex-col justify-between rounded-2xl bg-brand p-6 text-white lg:col-span-6">
           <div className="flex items-center justify-between gap-3">
             <p className="font-mono text-xs font-semibold tracking-wider text-white/75 uppercase">
               ORDER : {order.orderCode}
@@ -227,7 +227,7 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
           {/* Carrier / Rider / Pickup Desk Info */}
           <div className="my-5 flex items-center justify-between gap-3 rounded-xl bg-white/[0.06] px-4 py-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#A3E635] text-xs font-extrabold text-[#111111]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D4F53C] text-xs font-extrabold text-[#111111]">
                 {order.fulfillmentType === "pickup" ? (
                   <Store className="h-4 w-4" />
                 ) : (
@@ -254,7 +254,7 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
             {order.carrierInfo?.riderPhone && (
               <a
                 href={`tel:${order.carrierInfo.riderPhone.replace(/\s+/g, "")}`}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold text-[#111111] transition hover:bg-[#A3E635]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold text-[#111111] transition hover:bg-[#D4F53C]"
               >
                 <Phone className="h-3 w-3" />
                 Call Rider
@@ -266,11 +266,11 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
           <div>
             <div className="relative h-2 w-full rounded-full bg-white/15">
               <div
-                className="h-2 rounded-full bg-[#A3E635] transition-all duration-500"
+                className="h-2 rounded-full bg-[#D4F53C] transition-all duration-500"
                 style={{ width: `${progressPercent}%` }}
               />
               <div
-                className="absolute top-1/2 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#A3E635] text-[#111111] shadow-md transition-all duration-500"
+                className="absolute top-1/2 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#D4F53C] text-[#111111] shadow-md transition-all duration-500"
                 style={{ left: `${progressPercent}%` }}
               >
                 {order.fulfillmentType === "pickup" ? (
@@ -288,7 +288,7 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
                   className={
                     index <= activeStepIndex
                       ? "font-semibold text-white"
-                      : "text-white/45"
+                      : "text-white/65"
                   }
                 >
                   {step.label}
@@ -337,7 +337,7 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
                 type="button"
                 onClick={handleConfirmReceived}
                 disabled={confirming}
-                className="h-10 rounded-full bg-[#111111] px-5 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-60"
+                className="h-10 rounded-full bg-brand px-5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
               >
                 {confirming ? "Confirming…" : "I received my order"}
               </button>
@@ -433,12 +433,12 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
                   <span
                     className={`relative z-10 mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
                       isLatest
-                        ? "bg-[#111111] ring-4 ring-[#A3E635]/40"
+                        ? "bg-brand ring-4 ring-[#D4F53C]/40"
                         : "border border-[#DED9D0] bg-[#F7F5F2]"
                     }`}
                   >
                     {isLatest ? (
-                      <CheckCircle2 className="h-3 w-3 text-[#A3E635]" />
+                      <CheckCircle2 className="h-3 w-3 text-[#D4F53C]" />
                     ) : (
                       <span className="h-1.5 w-1.5 rounded-full bg-[#6E6A63]" />
                     )}
@@ -568,7 +568,7 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
             href={supportUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#111111] px-5 text-xs font-semibold text-white transition hover:bg-[#2A2A2A]"
+            className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand px-5 text-xs font-semibold text-white transition hover:bg-brand-hover"
           >
             <MessageCircle className="h-4 w-4" />
             WhatsApp Support ({STORE_INFO.phoneDisplay})

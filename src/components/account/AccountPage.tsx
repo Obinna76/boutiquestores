@@ -1,30 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { Heart, LogOut, PackageSearch, Lock } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
+import { CheckCircle2, Heart, LayoutGrid, Lock, LogOut, MapPin, PackageSearch, ShoppingBag, Truck, UserRound } from "lucide-react";
+import { CurrentOrderCard, NoOrders, OrderRows } from "@/components/account/AccountOrders";
+import { DashCard, DashHero, DashNav, DashStat, type DashNavItem } from "@/components/ui/dashboard-cards";
+import { DashMotion, FadeSection, Skeleton, Stagger, StaggerItem } from "@/components/ui/motion";
+import { fetchMyOrders } from "@/lib/tracking/order-lookup";
+import { isOrderFinished } from "@/lib/tracking/order-tone";
+import type { Order } from "@/types/store";
 import { logOut, saveProfileDetails, saveState } from "@/lib/firebase/account";
 import { useAccountStore } from "@/lib/store/account-store";
 import { StateSelect } from "@/components/account/AuthModal";
 import { stateName } from "@/lib/constants/nigeria-states";
 
 const inputClass =
-  "mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none";
+  "mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none";
 const labelClass = "block text-xs font-semibold text-[#111111]";
 
-function initialsOf(name: string, fallback: string): string {
-  const source = name.trim() || fallback;
-  return (
-    source
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("") || "?"
-  );
-}
+type Tab = "overview" | "orders" | "details";
 
-/** The customer's account page: their details, delivery state and account links. */
+const NAV: DashNavItem<Tab>[] = [
+  { key: "overview", label: "Overview", icon: LayoutGrid },
+  { key: "orders", label: "Orders", icon: ShoppingBag },
+  { key: "details", label: "My details", icon: UserRound },
+];
+
+const RECENT_LIMIT = 4;
+
+/** The customer's account page: their orders, liked pieces, details and delivery state. */
 export function AccountPage() {
   const status = useAccountStore((s) => s.status);
   const user = useAccountStore((s) => s.user);
@@ -32,19 +37,27 @@ export function AccountPage() {
   const openAuth = useAccountStore((s) => s.openAuth);
 
   if (status === "loading") {
-    return <p className="p-10 text-center text-sm text-[#6E6A63]">Loading your account…</p>;
+    return (
+      <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-10" role="status" aria-label="Loading your account">
+        <Skeleton className="h-36 w-full" />
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-56 w-full" />
+      </div>
+    );
   }
 
   if (status === "signed_out" || !user) {
     return (
       <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 py-16 text-center">
-        <p className="text-[11px] font-semibold tracking-[0.22em] text-[#6E6A63] uppercase">Your account</p>
-        <h1 className="mt-2 font-sans text-2xl font-extrabold text-[#111111]">Sign in to see your details</h1>
-        <p className="mt-2 text-sm text-[#6E6A63]">Keep your name, phone and delivery state up to date for faster checkout.</p>
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand text-lime">
+          <UserRound className="h-7 w-7" aria-hidden />
+        </span>
+        <h1 className="mt-5 font-sans text-2xl font-extrabold text-[#111111]">Sign in to your account</h1>
+        <p className="mt-2 text-sm text-[#6E6A63]">Follow your orders, see the pieces you like and check out faster.</p>
         <button
           type="button"
           onClick={() => openAuth("login")}
-          className="mt-6 h-11 rounded-full bg-[#111111] px-6 text-xs font-semibold tracking-wider text-white uppercase hover:bg-[#2A2A2A]"
+          className="mt-6 h-11 rounded-full bg-brand px-8 text-sm font-semibold text-white transition hover:bg-brand-hover"
         >
           Log in
         </button>
@@ -97,166 +110,262 @@ function SignedInAccount({
   const [busStop, setBusStop] = useState(profileBusStop);
   const [address, setAddress] = useState(profileAddress);
   const [state, setStateId] = useState(profileState);
-  const [busy, setBusy] = useState<"details" | "state" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("overview");
+  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+  const likedCount = useAccountStore((s) => s.likedIds.length);
+  const router = useRouter();
 
-  async function saveDetails(event: FormEvent) {
+  useEffect(() => {
+    let active = true;
+    fetchMyOrders()
+      .then((list) => active && setOrders(list))
+      .catch((err: unknown) => active && setOrdersError(err instanceof Error ? err.message : "Could not load your orders."));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function save(event: FormEvent) {
     event.preventDefault();
-    setBusy("details");
+    setBusy(true);
     setError(null);
     setNotice(null);
     try {
       // The saved profile is read back from the database, so it is the value the store should hold.
-      useAccountStore.setState({ profile: await saveProfileDetails(uid, { name, phone, whatsapp, address, nearestBusStop: busStop }) });
+      const saved = await saveProfileDetails(uid, { name, phone, whatsapp, address, nearestBusStop: busStop });
+      useAccountStore.setState({ profile: saved });
+      // Show the values as saved: phone numbers are stored in +234 format.
+      setName(saved.name);
+      setPhone(saved.phone);
+      setWhatsapp(saved.whatsapp);
+      setAddress(saved.address);
+      setBusStop(saved.nearestBusStop);
+      if (state !== saved.state) {
+        await saveState(uid, state);
+        useAccountStore.setState({ profile: { ...saved, state } });
+      }
       setNotice("Your details are saved.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save your details.");
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   }
 
-  async function saveDeliveryState() {
-    if (!state) {
-      setError("Choose your delivery state.");
-      return;
+  const savedName = profileName || displayName;
+  const changed =
+    name !== savedName ||
+    phone !== profilePhone ||
+    whatsapp !== profileWhatsapp ||
+    address !== profileAddress ||
+    busStop !== profileBusStop ||
+    state !== profileState;
+
+  const missing = [
+    !profilePhone && "phone number",
+    !profileAddress && "delivery address",
+    !profileBusStop && "nearest bus stop",
+    !profileState && "delivery state",
+  ].filter((item): item is string => !!item);
+
+  const activeOrders = orders?.filter((o) => o.trackingStatus !== "cancelled" && !isOrderFinished(o)) ?? [];
+  const finishedCount = orders?.filter((o) => o.trackingStatus !== "cancelled" && isOrderFinished(o)).length ?? 0;
+  const currentOrder = activeOrders[0];
+
+  function renderOrders(list: Order[] | null) {
+    if (ordersError) {
+      return (
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          {ordersError}
+        </p>
+      );
     }
-    setBusy("state");
-    setError(null);
-    setNotice(null);
-    try {
-      await saveState(uid, state);
-      const current = useAccountStore.getState().profile;
-      useAccountStore.setState({ profile: { name, email, phone, whatsapp, address, nearestBusStop: busStop, ...current, state } });
-      setNotice(`Delivery state set to ${stateName(state)}.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your delivery state.");
-    } finally {
-      setBusy(null);
+    if (!list) {
+      return (
+        <div className="space-y-3" role="status" aria-label="Loading your orders">
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-3/4" />
+        </div>
+      );
     }
+    return list.length === 0 ? <NoOrders /> : <OrderRows orders={list} />;
   }
 
-  const initials = initialsOf(name, email);
-  const stateChanged = state !== profileState;
-  const detailsChanged =
-    name !== (profileName || displayName) || phone !== profilePhone || whatsapp !== profileWhatsapp || address !== profileAddress || busStop !== profileBusStop;
+  const ordersValue = (count: number) => (orders ? count : "—");
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
-      {/* Header */}
-      <section className="flex flex-wrap items-center gap-5 rounded-3xl bg-[#111111] p-6 text-white sm:p-8">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white text-lg font-extrabold text-[#111111]">
-          {initials}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold tracking-[0.2em] text-white/60 uppercase">Your account</p>
-          <h1 className="mt-1 truncate font-sans text-2xl font-extrabold tracking-tight">{name || "Add your name"}</h1>
-          <p className="mt-1 truncate text-sm text-white/70">{email}</p>
-        </div>
-      </section>
+    <DashMotion>
+      <div className="min-h-[calc(100dvh-10rem)] bg-[#F7F5F2]">
+        <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-10">
+          <DashHero
+            as="h1"
+            eyebrow="Welcome back"
+            title={savedName || "Your account"}
+            subtitle={email}
+            action={
+              <Link
+                href="/shop"
+                className="inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-full bg-white px-5 text-xs font-semibold text-brand transition hover:bg-lime sm:self-auto"
+              >
+                <ShoppingBag className="h-4 w-4" aria-hidden />
+                Continue shopping
+              </Link>
+            }
+          />
 
-      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-2.5 text-xs text-red-700">{error}</p>}
-      {notice && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-2.5 text-xs text-emerald-700">{notice}</p>}
+          <div className="grid gap-5 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-6">
+            <aside className="space-y-2 lg:sticky lg:top-24 lg:self-start">
+              <DashNav ariaLabel="Account sections" items={NAV} active={tab} onSelect={setTab} animated />
+              <SignOutButton className="hidden lg:flex" />
+            </aside>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Personal details */}
-        <form onSubmit={saveDetails} className="space-y-5 rounded-2xl border border-[#ECE8E1] bg-white p-6 lg:col-span-2">
-          <div>
-            <h2 className="font-sans text-base font-bold text-[#111111]">Personal details</h2>
-            <p className="mt-1 text-xs text-[#6E6A63]">We use these to contact you about your orders.</p>
-          </div>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <label className={labelClass}>
-              Full name
-              <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
-            </label>
-            <label className={labelClass}>
-              Phone number
-              <input className={inputClass} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="08012345678" autoComplete="tel" inputMode="tel" />
-            </label>
-            <label className={labelClass}>
-              WhatsApp number
-              <input className={inputClass} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="08012345678" inputMode="tel" />
-            </label>
-          </div>
-          <label className={`${labelClass} block`}>
-            Delivery address (street and landmark)
-            <input
-              className={inputClass}
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="e.g. 14 Chime Avenue, near the petrol station"
-              autoComplete="street-address"
-            />
-            <span className="mt-1 block text-[11px] font-normal text-[#6E6A63]">Pre-filled at checkout. You can still change it for any order.</span>
-          </label>
-          <label className={`${labelClass} block`}>
-            Nearest bus stop
-            <input className={inputClass} value={busStop} onChange={(e) => setBusStop(e.target.value)} placeholder="e.g. Chime Avenue bus stop" />
-          </label>
-          <div>
-            <span className={labelClass}>Email</span>
-            <div className="mt-1.5 flex h-11 items-center gap-2 rounded-xl border border-[#ECE8E1] bg-[#F7F5F2] px-4 text-sm text-[#6E6A63]">
-              <Lock className="h-3.5 w-3.5" aria-hidden />
-              <span className="truncate">{email}</span>
+            <div className="min-w-0">
+              <FadeSection key={tab}>
+                {tab === "overview" && (
+                  <div className="space-y-5">
+                    <Stagger className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                      <StaggerItem className="h-full">
+                        <DashStat label="In progress" value={ordersValue(activeOrders.length)} hint="Orders not received yet" icon={Truck} tone="blue" onClick={() => setTab("orders")} />
+                      </StaggerItem>
+                      <StaggerItem className="h-full">
+                        <DashStat label="Received" value={ordersValue(finishedCount)} hint="Completed orders" icon={CheckCircle2} tone="green" onClick={() => setTab("orders")} />
+                      </StaggerItem>
+                      <StaggerItem className="h-full">
+                        <DashStat label="Liked pieces" value={likedCount} hint="See what you saved" icon={Heart} tone="violet" onClick={() => router.push("/likes")} />
+                      </StaggerItem>
+                      <StaggerItem className="h-full">
+                        <DashStat label="Delivers to" value={profileState ? stateName(profileState) : "Not set"} hint="Change your state" icon={MapPin} tone="amber" onClick={() => setTab("details")} />
+                      </StaggerItem>
+                    </Stagger>
+
+                    {missing.length > 0 && (
+                      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-lime p-4 text-brand sm:px-5">
+                        <div>
+                          <h2 className="font-sans text-sm font-bold">Finish your details for faster checkout</h2>
+                          <p className="mt-0.5 text-xs">Still needed: {missing.join(", ")}.</p>
+                        </div>
+                        <button type="button" onClick={() => setTab("details")} className="h-11 rounded-full bg-brand px-5 text-xs font-semibold text-white transition hover:bg-brand-hover">
+                          Add details
+                        </button>
+                      </section>
+                    )}
+
+                    {currentOrder && <CurrentOrderCard order={currentOrder} />}
+
+                    <DashCard
+                      title="Recent orders"
+                      action={orders && orders.length > RECENT_LIMIT ? { label: "See all", onClick: () => setTab("orders") } : undefined}
+                    >
+                      {renderOrders(orders?.slice(0, RECENT_LIMIT) ?? null)}
+                    </DashCard>
+                  </div>
+                )}
+
+                {tab === "orders" && (
+                  <div className="space-y-4">
+                    <DashCard title="All orders" count={orders?.length}>
+                      {renderOrders(orders)}
+                    </DashCard>
+                    <Link
+                      href="/track"
+                      className="flex items-center gap-3 rounded-2xl border border-[#D3E3F7] bg-[#F1F7FE] p-4 text-sm font-semibold text-[#111111] transition hover:shadow-md"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2A78D6] text-white">
+                        <PackageSearch className="h-4 w-4" aria-hidden />
+                      </span>
+                      Ordered without signing in? Find it with your order code
+                    </Link>
+                  </div>
+                )}
+
+                {tab === "details" && (
+                  <form onSubmit={save} className="space-y-5">
+                    <DashCard title="Contact details">
+                      <p className="-mt-1 mb-4 text-xs text-[#6E6A63]">We use these to reach you about your orders.</p>
+                      <div className="grid gap-5 sm:grid-cols-2">
+                        <label className={labelClass}>
+                          Full name
+                          <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+                        </label>
+                        <div>
+                          <span className={labelClass}>Email</span>
+                          <div className="mt-1.5 flex h-11 items-center gap-2 rounded-xl border border-[#ECE8E1] bg-[#F7F5F2] px-4 text-sm text-[#6E6A63]">
+                            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <span className="truncate">{email}</span>
+                          </div>
+                          <p className="mt-1 text-[11px] text-[#6E6A63]">You sign in with this. It cannot be changed here.</p>
+                        </div>
+                        <label className={labelClass}>
+                          Phone number
+                          <input className={inputClass} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="08012345678" autoComplete="tel" inputMode="tel" />
+                        </label>
+                        <label className={labelClass}>
+                          WhatsApp number
+                          <input className={inputClass} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="08012345678" inputMode="tel" />
+                        </label>
+                      </div>
+                    </DashCard>
+
+                    <DashCard title="Delivery details">
+                      <p className="-mt-1 mb-4 text-xs text-[#6E6A63]">Filled in for you at checkout. You can still change them for any order.</p>
+                      <div className="grid gap-5 sm:grid-cols-2">
+                        <label className={`${labelClass} sm:col-span-2`}>
+                          Address (street and landmark)
+                          <input
+                            className={inputClass}
+                            value={address}
+                            onChange={(e) => setAddress(e.target.value)}
+                            placeholder="e.g. 14 Chime Avenue, near the petrol station"
+                            autoComplete="street-address"
+                          />
+                        </label>
+                        <label className={labelClass}>
+                          Nearest bus stop
+                          <input className={inputClass} value={busStop} onChange={(e) => setBusStop(e.target.value)} placeholder="e.g. Chime Avenue bus stop" />
+                        </label>
+                        <label className={labelClass}>
+                          State
+                          <StateSelect value={state} onChange={setStateId} />
+                          <span className="mt-1 block text-[11px] font-normal text-[#6E6A63]">Sets your delivery fee and shows products near you.</span>
+                        </label>
+                      </div>
+                    </DashCard>
+
+                    {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+                    {notice && !changed && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
+
+                    <button
+                      type="submit"
+                      disabled={busy || !changed}
+                      className="h-12 w-full rounded-full bg-brand px-8 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-40 sm:w-auto"
+                    >
+                      {busy ? "Saving…" : "Save changes"}
+                    </button>
+                  </form>
+                )}
+              </FadeSection>
+              <SignOutButton className="mt-5 flex lg:hidden" />
             </div>
-            <p className="mt-1 text-[11px] text-[#6E6A63]">Your sign-in email. It cannot be changed here.</p>
           </div>
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={busy !== null || !detailsChanged}
-              className="h-11 rounded-full bg-[#111111] px-6 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-40"
-            >
-              {busy === "details" ? "Saving…" : "Save details"}
-            </button>
-          </div>
-        </form>
-
-        {/* Account links */}
-        <aside className="space-y-3">
-          <Link href="/track" className="flex items-center justify-between rounded-2xl border border-[#ECE8E1] bg-white px-5 py-4 text-sm font-semibold text-[#111111] hover:border-[#111111]">
-            <span className="flex items-center gap-3"><PackageSearch className="h-4 w-4" aria-hidden /> Track an order</span>
-            <span aria-hidden>→</span>
-          </Link>
-          <Link href="/likes" className="flex items-center justify-between rounded-2xl border border-[#ECE8E1] bg-white px-5 py-4 text-sm font-semibold text-[#111111] hover:border-[#111111]">
-            <span className="flex items-center gap-3"><Heart className="h-4 w-4 fill-red-600 text-red-600" aria-hidden /> Liked pieces</span>
-            <span aria-hidden>→</span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => void logOut()}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#111111] px-5 py-4 text-sm font-semibold text-[#111111] hover:bg-[#111111] hover:text-white"
-          >
-            <LogOut className="h-4 w-4" aria-hidden /> Sign out
-          </button>
-        </aside>
-
-        {/* Delivery state */}
-        <section className="space-y-5 rounded-2xl border border-[#ECE8E1] bg-white p-6 lg:col-span-3">
-          <div>
-            <h2 className="font-sans text-base font-bold text-[#111111]">Delivery state</h2>
-            <p className="mt-1 text-xs text-[#6E6A63]">Used for delivery fees and to show products you can get quickly.</p>
-          </div>
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="min-w-[14rem] flex-1">
-              <span className={labelClass}>State</span>
-              <div className="mt-1.5">
-                <StateSelect value={state} onChange={setStateId} />
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={saveDeliveryState}
-              disabled={busy !== null || !stateChanged}
-              className="h-11 rounded-full bg-[#111111] px-6 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-40"
-            >
-              {busy === "state" ? "Saving…" : "Save state"}
-            </button>
-          </div>
-        </section>
+        </div>
       </div>
-    </div>
+    </DashMotion>
+  );
+}
+
+function SignOutButton({ className }: { className: string }) {
+  return (
+    <button
+      type="button"
+      onClick={() => void logOut()}
+      className={`h-11 w-full items-center justify-center gap-3 rounded-2xl px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 lg:justify-start ${className}`}
+    >
+      <LogOut className="h-4 w-4" aria-hidden /> Sign out
+    </button>
   );
 }

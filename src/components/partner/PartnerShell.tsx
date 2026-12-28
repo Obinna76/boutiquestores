@@ -147,7 +147,7 @@ export function PartnerShell({ children }: { children: React.ReactNode }) {
               9ja Boutique Stores <span className="font-medium text-[#6E6A63]">Business</span>
             </Link>
             {role && (
-              <span className="hidden rounded-full bg-[#F7F5F2] px-3 py-1 text-[11px] font-semibold text-[#111111] sm:inline">
+              <span className="hidden rounded-full bg-lime px-3 py-1 text-[11px] font-semibold text-brand sm:inline">
                 {ROLE_LABEL[role]}
               </span>
             )}
@@ -162,7 +162,7 @@ export function PartnerShell({ children }: { children: React.ReactNode }) {
                   onClick={() => setOpen((v) => !v)}
                   aria-label="Your profile"
                   aria-expanded={open}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] text-white transition hover:bg-[#2A2A2A]"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-white transition hover:bg-brand-hover"
                 >
                   {profile ? (
                     <span className="text-xs font-bold">{initialsOf(profile.name)}</span>
@@ -187,7 +187,7 @@ export function PartnerShell({ children }: { children: React.ReactNode }) {
                         <Link
                           href={`/business/profile/${role}`}
                           onClick={() => setOpen(false)}
-                          className="block rounded-full bg-[#111111] px-4 py-2 text-center text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+                          className="block rounded-full bg-brand px-4 py-2 text-center text-xs font-semibold text-white hover:bg-brand-hover"
                         >
                           View and edit profile
                         </Link>
@@ -208,7 +208,7 @@ export function PartnerShell({ children }: { children: React.ReactNode }) {
                       <button
                         type="button"
                         onClick={handleSignOut}
-                        className="flex w-full items-center justify-center gap-2 rounded-full border border-[#111111] px-4 py-2 text-xs font-semibold text-[#111111] hover:bg-[#111111] hover:text-white"
+                        className="flex w-full items-center justify-center gap-2 rounded-full border border-[#111111] px-4 py-2 text-xs font-semibold text-[#111111] hover:bg-brand hover:text-white"
                       >
                         <LogOut className="h-3.5 w-3.5" aria-hidden />
                         Sign out
@@ -221,7 +221,7 @@ export function PartnerShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => openAuth("login")}
-                className="h-9 shrink-0 whitespace-nowrap rounded-full bg-[#111111] px-4 text-xs font-semibold text-white transition hover:bg-[#2A2A2A]"
+                className="h-9 shrink-0 whitespace-nowrap rounded-full bg-brand px-4 text-xs font-semibold text-white transition hover:bg-brand-hover"
               >
                 Sign in
               </button>

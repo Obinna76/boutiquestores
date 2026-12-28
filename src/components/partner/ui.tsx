@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { DashHero } from "@/components/ui/dashboard-cards";
 
 /** Shared look for every partner workspace (rider, seller, collection officer). */
 
@@ -16,20 +17,17 @@ export function PartnerHeader({
   children?: ReactNode;
 }) {
   return (
-    <section className="rounded-3xl bg-[#111111] p-6 text-white sm:p-8">
-      <p className="text-[11px] font-semibold tracking-[0.18em] text-white/60 uppercase">{eyebrow}</p>
-      <h1 className="mt-2 font-sans text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>
-      {subtitle && <p className="mt-2 max-w-xl text-sm text-white/70">{subtitle}</p>}
-      {children && <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">{children}</div>}
-    </section>
+    <DashHero as="h1" eyebrow={eyebrow} title={title} subtitle={subtitle}>
+      {children}
+    </DashHero>
   );
 }
 
 export function StatTile({ label, value, tone = "default" }: { label: string; value: number | string; tone?: "default" | "alert" }) {
   return (
-    <div className="rounded-2xl bg-white/10 px-4 py-3">
+    <div className="rounded-2xl bg-[#145540] px-4 py-3">
       <p className={`font-sans text-2xl font-extrabold ${tone === "alert" ? "text-amber-300" : "text-white"}`}>{value}</p>
-      <p className="mt-0.5 text-[11px] font-medium text-white/65">{label}</p>
+      <p className="mt-0.5 text-[11px] font-medium text-white/80">{label}</p>
     </div>
   );
 }
@@ -55,7 +53,7 @@ export function PillTabs<T extends string>({
             aria-selected={active}
             onClick={() => onChange(tab.id)}
             className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
-              active ? "bg-[#111111] text-white" : "border border-[#DED9D0] bg-white text-[#111111] hover:bg-[#F7F5F2]"
+              active ? "bg-brand text-white" : "border border-[#DED9D0] bg-white text-[#111111] hover:bg-[#F7F5F2]"
             }`}
           >
             {tab.label}

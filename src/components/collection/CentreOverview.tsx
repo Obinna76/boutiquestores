@@ -3,7 +3,8 @@
 import { Boxes, ChevronRight, Clock, Truck, Users } from "lucide-react";
 import type { AwaitingGoods, OutstandingOrder } from "@/lib/collection/awaiting";
 import type { Seller } from "@/types/store";
-import { DashCard, DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
+import { DashCard, DashEmpty, DashHero, DashStat } from "@/components/ui/dashboard-cards";
+import { DashMotion, Stagger, StaggerItem } from "@/components/ui/motion";
 
 export type CentreTab = "confirm" | "submit" | "bucket";
 
@@ -37,28 +38,28 @@ export function CentreOverview({ stateName, sellers, awaiting, outstanding, read
     .sort((a, b) => b.waiting - a.waiting || a.name.localeCompare(b.name));
 
   return (
+    <DashMotion>
     <div className="space-y-5">
-      <header className="rounded-3xl bg-[#111111] p-5 text-white sm:p-6">
-        <p className="text-[11px] font-semibold tracking-wider text-white/60 uppercase">Collection centre</p>
-        <h2 className="mt-1 font-sans text-2xl font-extrabold tracking-tight sm:text-3xl">{stateName} centre</h2>
-        <p className="mt-2 text-sm text-white/70">
-          {awaiting.length} to confirm · {outstanding.length} yet to submit · {readyForBucket} ready for the bus
-        </p>
-      </header>
+      <DashHero
+        eyebrow="Collection centre"
+        title={`${stateName} centre`}
+        subtitle={`${awaiting.length} to confirm · ${outstanding.length} yet to submit · ${readyForBucket} ready for the bus`}
+      />
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <DashStat
-          label="To confirm"
-          value={String(awaiting.length)}
-          hint="Brought in, waiting for you"
-          icon={Boxes}
-          onClick={() => onOpen("confirm")}
-          highlight={awaiting.length > 0}
-        />
-        <DashStat label="Yet to submit" value={String(outstanding.length)} hint="Paid, not brought in" icon={Clock} onClick={() => onOpen("submit")} />
-        <DashStat label="Ready for bus" value={String(readyForBucket)} hint="Packages to hand over" icon={Truck} onClick={() => onOpen("bucket")} />
-        <DashStat label="Sellers" value={String(sellers.length)} hint="Sellers in this state" icon={Users} />
-      </div>
+      <Stagger className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <StaggerItem className="h-full">
+          <DashStat label="To confirm" value={awaiting.length} hint="Brought in, waiting for you" icon={Boxes} onClick={() => onOpen("confirm")} tone="amber" />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Yet to submit" value={outstanding.length} hint="Paid, not brought in" icon={Clock} onClick={() => onOpen("submit")} tone="blue" />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Ready for bus" value={readyForBucket} hint="Packages to hand over" icon={Truck} onClick={() => onOpen("bucket")} tone="green" />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Sellers" value={sellers.length} hint="Sellers in this state" icon={Users} tone="violet" />
+        </StaggerItem>
+      </Stagger>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <DashCard
@@ -130,5 +131,6 @@ export function CentreOverview({ stateName, sellers, awaiting, outstanding, read
         )}
       </DashCard>
     </div>
+    </DashMotion>
   );
 }

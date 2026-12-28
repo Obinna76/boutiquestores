@@ -11,6 +11,21 @@
   --color-accent: #111111;
   --color-accent-foreground: #ffffff;
 
+  /* Dashboards */
+  --color-brand: #0b3d2e;
+  --color-brand-hover: #145540;
+  --color-lime: #d4f53c;
+  --animate-drift: drift 14s ease-in-out infinite alternate;
+
+  @keyframes drift {
+    from {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    to {
+      transform: translate3d(-24px, 14px, 0) rotate(10deg);
+    }
+  }
+
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }

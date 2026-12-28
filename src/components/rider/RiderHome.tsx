@@ -3,6 +3,9 @@
 import { ArrowUpRight, CheckCircle2, Home, MapPin, Package, Truck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LayoutGroup, motion } from "motion/react";
+import { DashStat } from "@/components/ui/dashboard-cards";
+import { DashMotion, FadeSection, Stagger, StaggerItem } from "@/components/ui/motion";
 
 export interface ActiveDelivery {
   code: string;
@@ -44,6 +47,7 @@ export function RiderHome({ name, waiting, onTheWay, delivered, active, tab, onT
   const initial = firstName.charAt(0).toUpperCase();
 
   return (
+    <DashMotion>
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
@@ -56,23 +60,25 @@ export function RiderHome({ name, waiting, onTheWay, delivered, active, tab, onT
             {waiting > 0 ? `${waiting} ${waiting === 1 ? "delivery" : "deliveries"} waiting for you` : "No deliveries waiting right now"}
           </p>
         </div>
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#111111] font-sans text-base font-bold text-white">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand font-sans text-base font-bold text-white">
           {initial}
         </div>
       </div>
 
       {/* Tab bar */}
+      <LayoutGroup id="rider-tabs">
       <nav aria-label="Rider sections" className="flex items-center justify-between gap-2 rounded-[28px] bg-white p-2 shadow-sm ring-1 ring-[#ECE8E1]">
         <TabDot label="Home" icon={Home} selected={tab === "home"} onClick={() => onTab("home")} />
         <TabDot label="Offers" icon={Truck} selected={tab === "offers"} onClick={() => onTab("offers")} />
         <TabDot label="Deliveries" icon={Package} selected={tab === "deliveries"} onClick={() => onTab("deliveries")} />
         <TabDot label="Delivered" icon={CheckCircle2} selected={tab === "delivered"} onClick={() => onTab("delivered")} />
       </nav>
+      </LayoutGroup>
 
       {tab === "home" && (
         <>
           {/* Active delivery: dark map card, like the reference */}
-          <div className="relative overflow-hidden rounded-[28px] bg-[#111111] p-5 text-white">
+          <div className="relative overflow-hidden rounded-[28px] bg-brand p-5 text-white">
             <svg aria-hidden className="absolute inset-0 h-full w-full opacity-25" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">
               <defs>
                 <pattern id="rider-grid" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -86,7 +92,7 @@ export function RiderHome({ name, waiting, onTheWay, delivered, active, tab, onT
             <div className="relative">
               {active ? (
                 <>
-                  <p className="text-[11px] font-semibold tracking-wider text-white/60 uppercase">Current delivery</p>
+                  <p className="text-[11px] font-semibold tracking-wider text-white/75 uppercase">Current delivery</p>
                   <div className="mt-2 flex items-center gap-3">
                     <span className="relative flex h-3 w-3">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D4F53C] opacity-60" />
@@ -98,7 +104,7 @@ export function RiderHome({ name, waiting, onTheWay, delivered, active, tab, onT
                     <MapPin className="h-4 w-4 shrink-0" style={{ color: LIME }} />
                     <span className="truncate">{active.location}</span>
                   </p>
-                  <p className="mt-1 text-xs text-white/60">
+                  <p className="mt-1 text-xs text-white/75">
                     {active.status}
                     {active.footer ? ` · ${active.footer}` : ""}
                   </p>
@@ -111,9 +117,9 @@ export function RiderHome({ name, waiting, onTheWay, delivered, active, tab, onT
                 </>
               ) : (
                 <>
-                  <p className="text-[11px] font-semibold tracking-wider text-white/60 uppercase">Current delivery</p>
+                  <p className="text-[11px] font-semibold tracking-wider text-white/75 uppercase">Current delivery</p>
                   <p className="mt-2 font-sans text-lg font-bold">Nothing in progress</p>
-                  <p className="mt-1 text-xs text-white/60">Accept a delivery under Offers and it will show here.</p>
+                  <p className="mt-1 text-xs text-white/75">Accept a delivery under Offers and it will show here.</p>
                 </>
               )}
             </div>
@@ -135,25 +141,23 @@ export function RiderHome({ name, waiting, onTheWay, delivered, active, tab, onT
             </span>
           </button>
 
-          <div className="grid grid-cols-3 gap-3">
-            <StatTile label="Waiting" value={waiting} />
-            <StatTile label="On the way" value={onTheWay} />
-            <StatTile label="Delivered" value={delivered} />
-          </div>
+          <Stagger className="grid grid-cols-3 gap-2 sm:gap-3">
+            <StaggerItem className="h-full">
+              <DashStat compact label="Waiting" value={waiting} hint="Offers to accept" icon={Truck} tone="amber" onClick={() => onTab("offers")} />
+            </StaggerItem>
+            <StaggerItem className="h-full">
+              <DashStat compact label="On the way" value={onTheWay} hint="With you now" icon={Package} tone="blue" onClick={() => onTab("deliveries")} />
+            </StaggerItem>
+            <StaggerItem className="h-full">
+              <DashStat compact label="Delivered" value={delivered} hint="Completed" icon={CheckCircle2} tone="green" onClick={() => onTab("delivered")} />
+            </StaggerItem>
+          </Stagger>
         </>
       )}
 
-      {tab !== "home" && children}
+      {tab !== "home" && <FadeSection key={tab}>{children}</FadeSection>}
     </div>
-  );
-}
-
-function StatTile({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-3xl bg-[#EFEDE8] p-4">
-      <p className="font-sans text-2xl font-extrabold text-[#111111]">{value}</p>
-      <p className="mt-1 text-[11px] font-semibold text-[#6E6A63]">{label}</p>
-    </div>
+    </DashMotion>
   );
 }
 
@@ -162,12 +166,12 @@ function TabDot({ label, icon: Icon, selected, onClick }: { label: string; icon:
     <button
       type="button"
       onClick={onClick}
-      aria-label={label}
       aria-pressed={selected}
-      title={label}
-      className={`flex h-12 flex-1 items-center justify-center rounded-full transition ${selected ? "bg-[#111111] text-white" : "text-[#111111] hover:bg-[#F7F5F2]"}`}
+      className={`relative flex h-14 flex-1 flex-col items-center justify-center gap-1 rounded-[20px] transition ${selected ? "text-white" : "text-[#111111] hover:bg-brand/5"}`}
     >
-      <Icon className="h-5 w-5" />
+      {selected && <motion.span layoutId="rider-tab-pill" aria-hidden className="absolute inset-0 rounded-[20px] bg-brand" />}
+      <Icon className={`relative h-5 w-5 ${selected ? "text-lime" : ""}`} aria-hidden />
+      <span className="relative text-[11px] font-semibold">{label}</span>
     </button>
   );
 }

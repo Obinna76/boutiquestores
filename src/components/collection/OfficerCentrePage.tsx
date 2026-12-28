@@ -153,7 +153,7 @@ export function OfficerCentrePage({ stateSlug }: { stateSlug: string }) {
       <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
         {/* Phones: four equal tabs. Desktop: a sidebar. */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <DashNav ariaLabel="Centre sections" items={navItems} active={tab} onSelect={setTab} />
+          <DashNav ariaLabel="Centre sections" items={navItems} active={tab} onSelect={setTab} animated />
         </aside>
 
         <div className="min-w-0">

@@ -2,6 +2,52 @@
 
 import { useId, type ComponentType, type ReactNode } from "react";
 import { LayoutGroup, motion } from "motion/react";
+import { AnimatedNumber } from "@/components/ui/dashboard-charts";
+
+export type DashTone = "blue" | "green" | "amber" | "violet";
+
+const TONE: Record<DashTone, { card: string; icon: string }> = {
+  blue: { card: "border-[#D3E3F7] bg-[#F1F7FE]", icon: "bg-[#2A78D6] text-white" },
+  green: { card: "border-[#CBE9DD] bg-[#EFFAF5]", icon: "bg-[#0F7A56] text-white" },
+  amber: { card: "border-[#F5E0AE] bg-[#FFF9EA]", icon: "bg-[#F5B52E] text-[#3D2A00]" },
+  violet: { card: "border-[#DCD7F3] bg-[#F6F4FD]", icon: "bg-[#4A3AA7] text-white" },
+};
+
+/** The green banner at the top of a dashboard. */
+export function DashHero({
+  eyebrow,
+  title,
+  subtitle,
+  action,
+  children,
+  as: Heading = "h2",
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle?: string;
+  action?: ReactNode;
+  children?: ReactNode;
+  as?: "h1" | "h2";
+}) {
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-brand p-5 text-white sm:p-7">
+      <svg aria-hidden viewBox="0 0 300 300" className="pointer-events-none absolute -top-40 -right-28 h-80 w-80 motion-safe:animate-drift">
+        <circle cx="150" cy="150" r="140" fill="#145540" />
+        <circle cx="150" cy="150" r="98" fill="#1B6B51" />
+        <circle cx="150" cy="150" r="40" fill="#D4F53C" />
+      </svg>
+      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 pr-28 sm:pr-0">
+          <p className="text-xs font-semibold text-lime">{eyebrow}</p>
+          <Heading className="mt-1 font-sans text-2xl font-extrabold tracking-tight break-words sm:text-3xl">{title}</Heading>
+          {subtitle && <p className="mt-2 max-w-xl text-sm text-white/80">{subtitle}</p>}
+        </div>
+        {action}
+      </div>
+      {children && <div className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">{children}</div>}
+    </section>
+  );
+}
 
 /** A white card with a title, an optional count and an optional action. Shared by the seller and collection dashboards. */
 export function DashCard({
@@ -37,37 +83,44 @@ export function DashCard({
   );
 }
 
-/** A summary number. With onClick it is a button that opens the matching tab. */
+/** A summary number. Numbers count up; strings show as they are. With onClick it is a button that opens the matching tab. */
 export function DashStat({
   label,
   value,
+  format,
   hint,
   icon: Icon,
   onClick,
-  highlight,
+  tone = "green",
+  compact = false,
 }: {
   label: string;
-  value: string;
+  value: string | number;
+  format?: (n: number) => string;
   hint: string;
   icon: ComponentType<{ className?: string }>;
   onClick?: () => void;
-  highlight?: boolean;
+  tone?: DashTone;
+  /** Tighter on phones, with the icon hidden, so three fit in a row. */
+  compact?: boolean;
 }) {
   const body = (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-[#6E6A63]">{label}</p>
-        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${highlight ? "bg-amber-100 text-amber-800" : "bg-[#F4F1EC] text-[#111111]"}`}>
+      <div className="flex w-full items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-[#4D4942]">{label}</p>
+        <span className={`${compact ? "hidden sm:flex" : "flex"} h-9 w-9 shrink-0 items-center justify-center rounded-xl ${TONE[tone].icon}`}>
           <Icon className="h-4 w-4" />
         </span>
       </div>
-      <p className="mt-3 font-sans text-2xl font-extrabold tracking-tight text-[#111111] sm:text-3xl">{value}</p>
-      <p className="mt-1 text-[11px] leading-snug text-[#6E6A63]">{hint}</p>
+      <p className="mt-3 font-sans text-xl font-extrabold tracking-tight break-words text-[#111111] sm:text-2xl">
+        {typeof value === "number" ? <AnimatedNumber value={value} format={format} /> : value}
+      </p>
+      <p className="mt-1 text-xs leading-snug text-[#5D5952]">{hint}</p>
     </>
   );
-  const cls = "flex h-full flex-col rounded-2xl border border-[#E7E3DB] bg-white p-4 text-left sm:p-5";
+  const cls = `flex h-full w-full flex-col rounded-2xl border text-left sm:p-5 ${compact ? "p-3" : "p-4"} ${TONE[tone].card}`;
   return onClick ? (
-    <button type="button" onClick={onClick} className={`${cls} transition hover:border-[#111111]`}>
+    <button type="button" onClick={onClick} className={`${cls} transition hover:-translate-y-0.5 hover:shadow-md active:translate-y-0`}>
       {body}
     </button>
   ) : (
@@ -88,7 +141,7 @@ export interface DashNavItem<K extends string> {
 }
 
 /**
- * Section tabs: four equal tabs on phones, a sidebar on desktop.
+ * Section tabs: equal-width tabs on phones, a sidebar on desktop.
  * With `animated`, the active highlight slides between tabs instead of jumping.
  */
 export function DashNav<K extends string>({
@@ -106,7 +159,7 @@ export function DashNav<K extends string>({
 }) {
   const groupId = useId();
   const nav = (
-    <nav aria-label={ariaLabel} className="grid grid-cols-4 gap-1 rounded-2xl border border-[#E7E3DB] bg-white p-1 lg:flex lg:flex-col lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0">
+    <nav aria-label={ariaLabel} className={`grid ${items.length === 3 ? "grid-cols-3" : "grid-cols-4"} gap-1 rounded-2xl border border-[#E7E3DB] bg-white p-1 lg:flex lg:flex-col lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0`}>
       {items.map((item) => {
         const selected = active === item.key;
         const Icon = item.icon;
@@ -118,18 +171,18 @@ export function DashNav<K extends string>({
             onClick={() => onSelect(item.key)}
             aria-current={selected ? "page" : undefined}
             className={`relative flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-2.5 text-center transition lg:flex-row lg:justify-between lg:gap-3 lg:rounded-2xl lg:px-4 lg:py-3 lg:text-left ${
-              selected ? (animated ? "text-white" : "bg-[#111111] text-white") : "text-[#111111] hover:bg-[#F7F5F2]"
+              selected ? (animated ? "text-white" : "bg-brand text-white") : "text-[#111111] hover:bg-brand/5"
             }`}
           >
             {slides && (
               <motion.span
                 layoutId="dash-nav-pill"
                 aria-hidden
-                className="absolute inset-0 rounded-xl bg-[#111111] lg:rounded-2xl"
+                className="absolute inset-0 rounded-xl bg-brand lg:rounded-2xl"
               />
             )}
             <span className="relative flex flex-col items-center gap-1 lg:flex-row lg:gap-3">
-              <Icon className="h-4 w-4 lg:hidden" />
+              <Icon className={`h-4 w-4 ${selected ? "text-lime" : ""}`} />
               <span className="text-[11px] leading-tight font-semibold sm:text-xs lg:text-sm">{item.label}</span>
             </span>
             {item.badge !== undefined && item.badge > 0 && (

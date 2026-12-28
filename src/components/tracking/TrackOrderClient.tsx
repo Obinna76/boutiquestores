@@ -8,20 +8,8 @@ import { useAccountStore } from "@/lib/store/account-store";
 import { TRACKING_STAGE_LABELS } from "@/lib/constants/store";
 import type { Order } from "@/types/store";
 import { OrderTrackingView } from "@/components/tracking/OrderTrackingView";
-import { TrackingCard, type DotTone } from "@/components/ui/TrackingCard";
-
-/**
- * The list dot for one order: yellow while payment is not confirmed, green while still moving,
- * grey once complete, red if cancelled.
- */
-function orderTone(order: Order): DotTone {
-  if (order.trackingStatus === "cancelled") return "failed";
-  if (order.trackingStatus === "delivered" || order.trackingStatus === "picked_up" || order.completedAt) return "idle";
-  if (order.paymentStatus === "awaiting_transfer" || order.paymentStatus === "pending") return "waiting";
-  // Steady green until the parcel is actually moving; only then does the dot pulse.
-  if (order.trackingStatus === "in_transit" || order.trackingStatus === "out_for_delivery") return "active";
-  return "ready";
-}
+import { orderTone } from "@/lib/tracking/order-tone";
+import { TrackingCard } from "@/components/ui/TrackingCard";
 
 export function TrackOrderClient() {
   const [orderCode, setOrderCode] = useState("");
@@ -120,7 +108,7 @@ export function TrackOrderClient() {
             <button
               type="submit"
               disabled={isLoading}
-              className="h-11 rounded-xl bg-[#111111] px-6 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#2A2A2A] disabled:opacity-60 sm:col-span-3"
+              className="h-11 rounded-xl bg-brand px-6 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-brand-hover disabled:opacity-60 sm:col-span-3"
             >
               {isLoading ? "Searching…" : "Track Order"}
             </button>
