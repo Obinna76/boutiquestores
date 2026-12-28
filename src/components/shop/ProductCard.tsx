@@ -15,11 +15,14 @@ import { stateName } from "@/lib/constants/nigeria-states";
 interface ProductCardProps {
   product: Product;
   showQuickSelect?: boolean;
+  /** For narrow cards on phones: smaller like button, no photo arrows, location under the name. No effect from tablets up. */
+  compact?: boolean;
 }
 
 export function ProductCard({
   product,
   showQuickSelect = false,
+  compact = false,
 }: ProductCardProps) {
   const liked = useAccountStore((s) => s.likedIds.includes(product.id));
   const serverLikeTotal = useAccountStore((s) => s.countOverrides[product.id]);
@@ -96,7 +99,7 @@ export function ProductCard({
               type="button"
               onClick={() => showImage(-1)}
               aria-label={`Previous image of ${product.name}`}
-              className="absolute top-1/2 left-2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#DED9D0] bg-white/90 text-[#111111] shadow-sm transition hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+              className={`absolute top-1/2 left-2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#DED9D0] bg-white/90 text-[#111111] shadow-sm transition hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 ${compact ? "max-sm:hidden" : ""}`}
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -104,7 +107,7 @@ export function ProductCard({
               type="button"
               onClick={() => showImage(1)}
               aria-label={`Next image of ${product.name}`}
-              className="absolute top-1/2 right-2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#DED9D0] bg-white/90 text-[#111111] shadow-sm transition hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+              className={`absolute top-1/2 right-2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#DED9D0] bg-white/90 text-[#111111] shadow-sm transition hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 ${compact ? "max-sm:hidden" : ""}`}
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -112,7 +115,9 @@ export function ProductCard({
         )}
 
         {totalStock <= 0 && (
-          <span className="absolute top-3 left-3 z-10 rounded-full bg-[#111111]/85 px-3 py-1.5 text-xs font-semibold text-white">
+          <span className={`absolute left-3 z-10 rounded-full bg-[#111111]/85 px-3 py-1.5 text-xs font-semibold text-white ${
+              compact ? "top-3 max-sm:top-auto max-sm:bottom-1.5 max-sm:left-1.5" : "top-3"
+            }`}>
             Sold out
           </span>
         )}
@@ -124,7 +129,9 @@ export function ProductCard({
             liked ? `Unlike ${product.name}` : `Like ${product.name}`
           }
           aria-pressed={liked}
-          className="absolute top-3 right-3 z-10 flex h-8 items-center gap-1 rounded-full bg-white/95 px-2.5 text-[#111111] shadow-xs transition hover:scale-105 active:scale-95"
+          className={`absolute top-3 right-3 z-10 flex h-8 items-center gap-1 rounded-full bg-white/95 px-2.5 text-[#111111] shadow-xs transition hover:scale-105 active:scale-95 ${
+            compact ? "max-sm:top-1.5 max-sm:right-1.5 max-sm:px-2" : ""
+          }`}
         >
           <Heart
             className={`h-4 w-4 transition-transform duration-200 ease-out ${
@@ -136,15 +143,19 @@ export function ProductCard({
       </div>
 
       <div className="mt-3 flex flex-1 flex-col">
-        <div className="flex min-w-0 items-center justify-between gap-2 px-1">
+        <div className={`flex min-w-0 items-center justify-between gap-2 px-1 ${
+            compact ? "max-sm:flex-col max-sm:items-start max-sm:gap-0.5" : ""
+          }`}>
           <Link
             href={`/shop/product/${product.slug}`}
-            className="min-w-0 truncate text-sm font-semibold text-[#111111] transition hover:text-[#0F7A56]"
+            className="max-w-full min-w-0 truncate text-sm font-semibold text-[#111111] transition hover:text-[#0F7A56]"
           >
             {product.name}
           </Link>
           {locationStateId && (
-            <p className="flex min-w-0 max-w-[45%] shrink-0 items-center gap-1 text-[11px] text-[#6E6A63]">
+            <p className={`flex max-w-[45%] min-w-0 shrink-0 items-center gap-1 text-[11px] text-[#6E6A63] ${
+                compact ? "max-sm:max-w-full" : ""
+              }`}>
               <MapPin className="h-3.5 w-3.5 shrink-0 text-green-600" aria-hidden />
               <span className="truncate">{stateName(locationStateId)}</span>
             </p>

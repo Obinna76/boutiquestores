@@ -12,7 +12,7 @@ export default async function HomePage() {
     <main className="bg-surface">
       {/* The page opens with the promo slides, so its main heading is for search engines and screen readers only. */}
       <h1 className="sr-only">{STORE_INFO.name}: clothes, shoes, bags and accessories across Nigeria</h1>
-      <div className="mx-auto max-w-7xl space-y-6 px-4 pt-2 pb-4 sm:space-y-8 sm:px-6 sm:pt-4 lg:px-10">
+      <div className="mx-auto max-w-7xl space-y-6 px-4 pt-2 sm:space-y-8 sm:px-6 sm:pt-4 lg:px-10">
         <ShopPromoCard className="mt-0" />
         <CategoryTiles />
       </div>

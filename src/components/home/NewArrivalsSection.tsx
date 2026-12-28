@@ -21,14 +21,14 @@ export async function NewArrivalsSection() {
   })).filter((group) => group.items.length > 0);
 
   return (
-    <section id="new-arrivals" className="bg-surface py-8 sm:py-10">
+    <section id="new-arrivals" className="bg-surface pt-5 pb-6 sm:pt-8 sm:pb-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111] sm:text-3xl">
           New arrivals
         </h2>
         <p className="mt-1 text-sm text-[#5D5952] sm:text-base">Fresh styles, just in.</p>
 
-        <div className="mt-5 space-y-5 sm:mt-6 sm:space-y-8">
+        <div className="mt-3 space-y-4 sm:mt-5 sm:space-y-6">
           {groups.map(({ category, items }) => {
             const tone = CATEGORY_TONES[category.slug];
             return (
@@ -38,12 +38,9 @@ export async function NewArrivalsSection() {
                 className={`overflow-hidden rounded-3xl p-4 sm:p-6 ${tone.card} ${tone.text}`}
               >
                 <div className="flex items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <h3 id={`arrivals-${category.slug}`} className="font-sans text-xl font-extrabold sm:text-2xl">
-                      {category.name}
-                    </h3>
-                    <p className="mt-0.5 text-sm">{category.description}</p>
-                  </div>
+                  <h3 id={`arrivals-${category.slug}`} className="min-w-0 font-sans text-xl font-extrabold sm:text-2xl">
+                    {category.name}
+                  </h3>
                   <Link
                     href={`/shop?category=${category.slug}`}
                     aria-label={`See all ${category.name}`}
@@ -55,7 +52,7 @@ export async function NewArrivalsSection() {
                 </div>
 
                 {/*
-                  Scrolling row that runs to the card's edges. Always on mobile and tablet. On desktop only when
+                  Scrolling row that runs to the card's edges. Phones show two and a half products. On desktop it is used only when
                   there are more than 4 items: 4 products show in full and the 5th peeks in.
                 */}
                 <div
@@ -66,11 +63,11 @@ export async function NewArrivalsSection() {
                   {items.map((product) => (
                     <div
                       key={product.id}
-                      className={`w-[72%] shrink-0 snap-start rounded-2xl bg-white p-2 pb-3 sm:w-[45%] ${
+                      className={`w-[calc((100%-0.5rem)/2.5)] shrink-0 snap-start rounded-2xl bg-white p-1.5 pb-2.5 sm:w-[45%] sm:p-2 sm:pb-3 ${
                         items.length > 4 ? "lg:w-[calc((100%-6rem)/4.5)]" : ""
                       }`}
                     >
-                      <ProductCard product={product} />
+                      <ProductCard product={product} compact />
                     </div>
                   ))}
                 </div>
