@@ -2,23 +2,16 @@ import Link from "next/link";
 import { ProductImage } from "@/components/shop/ProductImage";
 import { DashMotion, Stagger, StaggerItem } from "@/components/ui/motion";
 import { optimizedImageUrl } from "@/lib/cloudinary/image";
+import { CATEGORY_TONES } from "@/lib/constants/category-tones";
 import { CATEGORIES } from "@/lib/constants/store";
 import { getPublishedProducts } from "@/lib/data/products";
-
-const TONES = [
-  "bg-[#F9D7E2] text-[#5A1630]",
-  "bg-[#DDEBFB] text-[#184F90]",
-  "bg-[#FBE9BE] text-[#6B4300]",
-  "bg-[#D9F2E7] text-[#0B5A40]",
-  "bg-[#E6E0FA] text-[#46308F]",
-];
 
 /** One coloured tile per category, using the photo of a product in it. Empty categories are left out. */
 export async function CategoryTiles() {
   const products = await getPublishedProducts();
-  const tiles = CATEGORIES.flatMap((category, index) => {
+  const tiles = CATEGORIES.flatMap((category) => {
     const image = products.find((p) => p.category === category.slug && p.images[0]?.url)?.images[0];
-    return image ? [{ category, image, tone: TONES[index % TONES.length] }] : [];
+    return image ? [{ category, image, tone: CATEGORY_TONES[category.slug] }] : [];
   });
   if (tiles.length === 0) return null;
 
@@ -33,7 +26,7 @@ export async function CategoryTiles() {
             <StaggerItem key={category.slug} interactive className="w-[30%] shrink-0 sm:w-auto">
               <Link
                 href={`/shop?category=${category.slug}`}
-                className={`group flex h-full flex-col items-center gap-3 rounded-2xl p-3 text-center sm:p-4 ${tone}`}
+                className={`group flex h-full flex-col items-center gap-3 rounded-2xl p-3 text-center sm:p-4 ${tone.card} ${tone.text}`}
               >
                 <span className="relative block aspect-square w-full max-w-36 overflow-hidden rounded-full bg-white ring-4 ring-white/70">
                   <ProductImage
