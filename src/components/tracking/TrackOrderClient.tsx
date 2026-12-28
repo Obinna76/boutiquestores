@@ -70,8 +70,7 @@ export function TrackOrderClient() {
           <div className="">
             <p className="mt-2 max-w-xl text-xs leading-relaxed text-[#5D5952] sm:text-sm">
               Enter your Order Code and checkout phone number to see where your
-              package currently is, rider details, or in-store pickup
-              readiness.
+              package is and who is delivering it.
             </p>
           </div>
 
