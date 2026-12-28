@@ -33,11 +33,11 @@ export function OfferCard({ offer, showShare = false }: { offer: Promotion; show
             {ends}
           </span>
         )}
-        <h2 className="mt-4 font-display text-2xl leading-tight font-bold tracking-tight text-ink sm:text-3xl">
+        <h1 className="mt-4 font-display text-2xl leading-tight font-bold tracking-tight text-ink sm:text-3xl">
           <Link href={path} className="hover:underline">
             {offer.headline}
           </Link>
-        </h2>
+        </h1>
         {paragraphs.map((p, i) => (
           <p key={i} className="mt-4 text-sm leading-7 text-ink-muted sm:text-base">
             {p}

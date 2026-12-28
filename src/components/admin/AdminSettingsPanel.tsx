@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Save, ShieldAlert } from "lucide-react";
+import { Check, Save } from "lucide-react";
 import type { StoreSettings } from "@/types/store";
 
 interface AdminSettingsPanelProps {
   settings: StoreSettings;
-  onSaveSettings: (partial: Partial<StoreSettings>) => void;
+  onSaveSettings: (partial: Partial<StoreSettings>) => Promise<void>;
 }
 
 export function AdminSettingsPanel({
@@ -25,30 +25,40 @@ export function AdminSettingsPanel({
   );
   const [isOpen, setIsOpen] = useState(settings.isStoreOpen);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  function handleSave(event: React.FormEvent) {
+  async function handleSave(event: React.FormEvent) {
     event.preventDefault();
-    onSaveSettings({
-      // Delivery fees are set on the Delivery Fees tab; keep the stored values as they are.
-      enuguDeliveryFeeKobo: settings.enuguDeliveryFeeKobo,
-      interstateDeliveryFeeKobo: settings.interstateDeliveryFeeKobo,
-      bankTransfer: {
-        bankName: bankName.trim(),
-        accountName: accountName.trim(),
-        accountNumber: accountNumber.trim(),
-      },
-      announcementBanner: announcement.trim() || undefined,
-      isStoreOpen: isOpen,
-    });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    setError(null);
+    setSaving(true);
+    try {
+      await onSaveSettings({
+        // Delivery fees are set on the Delivery Fees tab; keep the stored values as they are.
+        enuguDeliveryFeeKobo: settings.enuguDeliveryFeeKobo,
+        interstateDeliveryFeeKobo: settings.interstateDeliveryFeeKobo,
+        bankTransfer: {
+          bankName: bankName.trim(),
+          accountName: accountName.trim(),
+          accountNumber: accountNumber.trim(),
+        },
+        announcementBanner: announcement.trim(),
+        isStoreOpen: isOpen,
+      });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save the settings. Try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
+    <div className="max-w-3xl">
       <form
         onSubmit={handleSave}
-        className="space-y-5 rounded-2xl border border-[#ECE8E1] bg-surface p-6 lg:col-span-7"
+        className="space-y-5 rounded-2xl border border-[#ECE8E1] bg-surface p-6"
       >
         <h2 className="font-sans text-xl font-extrabold text-[#111111]">
           Store settings
@@ -113,16 +123,17 @@ export function AdminSettingsPanel({
             onChange={(e) => setIsOpen(e.target.checked)}
             className="h-4 w-4 rounded accent-brand"
           />
-          Boutique is open for online orders &amp; in-store pickup
+          Boutique is open for online orders
         </label>
 
         <div className="flex items-center gap-3 pt-2">
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-xs font-semibold text-white hover:bg-brand-hover"
+            disabled={saving}
+            className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" />
-            Save settings
+            {saving ? "Saving…" : "Save settings"}
           </button>
           {saved && (
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
@@ -130,53 +141,13 @@ export function AdminSettingsPanel({
               Saved
             </span>
           )}
+          {error && (
+            <p role="alert" className="text-xs text-red-700">
+              {error}
+            </p>
+          )}
         </div>
       </form>
-
-      <aside className="rounded-2xl border border-[#ECE8E1] bg-surface p-6 lg:col-span-5">
-        <h2 className="font-sans text-xl font-extrabold text-[#111111]">
-          Connected Services Status
-        </h2>
-        <p className="mt-1 text-xs text-[#6E6A63]">
-          Add your real API keys to <code>.env.local</code> before Phase 5–6
-          wiring.
-        </p>
-
-        <ul className="mt-5 space-y-3">
-          {[
-            {
-              name: "Firebase Auth & Firestore",
-              note: "Admin login, live catalog, atomic orders & tracking",
-            },
-            {
-              name: "Cloudinary Media CDN",
-              note: "Signed product uploads & auto WebP/AVIF resizing",
-            },
-            {
-              name: "Paystack Payment Gateway",
-              note: "Card, transfer & USSD with webhook verification",
-            },
-          ].map((service) => (
-            <li
-              key={service.name}
-              className="flex items-start justify-between gap-3 rounded-xl bg-[#F7F5F2] p-3.5"
-            >
-              <div>
-                <p className="text-xs font-bold text-[#111111]">
-                  {service.name}
-                </p>
-                <p className="mt-0.5 text-[11px] text-[#6E6A63]">
-                  {service.note}
-                </p>
-              </div>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700">
-                <ShieldAlert className="h-3 w-3" />
-                Placeholder
-              </span>
-            </li>
-          ))}
-        </ul>
-      </aside>
     </div>
   );
 }

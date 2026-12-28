@@ -200,9 +200,10 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
               </span>
             </Link>
           ) : (
-            <h1 className="truncate font-sans text-base font-bold tracking-[0.02em] text-ink sm:text-lg">
+            // Not a heading: each page has its own h1.
+            <p className="truncate font-sans text-base font-bold tracking-[0.02em] text-ink sm:text-lg">
               {pageTitleFor(pathname)}
-            </h1>
+            </p>
           )}
         </div>
 

@@ -42,7 +42,7 @@ export function SellerOrderDetail({ orderId }: { orderId: string }) {
   if (status === "signed_out") {
     return (
       <div className="space-y-4">
-        <p className="text-sm text-[#4D4942]">Log in to view this order.</p>
+        <h1 className="text-sm text-[#4D4942]">Log in to view this order.</h1>
         <button
           type="button"
           onClick={() => openAuth("login")}

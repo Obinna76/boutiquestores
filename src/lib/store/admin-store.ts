@@ -32,13 +32,16 @@ interface AdminStoreState {
   /** True once the first orders snapshot has arrived, or the sync failed. */
   ordersLoaded: boolean;
   settings: StoreSettings;
+  /** False until the saved settings arrive. Until then `settings` holds placeholder defaults. */
+  settingsLoaded: boolean;
   syncError: string | null;
   startSync: () => () => void;
   updateVariantStock: (productId: string, sku: string, stock: number) => void;
   toggleProductPublished: (productId: string) => void;
-  addProduct: (product: Product) => void;
-  updateProduct: (product: Product) => void;
-  updateSettings: (partial: Partial<StoreSettings>) => void;
+  /** Rejects with a message if the save fails, so the form can stay open. */
+  addProduct: (product: Product) => Promise<void>;
+  updateProduct: (product: Product) => Promise<void>;
+  updateSettings: (partial: Partial<StoreSettings>) => Promise<void>;
   updatePaymentStatus: (orderId: string, paymentStatus: PaymentStatus) => void;
   /** Deletes one order. Rejects with a message if the server refuses. */
   deleteOrder: (orderId: string) => Promise<void>;
@@ -86,6 +89,7 @@ export const useAdminStore = create<AdminStoreState>()((set, get) => {
     orders: [],
     ordersLoaded: false,
     settings: DEFAULT_SETTINGS,
+    settingsLoaded: false,
     syncError: null,
 
     startSync: () => {
@@ -95,7 +99,7 @@ export const useAdminStore = create<AdminStoreState>()((set, get) => {
         onError,
       );
       const unsubSettings = subscribeToStoreSettings(
-        (settings) => set({ settings: settings ?? DEFAULT_SETTINGS }),
+        (settings) => set({ settings: settings ?? DEFAULT_SETTINGS, settingsLoaded: true }),
         onError,
       );
       const unsubOrders = subscribeToAdminOrders(
@@ -127,18 +131,14 @@ export const useAdminStore = create<AdminStoreState>()((set, get) => {
       saveProductPublished(productId, !product.isPublished).catch(report);
     },
 
-    addProduct: (product) => {
-      saveProduct(product).catch(report);
-    },
+    addProduct: (product) => saveProduct(product),
 
-    updateProduct: (product) => {
-      saveProduct({ ...product, updatedAt: new Date().toISOString() }).catch(report);
-    },
+    updateProduct: (product) => saveProduct({ ...product, updatedAt: new Date().toISOString() }),
 
-    updateSettings: (partial) => {
+    updateSettings: async (partial) => {
       const next = { ...get().settings, ...partial };
+      await saveStoreSettings(next);
       set({ settings: next });
-      saveStoreSettings(next).catch(report);
     },
 
     deleteOrder: (orderId) => sendOrderDelete(orderId),

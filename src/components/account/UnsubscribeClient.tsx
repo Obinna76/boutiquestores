@@ -20,7 +20,12 @@ export function UnsubscribeClient({ uid, token }: { uid: string; token: string }
   }
 
   if (!uid || !token) {
-    return <p className="text-sm text-ink-muted">This link is not valid. Use the link from the email you received.</p>;
+    return (
+      <div>
+        <h1 className="font-display text-2xl font-bold text-ink">Email preferences</h1>
+        <p className="mt-3 text-sm leading-6 text-ink-muted">This link is not valid. Use the link from the email you received.</p>
+      </div>
+    );
   }
 
   if (status === "unsubscribed") {

@@ -169,7 +169,7 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
   if (status === "signed_out") {
     return (
       <PartnerCard className="mx-auto max-w-md text-center">
-        <p className="text-sm text-[#4D4942]">Sign in to see and edit your profile.</p>
+        <h1 className="text-sm text-[#4D4942]">Sign in to see and edit your profile.</h1>
         <button type="button" onClick={() => openAuth()} className="mt-5 h-11 rounded-full bg-[#111111] px-6 text-xs font-semibold text-white">
           Sign in
         </button>

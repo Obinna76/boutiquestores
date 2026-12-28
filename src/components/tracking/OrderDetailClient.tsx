@@ -64,6 +64,7 @@ export function OrderDetailClient({ orderId, view = "summary" }: OrderDetailClie
 
   return (
     <main className="bg-surface">
+      <h1 className="sr-only">{view === "details" ? "Order details" : "Your order"}</h1>
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10">
         {state.status === "loading" && (
           <p className="text-center text-sm text-[#6E6A63]">Loading your order…</p>

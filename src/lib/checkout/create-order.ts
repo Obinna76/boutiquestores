@@ -1,4 +1,5 @@
 import "server-only";
+import { randomInt } from "node:crypto";
 import { stateName } from "@/lib/constants/nigeria-states";
 import { COLLECTION_CENTERS_COLLECTION, DEFAULTS_DOC_ID } from "@/lib/collection/centers";
 import { WEEKDAY_NAMES, buyerDaysUntilDelivery, normaliseDeliveryDays, weekdayOfKey } from "@/lib/collection/schedule";
@@ -44,9 +45,17 @@ export class CheckoutError extends Error {
 const CODE_COLLISION = "ORDER_CODE_COLLISION";
 const MAX_CODE_ATTEMPTS = 5;
 
+/** No 0/O, 1/I/L or U, so a code is easy to read out over the phone. */
+const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+const CODE_LENGTH = 8;
+
+/**
+ * An order code with the phone number opens an order and its refund form, so it must not be guessable:
+ * 30^8 codes from a secure random source.
+ */
 function generateOrderCode(): string {
   const year = new Date().getFullYear();
-  const suffix = Math.floor(1000 + Math.random() * 9000);
+  const suffix = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
   return `OGB-${year}-${suffix}`;
 }
 

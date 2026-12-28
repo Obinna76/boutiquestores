@@ -75,7 +75,7 @@ export default async function OfferPage({ params }: Props) {
           <OfferCard offer={promotion} showShare />
         ) : (
           <div className="rounded-3xl border border-dashed border-[#DED9D0] bg-white px-6 py-20 text-center">
-            <p className="font-display text-xl font-bold text-ink">This offer has ended</p>
+            <h1 className="font-display text-xl font-bold text-ink">This offer has ended</h1>
             <p className="mt-2 text-sm text-ink-muted">Browse the latest arrivals while you are here.</p>
             <Link
               href="/shop"

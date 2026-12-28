@@ -47,7 +47,7 @@ import { AdminPayoutsPanel } from "@/components/admin/AdminPayoutsPanel";
 import { AdminLandingPagePanel } from "@/components/admin/AdminLandingPagePanel";
 import { AdminPromotionsPanel } from "@/components/admin/AdminPromotionsPanel";
 import { AnimatePresence, motion, LayoutGroup } from "motion/react";
-import { DashMotion, FadeSection } from "@/components/ui/motion";
+import { DashLoading, DashMotion, FadeSection } from "@/components/ui/motion";
 
 type AdminTab = "overview" | "orders" | "store_orders" | "riders" | "officers" | "confirm_payment" | "products" | "sellers" | "collection" | "ready_delivery" | "payouts" | "promotions" | "landing" | "customers" | "settings";
 
@@ -90,6 +90,7 @@ export function AdminDashboardClient() {
   );
   const addProduct = useAdminStore((state) => state.addProduct);
   const updateProduct = useAdminStore((state) => state.updateProduct);
+  const settingsLoaded = useAdminStore((state) => state.settingsLoaded);
   const updateSettings = useAdminStore((state) => state.updateSettings);
 
   const orders = useAdminStore((state) => state.orders);
@@ -384,29 +385,6 @@ export function AdminDashboardClient() {
             </li>
           </ul>
         </div>
-
-        {/* Connected Apps */}
-        <div className="mt-8">
-          <p className="px-3 text-[11px] font-semibold text-white/60">
-            Integrations
-          </p>
-          <ul className="mt-2 space-y-1.5 px-3 text-xs font-medium text-white/80">
-            <li className="flex items-center justify-between py-1">
-              <span className="flex items-center gap-2">
-                <CreditCard className="h-3.5 w-3.5" />
-                Paystack
-              </span>
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
-            </li>
-            <li className="flex items-center justify-between py-1">
-              <span className="flex items-center gap-2">
-                <ImageIcon className="h-3.5 w-3.5" />
-                Cloudinary
-              </span>
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
-            </li>
-          </ul>
-        </div>
       </div>
 
       {/* Bottom Login Preview Link */}
@@ -641,7 +619,8 @@ export function AdminDashboardClient() {
               </div>
             )}
 
-            {activeTab === "settings" && (
+            {activeTab === "settings" && !settingsLoaded && <DashLoading label="Loading settings" />}
+            {activeTab === "settings" && settingsLoaded && (
               <AdminSettingsPanel
                 settings={settings}
                 onSaveSettings={updateSettings}

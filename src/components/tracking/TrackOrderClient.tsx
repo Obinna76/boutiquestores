@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PackageSearch, Search } from "lucide-react";
 import { fetchMyOrders, lookupOrder, saveTrackingSession } from "@/lib/tracking/order-lookup";
@@ -62,6 +61,7 @@ export function TrackOrderClient() {
 
   return (
     <main className="bg-surface">
+      <h1 className="sr-only">Track your order</h1>
       {/* Editorial Warm-Stone Header Band */}
       <section className="border-b border-[#ECE8E1] bg-[#F7F5F2] ">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
@@ -86,7 +86,7 @@ export function TrackOrderClient() {
                 required
                 value={orderCode}
                 onChange={(e) => setOrderCode(e.target.value)}
-                placeholder="Order Code (e.g. OGB-2026-1042)"
+                placeholder="Order Code (e.g. OGB-2026-7KQ4MX9T)"
                 aria-label="Order Code"
                 className="h-11 w-full rounded-xl bg-[#F7F5F2] pr-3 pl-10 font-mono text-xs font-semibold text-[#111111] uppercase placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:text-[#9E9990] focus:outline-none sm:text-sm"
               />

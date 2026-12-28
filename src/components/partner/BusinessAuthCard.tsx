@@ -17,7 +17,14 @@ const buttonClass =
  * Sign-in for a business workspace, styled like the customer login. Email and password only.
  * "Join" under the form registers a business account of this type. Hidden once signed in.
  */
-export function BusinessAuthCard({ businessType }: { businessType: "seller" | "rider" | "collection officer" }) {
+export function BusinessAuthCard({
+  businessType,
+  as: Heading = "h1",
+}: {
+  businessType: "seller" | "rider" | "collection officer";
+  /** Use "h2" when the page already has its own main heading. */
+  as?: "h1" | "h2";
+}) {
   const status = useAccountStore((s) => s.status);
   const [view, setView] = useState<View>("login");
   const [email, setEmail] = useState("");
@@ -86,11 +93,11 @@ export function BusinessAuthCard({ businessType }: { businessType: "seller" | "r
 
   return (
     <PartnerCard className="mx-auto w-full max-w-md p-7">
-      <h2 className="font-sans text-lg font-extrabold text-[#111111]">
+      <Heading className="font-sans text-lg font-extrabold text-[#111111]">
         {view === "login" && `Log in to your ${businessType} account`}
         {view === "join" && `Join as a ${businessType}`}
         {view === "reset" && "Reset your password"}
-      </h2>
+      </Heading>
 
       {view === "login" && (
         <form onSubmit={handleLogin} className="mt-5 space-y-4">

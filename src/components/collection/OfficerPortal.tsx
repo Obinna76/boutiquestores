@@ -46,7 +46,7 @@ export function OfficerPortal() {
     return (
       <div className="space-y-6">
         <PartnerHeader eyebrow="Collection officer" title="Run your state's collection centre" subtitle="Log in to open your centre, or join to apply." />
-        <BusinessAuthCard businessType="collection officer" />
+        <BusinessAuthCard as="h2" businessType="collection officer" />
       </div>
     );
   }
