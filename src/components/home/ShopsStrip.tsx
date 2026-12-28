@@ -11,20 +11,21 @@ export async function ShopsStrip() {
   if (shops.length === 0) return null;
 
   return (
-    <nav aria-label="Our sellers" className="bg-surface">
-      <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2.5 sm:px-6 lg:px-10">
+    <nav aria-label="Our sellers" className="bg-surface py-3 sm:py-2.5">
+      <div className="mx-auto flex max-w-7xl items-center gap-4 pl-4 sm:px-6 lg:px-10">
         <p className="hidden shrink-0 text-[11px] font-semibold tracking-[0.18em] text-[#6E6A63] uppercase md:block">
           Our sellers
         </p>
 
-        <ul className="flex min-w-0 flex-1 overscroll-x-contain gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/* Bleeds to the right screen edge on phones so the next pill is visibly cut off, which signals scrolling. */}
+        <ul className="flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pr-4 pb-0.5 sm:gap-3 sm:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {shops.map((shop) => (
             <li key={shop.id} className="shrink-0">
               <Link
                 href={`/seller/${shop.slug}`}
-                className="group flex items-center gap-2.5 rounded-full bg-[#F9D7E2] py-1 pr-4 pl-1 transition hover:bg-[#F4C2D3]"
+                className="group flex max-w-[10.5rem] items-center gap-2 rounded-full bg-[#F9D7E2] py-1 pr-3 pl-1 transition hover:bg-[#F4C2D3] sm:gap-2.5 sm:pr-4"
               >
-                <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-[#EFEDE8]">
+                <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-[#EFEDE8] sm:h-8 sm:w-8">
                   <Image
                     src={shop.imageUrl}
                     alt={shop.imageAlt || shop.name}
@@ -33,7 +34,7 @@ export async function ShopsStrip() {
                     className="object-cover transition duration-500 group-hover:scale-110"
                   />
                 </span>
-                <span className="whitespace-nowrap text-xs font-semibold text-[#5A1630]">{shop.name}</span>
+                <span className="min-w-0 truncate text-[11px] font-semibold text-[#5A1630] sm:text-xs">{shop.name}</span>
               </Link>
             </li>
           ))}
