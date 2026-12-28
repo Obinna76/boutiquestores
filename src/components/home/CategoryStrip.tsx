@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { CATEGORIES } from "@/lib/constants/store";
@@ -40,6 +40,7 @@ const SORT_OPTIONS = [
  */
 export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [stateOpen, setStateOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -57,6 +58,9 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
   const activeStock = searchParams.get("stock") === "1";
   const filtersActive = Boolean(activeSize || activeColor || activeStock);
   const allActive = !activeCategory && !activeState;
+
+  // Shop shortcuts only appear on the shop pages.
+  if (!pathname.startsWith("/shop")) return null;
 
   /** Keeps the current parameters and changes only the ones given. A null value removes that parameter. */
   function shopUrl(changes: Record<string, string | null>) {
