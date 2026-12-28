@@ -10,9 +10,10 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { getClientAuth, getClientDb } from "@/lib/firebase/client";
+import { STORE_SETTINGS_COLLECTION, STORE_SETTINGS_DOC_ID } from "@/lib/constants/store-status";
 import type { Order, Product, ProductLabels, ProductVariant, StoreSettings } from "@/types/store";
 
-export const SETTINGS_DOC_PATH = ["storeSettings", "main"] as const;
+export const SETTINGS_DOC_PATH = [STORE_SETTINGS_COLLECTION, STORE_SETTINGS_DOC_ID] as const;
 
 /**
  * Live subscription to every product (published and draft). Admin read access

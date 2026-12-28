@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
+import { StoreNotice } from "@/components/layout/StoreNotice";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { AuthModal } from "@/components/account/AuthModal";
@@ -46,6 +47,7 @@ export function StorefrontShell({
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink">
+      <StoreNotice />
       <Navbar strip={isShopListing ? topStrip : undefined} />
       {belowHeader}
       <div className="flex-1">{children}</div>

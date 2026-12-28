@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Save } from "lucide-react";
+import { STORE_NOTICE_MAX_LENGTH } from "@/lib/constants/store-status";
 import type { StoreSettings } from "@/types/store";
 
 interface AdminSettingsPanelProps {
@@ -104,26 +105,49 @@ export function AdminSettingsPanel({
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-[#111111]">
-            Storefront Notice Banner
+        <div className="border-t border-[#ECE8E1] pt-4">
+          <label htmlFor="store-notice" className="block text-xs font-semibold text-[#111111]">
+            Storefront notice
           </label>
           <input
+            id="store-notice"
             type="text"
             value={announcement}
+            maxLength={STORE_NOTICE_MAX_LENGTH}
             onChange={(e) => setAnnouncement(e.target.value)}
+            placeholder="e.g. Orders placed this weekend are packed on Monday"
+            aria-describedby="store-notice-hint"
             className="mt-1.5 h-10 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 text-xs text-[#111111]"
           />
+          <p id="store-notice-hint" className="mt-1.5 text-xs text-[#6E6A63]">
+            Shown at the top of every shop page. Leave it empty to show nothing. {announcement.length}/
+            {STORE_NOTICE_MAX_LENGTH}
+          </p>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-[#111111]">
+        <label
+          className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 ${
+            isOpen ? "border-[#CBE9DD] bg-[#EFFAF5]" : "border-[#F2D58A] bg-[#FFF9EA]"
+          }`}
+        >
           <input
             type="checkbox"
+            role="switch"
             checked={isOpen}
             onChange={(e) => setIsOpen(e.target.checked)}
-            className="h-4 w-4 rounded accent-brand"
+            aria-describedby="store-open-hint"
+            className="mt-0.5 h-5 w-5 shrink-0 rounded accent-brand"
           />
-          Boutique is open for online orders
+          <span>
+            <span className="block text-sm font-semibold text-[#111111]">
+              {isOpen ? "Open for online orders" : "Closed for online orders"}
+            </span>
+            <span id="store-open-hint" className="mt-0.5 block text-xs text-[#5D5952]">
+              {isOpen
+                ? "Untick to stop new orders. Buyers can still look around."
+                : "New orders are stopped once you save, and buyers see a closed message. Existing orders carry on."}
+            </span>
+          </span>
         </label>
 
         <div className="flex items-center gap-3 pt-2">

@@ -8,6 +8,7 @@ import {
   DEFAULT_SAME_STATE_FEE_KOBO,
   deliveryFeeKobo as computeDeliveryFee,
 } from "@/lib/collection/fees";
+import { STORE_CLOSED_MESSAGE, STORE_SETTINGS_COLLECTION, STORE_SETTINGS_DOC_ID } from "@/lib/constants/store-status";
 import { productStateId } from "@/lib/utils/catalog";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { getIntegrationReadiness } from "@/lib/utils/env";
@@ -70,6 +71,7 @@ function withoutUndefined<T extends Record<string, unknown>>(value: T): T {
  * Creates an order in one Firestore transaction:
  * - prices come from the product documents, never from the client
  * - each (product, SKU) must be published and have enough stock
+ * - nothing is accepted while the admin has closed online orders
  * - stock is decremented in the same transaction, so overselling can't happen
  */
 export async function createOrder(request: CheckoutRequest): Promise<Order> {
@@ -103,7 +105,12 @@ export async function createOrder(request: CheckoutRequest): Promise<Order> {
 
     try {
       return await db.runTransaction(async (tx) => {
-        const existing = await tx.get(orderRef);
+        // The admin's "open for online orders" switch. Checked here so a page left open can't order while closed.
+        const [settingsSnap, existing] = await Promise.all([
+          tx.get(db.collection(STORE_SETTINGS_COLLECTION).doc(STORE_SETTINGS_DOC_ID)),
+          tx.get(orderRef),
+        ]);
+        if (settingsSnap.data()?.isStoreOpen === false) throw new CheckoutError(STORE_CLOSED_MESSAGE, 409);
         if (existing.exists) throw new Error(CODE_COLLISION);
 
         const productRefs = productIds.map((id) => db.collection("products").doc(id));

@@ -6,6 +6,8 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, Truck, X } from "lucide-react";
 import { DashMotion } from "@/components/ui/motion";
+import { STORE_CLOSED_MESSAGE } from "@/lib/constants/store-status";
+import { useStoreStatus } from "@/lib/store/store-status";
 import { selectCartSubtotalKobo, useCartStore } from "@/lib/store/cart-store";
 import { formatNaira } from "@/lib/utils/currency";
 import { stateName } from "@/lib/constants/nigeria-states";
@@ -24,6 +26,7 @@ export function CartDrawer() {
 }
 
 function CartPanel() {
+  const isStoreOpen = useStoreStatus((s) => s.isOpen);
   const closeDrawer = useCartStore((state) => state.closeDrawer);
   const items = useCartStore((state) => state.items);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
@@ -190,14 +193,20 @@ function CartPanel() {
               <span className="text-sm font-semibold">Subtotal</span>
               <span className="text-xl font-extrabold">{formatNaira(subtotalKobo)}</span>
             </div>
-            <Link
-              href="/checkout"
-              onClick={closeDrawer}
-              className="mt-3 flex h-13 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-semibold text-white transition hover:bg-brand-hover"
-            >
-              Go to checkout
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
+            {isStoreOpen ? (
+              <Link
+                href="/checkout"
+                onClick={closeDrawer}
+                className="mt-3 flex h-13 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-semibold text-white transition hover:bg-brand-hover"
+              >
+                Go to checkout
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            ) : (
+              <p className="mt-3 rounded-xl border border-[#F2D58A] bg-[#FFF9EA] px-4 py-3 text-sm text-[#6B4300]">
+                {STORE_CLOSED_MESSAGE}
+              </p>
+            )}
             <button
               type="button"
               onClick={closeDrawer}

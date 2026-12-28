@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { getClientAuth } from "@/lib/firebase/client";
 import { useAccountStore } from "@/lib/store/account-store";
+import { STORE_CLOSED_MESSAGE } from "@/lib/constants/store-status";
+import { useStoreStatus } from "@/lib/store/store-status";
 import { STORE_INFO } from "@/lib/constants/store";
 import { useBankTransferDetails } from "@/lib/data/bank-transfer-client";
 import { NIGERIAN_STATES, stateName } from "@/lib/constants/nigeria-states";
@@ -147,6 +149,7 @@ function useIsClient(): boolean {
 
 export function CheckoutClient() {
   const isClient = useIsClient();
+  const isStoreOpen = useStoreStatus((s) => s.isOpen);
   const items = useCartStore((state) => state.items);
   const subtotalKobo = useCartStore(selectCartSubtotalKobo);
   const clearCart = useCartStore((state) => state.clearCart);
@@ -295,7 +298,7 @@ export function CheckoutClient() {
   /** Continue checks only the current step; Pay checks everything and returns to the first problem. */
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (items.length === 0 || isSubmitting) return;
+    if (items.length === 0 || isSubmitting || (isReview && !isStoreOpen)) return;
 
     const parsed = checkoutFormSchema.safeParse({
       fullName: resolvedName,
@@ -861,7 +864,16 @@ export function CheckoutClient() {
                           <TotalRow label="Total to pay" totalKobo={totalKobo} />
                         </dl>
 
-                        {submitError && (
+                        {!isStoreOpen && (
+                          <p
+                            role="status"
+                            className="rounded-xl border border-[#F2D58A] bg-[#FFF9EA] px-4 py-3 text-sm text-[#6B4300]"
+                          >
+                            {STORE_CLOSED_MESSAGE}
+                          </p>
+                        )}
+
+                        {isStoreOpen && submitError && (
                           <p
                             role="alert"
                             className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
@@ -870,9 +882,9 @@ export function CheckoutClient() {
                           </p>
                         )}
 
-                        <button type="submit" disabled={isSubmitting} className={primaryButtonClass}>
+                        <button type="submit" disabled={isSubmitting || !isStoreOpen} className={primaryButtonClass}>
                           {!isSubmitting && <Lock className="h-4 w-4" aria-hidden />}
-                          {isSubmitting ? "Opening Paystack…" : `Pay with Paystack · ${formatNaira(totalKobo)}`}
+                          {isSubmitting ? "Opening Paystack…" : !isStoreOpen ? "Closed for online orders" : `Pay with Paystack · ${formatNaira(totalKobo)}`}
                         </button>
                         <p className="text-center text-xs text-[#6E6A63]">
                           You will be taken to Paystack&apos;s secure page to pay by card, bank transfer or USSD.
