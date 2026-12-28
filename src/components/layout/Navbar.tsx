@@ -196,8 +196,8 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
               <span className="font-sans text-lg font-extrabold tracking-[0.16em] uppercase">
                 9JA
               </span>
-              <span className="hidden text-[10px] font-semibold tracking-[0.2em] text-ink-muted uppercase sm:inline">
-                Boutique Stores
+              <span className="text-[10px] font-semibold tracking-[0.2em] text-ink-muted uppercase">
+                <span className="hidden sm:inline">Boutique </span>Stores
               </span>
             </Link>
           ) : (
