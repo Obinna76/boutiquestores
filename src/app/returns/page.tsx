@@ -33,7 +33,7 @@ export default function ReturnsPage() {
           <ToConfirm>whether returns or exchanges are accepted, how many days after delivery the customer has to ask, which items are excluded (for example worn, altered or sale items), and who pays for return delivery.</ToConfirm>
         </p>
         <p>
-          To start a return, contact us at {STORE_INFO.phoneDisplay} or on WhatsApp with your order code.
+          To start a return, call {STORE_INFO.phoneDisplay} or WhatsApp {STORE_INFO.whatsappDisplay} with your order code.
         </p>
       </PolicySection>
 

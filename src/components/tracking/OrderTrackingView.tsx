@@ -571,7 +571,7 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
             className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand px-5 text-xs font-semibold text-white transition hover:bg-brand-hover"
           >
             <MessageCircle className="h-4 w-4" />
-            WhatsApp Support ({STORE_INFO.phoneDisplay})
+            WhatsApp support ({STORE_INFO.whatsappDisplay})
           </a>
         </aside>
         )}

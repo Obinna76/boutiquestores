@@ -87,7 +87,7 @@ export function Footer() {
                   className="inline-flex items-center gap-1.5 font-semibold text-ink hover:underline"
                 >
                   <MessageCircle className="h-3.5 w-3.5" />
-                  Chat on WhatsApp
+                  WhatsApp {STORE_INFO.whatsappDisplay}
                 </a>
               </li>
               <li>

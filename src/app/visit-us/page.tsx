@@ -93,13 +93,32 @@ export default function VisitUsPage() {
                   </div>
                   <div>
                     <p className="text-[11px] font-medium text-[#6E6A63] uppercase">
-                      Phone &amp; WhatsApp
+                      Phone calls
                     </p>
                     <a
                       href={STORE_INFO.phoneHref}
                       className="mt-0.5 block text-xs font-semibold text-[#111111] hover:underline"
                     >
                       {STORE_INFO.phoneDisplay}
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F7F5F2] text-[#111111]">
+                    <MessageCircle className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-medium text-[#6E6A63] uppercase">
+                      WhatsApp
+                    </p>
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-0.5 block text-xs font-semibold text-[#111111] hover:underline"
+                    >
+                      {STORE_INFO.whatsappDisplay}
                     </a>
                   </div>
                 </div>
@@ -221,12 +240,21 @@ export default function VisitUsPage() {
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-[#5D5952]">
                 Head office: Alaba Market, Lagos. Branch: Ogbete Main Market, Enugu.
-                Call or message{" "}
+                Call{" "}
                 <a
                   href={STORE_INFO.phoneHref}
                   className="font-semibold text-[#111111] underline"
                 >
                   {STORE_INFO.phoneDisplay}
+                </a>{" "}
+                or WhatsApp{" "}
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#111111] underline"
+                >
+                  {STORE_INFO.whatsappDisplay}
                 </a>{" "}
                 if you need help finding us.
               </p>

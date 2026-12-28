@@ -1,5 +1,8 @@
 import type { CategoryInfo, TrackingStatus } from "@/types/store";
 
+/** The WhatsApp chat line, digits only with the country code. */
+const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "2347083316507";
+
 export const STORE_INFO = {
   name: "9ja Boutique Stores",
   tagline: "Curated fashion, shoes, bags & accessories across Nigeria.",
@@ -19,9 +22,12 @@ export const STORE_INFO = {
     opens: "08:00",
     closes: "16:00",
   },
-  phoneDisplay: "+234 708 331 6507",
+  /** Phone calls and WhatsApp use different numbers. */
+  phoneDisplay: "+234 806 048 5149",
   phoneHref: "tel:+2348060485149",
-  whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "2347083316507",
+  whatsappNumber: WHATSAPP_NUMBER,
+  /** Built from the number the links open, so the two can never differ. */
+  whatsappDisplay: WHATSAPP_NUMBER.replace(/^(234)(\d{3})(\d{3})(\d{4})$/, "+$1 $2 $3 $4"),
   highlights: [
     "Unisex business",
     "Wheelchair-friendly entrance",
