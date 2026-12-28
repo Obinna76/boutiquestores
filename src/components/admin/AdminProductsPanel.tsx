@@ -2,7 +2,10 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { BadgeCheck, Check, Eye, EyeOff, ImagePlus, Pencil, Plus, Search, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Check, ChevronDown, Eye, EyeOff, ImagePlus, Package, Pencil, Plus, Search, X } from "lucide-react";
+import { motion } from "motion/react";
+import { DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
+import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { fetchAdminSellers } from "@/lib/sellers/client";
 import { CATEGORIES } from "@/lib/constants/store";
 import { getProductTotalStock } from "@/lib/utils/catalog";
@@ -30,6 +33,20 @@ interface AdminProductsPanelProps {
   /** Admin only: approve or reject a seller's product. */
   onReviewProduct?: (productId: string, decision: "approved" | "rejected") => void | Promise<void>;
 }
+
+/** A size and color with this many or fewer left counts as low stock. */
+const LOW_STOCK = 2;
+
+type StockView = "all" | "published" | "low" | "pending";
+
+function matchesView(product: Product, view: StockView): boolean {
+  if (view === "published") return product.isPublished;
+  if (view === "low") return product.variants.some((v) => v.stock <= LOW_STOCK);
+  if (view === "pending") return product.reviewStatus === "pending";
+  return true;
+}
+
+const CATEGORY_NAME = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c.name]));
 
 const REVIEW_LABEL: Record<NonNullable<Product["reviewStatus"]>, string> = {
   pending: "Awaiting review",
@@ -147,7 +164,7 @@ const EMPTY_DRAFT: ProductDraft = {
 };
 
 const inputClass =
-  "mt-1 h-10 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 text-xs text-[#111111]";
+  "mt-1 h-10 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none";
 const labelClass = "block text-xs font-semibold text-[#111111]";
 
 function randomKey() {
@@ -222,6 +239,7 @@ export function AdminProductsPanel({
   const [categoryFilter, setCategoryFilter] = useState<CategorySlug | "all">(
     "all",
   );
+  const [view, setView] = useState<StockView>("all");
   const [expandedProductId, setExpandedProductId] = useState<string>(
     products[0]?.id ?? "",
   );
@@ -273,10 +291,25 @@ export function AdminProductsPanel({
       if (categoryFilter !== "all" && p.category !== categoryFilter) {
         return false;
       }
+      if (!matchesView(p, view)) return false;
       if (q && !p.name.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [products, categoryFilter, search]);
+  }, [products, categoryFilter, search, view]);
+
+  function countView(target: StockView): number {
+    return products.filter((p) => matchesView(p, target)).length;
+  }
+
+  function toggleView(target: StockView) {
+    setView((current) => (current === target ? "all" : target));
+  }
+
+  function clearFilters() {
+    setView("all");
+    setCategoryFilter("all");
+    setSearch("");
+  }
 
   function patchDraft(patch: Partial<ProductDraft>) {
     setDraft((prev) => ({ ...prev, ...patch }));
@@ -591,6 +624,29 @@ export function AdminProductsPanel({
 
   return (
     <div className="space-y-6">
+      <Stagger className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <StaggerItem className="h-full">
+          <DashStat label="All products" value={products.length} hint="Show everything" icon={Package} tone="blue" onClick={clearFilters} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Published" value={countView("published")} hint="Visible in the shop" icon={Eye} tone="green" selected={view === "published"} onClick={() => toggleView("published")} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Low stock" value={countView("low")} hint={`A size or colour has ${LOW_STOCK} or fewer`} icon={AlertTriangle} tone="amber" selected={view === "low"} onClick={() => toggleView("low")} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat
+            label="Awaiting review"
+            value={countView("pending")}
+            hint={sellerMode ? "Being checked by the store" : "Seller products to approve"}
+            icon={BadgeCheck}
+            tone="violet"
+            selected={view === "pending"}
+            onClick={() => toggleView("pending")}
+          />
+        </StaggerItem>
+      </Stagger>
+
       {/* Toolbar */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#ECE8E1] bg-surface p-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -599,8 +655,8 @@ export function AdminProductsPanel({
             onClick={() => setCategoryFilter("all")}
             className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
               categoryFilter === "all"
-                ? "bg-[#111111] text-white"
-                : "bg-[#F7F5F2] text-[#111111] hover:bg-[#ECE8E1]"
+                ? "bg-brand text-white"
+                : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
             }`}
           >
             All ({products.length})
@@ -612,8 +668,8 @@ export function AdminProductsPanel({
               onClick={() => setCategoryFilter(cat.slug)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 categoryFilter === cat.slug
-                  ? "bg-[#111111] text-white"
-                  : "bg-[#F7F5F2] text-[#111111] hover:bg-[#ECE8E1]"
+                  ? "bg-brand text-white"
+                  : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
               }`}
             >
               {cat.name}
@@ -629,14 +685,14 @@ export function AdminProductsPanel({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search products..."
-              className="h-9 w-full rounded-lg border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-9 text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+              className="h-9 w-full rounded-lg border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-9 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:outline-none"
             />
           </div>
 
           <button
             type="button"
             onClick={() => (isFormOpen ? closeForm() : openAddForm())}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#111111] px-4 text-xs font-semibold text-white transition hover:bg-[#2A2A2A]"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 text-xs font-semibold text-white transition hover:bg-brand-hover"
           >
             {isFormOpen ? (
               <>
@@ -646,7 +702,7 @@ export function AdminProductsPanel({
             ) : (
               <>
                 <Plus className="h-3.5 w-3.5" />
-                Add Product
+                Add product
               </>
             )}
           </button>
@@ -658,12 +714,12 @@ export function AdminProductsPanel({
         <form
           ref={formRef}
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-[#ECE8E1] bg-surface p-6"
+          className="rounded-2xl border border-[#9FD4BF] bg-surface p-4 sm:p-6"
         >
           <h3 className="font-sans text-base font-bold text-[#111111]">
             {isEditing
-              ? `Edit Product: ${formState.product.name}`
-              : "Add New Boutique Product"}
+              ? `Edit product: ${formState.product.name}`
+              : "Add a product"}
           </h3>
 
           {/* Basic details */}
@@ -752,7 +808,7 @@ export function AdminProductsPanel({
                 value={draft.description}
                 onChange={(e) => patchDraft({ description: e.target.value })}
                 placeholder="Fabric, fit, and styling details..."
-                className="mt-1 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 py-2 text-xs text-[#111111]"
+                className="mt-1 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 py-2 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
               />
             </div>
 
@@ -773,7 +829,7 @@ export function AdminProductsPanel({
                     type="checkbox"
                     checked={draft[key]}
                     onChange={(e) => patchDraft({ [key]: e.target.checked })}
-                    className="h-4 w-4 accent-[#111111]"
+                    className="h-4 w-4 accent-brand"
                   />
                   {label}
                 </label>
@@ -834,7 +890,7 @@ export function AdminProductsPanel({
                 </div>
               ))}
 
-              <label className="flex h-20 w-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[#DED9D0] bg-[#F7F5F2] text-[10px] text-[#6E6A63] hover:border-[#111111]">
+              <label className="flex h-20 w-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[#DED9D0] bg-[#F7F5F2] text-[10px] text-[#6E6A63] hover:border-[#0F7A56]">
                 <ImagePlus className="h-4 w-4 text-[#111111]" />
                 Add
                 <input
@@ -867,7 +923,7 @@ export function AdminProductsPanel({
             {/* Colours */}
             <div className="rounded-xl border border-[#ECE8E1] bg-white p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold tracking-wider text-[#6E6A63] uppercase">
+                <p className="text-xs font-semibold text-[#111111]">
                   Colours (tap to select)
                 </p>
                 <div className="relative w-44">
@@ -898,8 +954,8 @@ export function AdminProductsPanel({
                         aria-pressed={on}
                         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                           on
-                            ? "border-[#111111] bg-[#111111] text-white"
-                            : "border-[#DED9D0] bg-white text-[#111111] hover:border-[#111111]"
+                            ? "border-brand bg-brand text-white"
+                            : "border-[#DED9D0] bg-white text-[#111111] hover:border-[#0F7A56]"
                         }`}
                       >
                         <span
@@ -928,7 +984,7 @@ export function AdminProductsPanel({
 
               <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-[#ECE8E1] pt-3">
                 <div className="min-w-[10rem] flex-1">
-                  <label className="block text-[10px] font-semibold text-[#6E6A63]">New colour name</label>
+                  <label className="block text-[11px] font-semibold text-[#6E6A63]">New colour name</label>
                   <input
                     type="text"
                     value={customColor.name}
@@ -938,7 +994,7 @@ export function AdminProductsPanel({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-semibold text-[#6E6A63]">Swatch</label>
+                  <label className="block text-[11px] font-semibold text-[#6E6A63]">Swatch</label>
                   <input
                     type="color"
                     value={customColor.colorHex}
@@ -949,7 +1005,7 @@ export function AdminProductsPanel({
                 <button
                   type="button"
                   onClick={addCustomColor}
-                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[#DED9D0] px-3.5 text-[11px] font-semibold text-[#111111] hover:border-[#111111]"
+                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[#DED9D0] px-3.5 text-[11px] font-semibold text-[#111111] hover:border-[#0F7A56]"
                 >
                   <Plus className="h-3 w-3" />
                   Add colour
@@ -959,7 +1015,7 @@ export function AdminProductsPanel({
 
             {/* Sizes */}
             <div className="rounded-xl border border-[#ECE8E1] bg-white p-3">
-              <p className="text-[11px] font-semibold tracking-wider text-[#6E6A63] uppercase">
+              <p className="text-xs font-semibold text-[#111111]">
                 Sizes (tap to select)
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -973,8 +1029,8 @@ export function AdminProductsPanel({
                       aria-pressed={on}
                       className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                         on
-                          ? "border-[#111111] bg-[#111111] text-white"
-                          : "border-[#DED9D0] bg-white text-[#111111] hover:border-[#111111]"
+                          ? "border-brand bg-brand text-white"
+                          : "border-[#DED9D0] bg-white text-[#111111] hover:border-[#0F7A56]"
                       }`}
                     >
                       {on && <Check className="h-3 w-3" />}
@@ -985,7 +1041,7 @@ export function AdminProductsPanel({
               </div>
               <div className="mt-3 flex items-end gap-2 border-t border-[#ECE8E1] pt-3">
                 <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
-                  <label className="block text-[10px] font-semibold text-[#6E6A63]">Other size</label>
+                  <label className="block text-[11px] font-semibold text-[#6E6A63]">Other size</label>
                   <input
                     type="text"
                     value={customSize}
@@ -1003,7 +1059,7 @@ export function AdminProductsPanel({
                 <button
                   type="button"
                   onClick={addCustomSize}
-                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[#DED9D0] px-3.5 text-[11px] font-semibold text-[#111111] hover:border-[#111111]"
+                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[#DED9D0] px-3.5 text-[11px] font-semibold text-[#111111] hover:border-[#0F7A56]"
                 >
                   <Plus className="h-3 w-3" />
                   Add size
@@ -1014,7 +1070,7 @@ export function AdminProductsPanel({
             {/* Stock grid */}
             {selectedSizes.length > 0 && selectedColors.length > 0 ? (
               <div className="rounded-xl border border-[#ECE8E1] bg-white p-3">
-                <p className="text-[11px] font-semibold tracking-wider text-[#6E6A63] uppercase">
+                <p className="text-xs font-semibold text-[#111111]">
                   Stock per size × colour
                 </p>
                 <div className="mt-3 overflow-x-auto">
@@ -1069,7 +1125,7 @@ export function AdminProductsPanel({
                 </div>
 
                 {/* Photo per colour */}
-                <p className="mt-4 text-[11px] font-semibold tracking-wider text-[#6E6A63] uppercase">
+                <p className="mt-4 text-xs font-semibold text-[#111111]">
                   Photo for each colour
                 </p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -1125,14 +1181,14 @@ export function AdminProductsPanel({
             <button
               type="button"
               onClick={closeForm}
-              className="rounded-full border border-[#DED9D0] px-5 py-2 text-xs font-semibold text-[#111111] hover:border-[#111111]"
+              className="h-11 rounded-full border border-[#DED9D0] px-6 text-xs font-semibold text-[#111111] hover:border-[#0F7A56]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-full bg-[#111111] px-5 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-60"
+              className="h-11 rounded-full bg-brand px-6 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
             >
               {isSaving
                 ? "Saving…"
@@ -1153,11 +1209,11 @@ export function AdminProductsPanel({
           return (
             <div
               key={product.id}
-              className="overflow-hidden rounded-2xl border border-[#ECE8E1] bg-surface"
+              className={`overflow-hidden rounded-2xl border bg-surface transition ${isExpanded ? "border-[#9FD4BF]" : "border-[#ECE8E1] hover:border-[#9FD4BF]"}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
-                <div className="flex items-center gap-4">
-                  <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-lg bg-[#EFEDE8]">
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-[#EFEDE8]">
                     <Image
                       src={
                         product.images[0]?.url ||
@@ -1165,7 +1221,7 @@ export function AdminProductsPanel({
                       }
                       alt={product.name}
                       fill
-                      sizes="48px"
+                      sizes="64px"
                       className="object-cover"
                     />
                   </div>
@@ -1175,7 +1231,7 @@ export function AdminProductsPanel({
                     </p>
                     {!sellerMode && (
                       product.sellerId && sellerNames[product.sellerId] ? (
-                        <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600">
+                        <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
                           <BadgeCheck className="h-3.5 w-3.5" />
                           {sellerNames[product.sellerId]}
                         </p>
@@ -1187,9 +1243,9 @@ export function AdminProductsPanel({
                       )
                     )}
                     <p className="text-xs text-[#6E6A63]">
-                      {formatNaira(product.priceKobo)} · {product.category} ·{" "}
-                      <span className="font-semibold text-[#111111]">
-                        {totalStock} total units
+                      <span className="font-semibold text-[#111111]">{formatNaira(product.priceKobo)}</span> · {CATEGORY_NAME[product.category] ?? product.category} ·{" "}
+                      <span className={`font-semibold ${totalStock === 0 ? "text-rose-700" : "text-[#111111]"}`}>
+                        {totalStock === 0 ? "Out of stock" : `${totalStock} in stock`}
                       </span>
                     </p>
                     {product.reviewStatus && (
@@ -1238,7 +1294,7 @@ export function AdminProductsPanel({
                       <button
                         type="button"
                         onClick={() => onReviewProduct(product.id, "approved")}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover"
                       >
                         <Check className="h-3.5 w-3.5" />
                         Approve
@@ -1257,7 +1313,7 @@ export function AdminProductsPanel({
                   <button
                     type="button"
                     onClick={() => openEditForm(product)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#DED9D0] px-4 py-1.5 text-xs font-semibold text-[#111111] hover:border-[#111111]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#DED9D0] px-4 py-1.5 text-xs font-semibold text-[#111111] hover:border-[#0F7A56]"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     Edit
@@ -1268,17 +1324,19 @@ export function AdminProductsPanel({
                     onClick={() =>
                       setExpandedProductId(isExpanded ? "" : product.id)
                     }
-                    className="rounded-full border border-[#DED9D0] px-4 py-1.5 text-xs font-semibold text-[#111111] hover:border-[#111111]"
+                    aria-expanded={isExpanded}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#EFFAF5] px-4 py-1.5 text-xs font-semibold text-[#0B5A40] transition hover:bg-[#CBE9DD]"
                   >
-                    {isExpanded ? "Hide Variants" : "Manage Size × Color Stock"}
+                    {isExpanded ? "Hide stock" : "Manage stock"}
+                    <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isExpanded ? "rotate-180" : ""}`} aria-hidden />
                   </button>
                 </div>
               </div>
 
               {isExpanded && (
-                <div className="border-t border-[#ECE8E1] bg-[#F7F5F2] p-4 sm:p-5">
-                  <p className="text-[11px] font-semibold tracking-wider text-[#6E6A63] uppercase">
-                    Size × Color Stock Matrix
+                <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="border-t border-[#CBE9DD] bg-[#EFFAF5] p-4 sm:p-5">
+                  <p className="text-xs font-semibold text-[#111111]">
+                    Stock for each size and colour
                   </p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {product.variants.map((variant) => (
@@ -1311,12 +1369,13 @@ export function AdminProductsPanel({
                                 variant.stock - 1,
                               )
                             }
-                            className="flex h-6 w-6 items-center justify-center rounded text-[#111111] hover:bg-[#F7F5F2]"
+                            disabled={variant.stock <= 0}
+                            className="flex h-8 w-8 items-center justify-center rounded-md text-[#111111] hover:bg-[#EFFAF5] disabled:opacity-30"
                             aria-label={`Decrease stock for ${variant.sku}`}
                           >
                             <span className="text-xs font-bold">−</span>
                           </button>
-                          <span className="w-7 text-center text-xs font-bold text-[#111111]">
+                          <span className={`min-w-7 rounded-md px-1.5 py-1 text-center text-xs font-bold ${variant.stock === 0 ? "bg-rose-100 text-rose-800" : variant.stock <= LOW_STOCK ? "bg-amber-100 text-amber-900" : "text-[#111111]"}`}>
                             {variant.stock}
                           </span>
                           <button
@@ -1328,7 +1387,7 @@ export function AdminProductsPanel({
                                 variant.stock + 1,
                               )
                             }
-                            className="flex h-6 w-6 items-center justify-center rounded text-[#111111] hover:bg-[#F7F5F2]"
+                            className="flex h-8 w-8 items-center justify-center rounded-md text-[#111111] hover:bg-[#EFFAF5]"
                             aria-label={`Increase stock for ${variant.sku}`}
                           >
                             <Plus className="h-3 w-3" />
@@ -1337,11 +1396,22 @@ export function AdminProductsPanel({
                       </div>
                     ))}
                   </div>
-                </div>
+                </motion.div>
               )}
             </div>
           );
         })}
+        {filteredProducts.length === 0 &&
+          (products.length === 0 ? (
+            <DashEmpty text="No products yet. Tap Add product to post the first one." />
+          ) : (
+            <div className="space-y-3 text-center">
+              <DashEmpty text="No products match these filters." />
+              <button type="button" onClick={clearFilters} className="text-xs font-semibold text-[#0B5A40] hover:underline">
+                Clear filters
+              </button>
+            </div>
+          ))}
       </div>
     </div>
   );

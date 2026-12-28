@@ -78,7 +78,7 @@ export function PayoutAccountCard({ bank, onSaved }: Props) {
           <button
             type="submit"
             disabled={!canSave}
-            className="h-11 rounded-full bg-[#111111] px-6 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-40"
+            className="h-11 rounded-full bg-brand px-6 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-40"
           >
             {busy ? "Saving…" : bank ? "Change account" : "Save account"}
           </button>

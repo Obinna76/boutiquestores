@@ -204,7 +204,7 @@ export function AdminOverview({
           <DashStat label="Products" value={products.length} hint="In the catalog" icon={Package} tone="blue" />
         </StaggerItem>
         <StaggerItem className="h-full">
-          <DashStat label="Units in stock" value={totalStockUnits} hint="All sizes and colors" icon={Boxes} tone="violet" />
+          <DashStat label="Units in stock" value={totalStockUnits} hint="All sizes and colours" icon={Boxes} tone="violet" />
         </StaggerItem>
       </Stagger>
 

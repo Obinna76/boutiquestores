@@ -93,6 +93,7 @@ export function DashStat({
   onClick,
   tone = "green",
   compact = false,
+  selected,
 }: {
   label: string;
   value: string | number;
@@ -103,6 +104,8 @@ export function DashStat({
   tone?: DashTone;
   /** Tighter on phones, with the icon hidden, so three fit in a row. */
   compact?: boolean;
+  /** For cards that act as a filter: outlines the card while its filter is on. */
+  selected?: boolean;
 }) {
   const body = (
     <>
@@ -120,7 +123,7 @@ export function DashStat({
   );
   const cls = `flex h-full w-full flex-col rounded-2xl border text-left sm:p-5 ${compact ? "p-3" : "p-4"} ${TONE[tone].card}`;
   return onClick ? (
-    <button type="button" onClick={onClick} className={`${cls} transition hover:-translate-y-0.5 hover:shadow-md active:translate-y-0`}>
+    <button type="button" onClick={onClick} aria-pressed={selected} className={`${cls} ${selected ? "ring-2 ring-brand" : ""} transition hover:-translate-y-0.5 hover:shadow-md active:translate-y-0`}>
       {body}
     </button>
   ) : (

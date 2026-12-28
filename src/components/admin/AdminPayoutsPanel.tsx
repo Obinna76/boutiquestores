@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { AlertCircle, Bike, CheckCircle2, Clock, RefreshCw, Store } from "lucide-react";
+import { DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
+import { Skeleton, Stagger, StaggerItem } from "@/components/ui/motion";
+import { PayoutStatusPill } from "@/components/ui/PayoutStatusPill";
 import { fetchAdminPayouts, retryAdminPayout } from "@/lib/payouts/client";
-import { PAYOUT_STATUS_LABEL, type Payout, type PayoutStatus } from "@/lib/payouts/types";
+import { type Payout, type PayoutStatus } from "@/lib/payouts/types";
 
 type Filter = "all" | "attention" | PayoutStatus;
 
@@ -16,17 +20,14 @@ const FILTERS: Array<{ id: Filter; label: string }> = [
   { id: "paid", label: "Paid" },
 ];
 
-const STATUS_CLASS: Record<PayoutStatus, string> = {
-  queued: "bg-gray-100 text-gray-700",
-  held: "bg-amber-100 text-amber-800",
-  no_bank: "bg-amber-100 text-amber-800",
-  processing: "bg-blue-100 text-blue-800",
-  paid: "bg-emerald-100 text-emerald-800",
-  failed: "bg-red-100 text-red-700",
-};
+function matchesFilter(payout: Payout, filter: Filter): boolean {
+  if (filter === "all") return true;
+  if (filter === "attention") return payout.status === "held" || payout.status === "failed" || payout.status === "no_bank";
+  return payout.status === filter;
+}
 
 function naira(kobo: number): string {
-  return `₦${(kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  return `₦${(kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: kobo % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
 
 /** Admin: every automatic payout, with a retry for any that did not go out. */
@@ -80,11 +81,7 @@ export function AdminPayoutsPanel() {
     }
   }
 
-  const visible = useMemo(() => {
-    if (filter === "all") return payouts;
-    if (filter === "attention") return payouts.filter((p) => p.status === "held" || p.status === "failed" || p.status === "no_bank");
-    return payouts.filter((p) => p.status === filter);
-  }, [payouts, filter]);
+  const visible = useMemo(() => payouts.filter((p) => matchesFilter(p, filter)), [payouts, filter]);
 
   const totals = useMemo(() => {
     const paid = payouts.filter((p) => p.status === "paid").reduce((sum, p) => sum + p.amountKobo, 0);
@@ -92,83 +89,119 @@ export function AdminPayoutsPanel() {
     return { paid, waiting };
   }, [payouts]);
 
+  const attentionCount = payouts.filter((p) => matchesFilter(p, "attention")).length;
+  const failedToLoad = !loading && !!error && payouts.length === 0;
+  const ready = !loading && !failedToLoad;
+  // Whole naira while counting up; the exact amount, kobo included, once it lands.
+  const countTo = (target: number) => (n: number) => naira(n === target ? n : Math.round(n / 100) * 100);
+
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-xl font-bold text-[#111111]">Payouts</h2>
-        <p className="mt-1 text-sm text-gray-600">
+        <h2 className="font-sans text-xl font-extrabold text-[#111111]">Payouts</h2>
+        <p className="mt-1 max-w-2xl text-sm text-[#5D5952]">
           Paid automatically when a customer confirms receipt, or after the 3-day window. Held payouts of ₦300,000 or more
           need your release here.
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-gray-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Paid out</p>
-          <p className="mt-1 text-2xl font-bold text-[#111111]">{naira(totals.paid)}</p>
-        </div>
-        <div className="rounded-2xl border border-gray-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Not yet paid</p>
-          <p className="mt-1 text-2xl font-bold text-[#111111]">{naira(totals.waiting)}</p>
-        </div>
+      <Stagger className="grid gap-3 sm:grid-cols-3">
+        <StaggerItem className="h-full">
+          <DashStat
+            label="Paid out"
+            value={ready ? totals.paid : "—"}
+            format={countTo(totals.paid)}
+            hint="Sent to sellers and riders"
+            icon={CheckCircle2}
+            tone="green"
+            selected={filter === "paid"}
+            onClick={() => setFilter(filter === "paid" ? "all" : "paid")}
+          />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Not yet paid" value={ready ? totals.waiting : "—"} format={countTo(totals.waiting)} hint="Everything still to go out" icon={Clock} tone="blue" />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat
+            label="Needs attention"
+            value={ready ? attentionCount : "—"}
+            hint="On hold, failed or no account"
+            icon={AlertCircle}
+            tone="amber"
+            selected={filter === "attention"}
+            onClick={() => setFilter(filter === "attention" ? "all" : "attention")}
+          />
+        </StaggerItem>
+      </Stagger>
+
+      <div role="group" aria-label="Filter payouts" className="flex flex-wrap gap-2">
+        {FILTERS.map((item) => {
+          const active = filter === item.id;
+          const count = payouts.filter((p) => matchesFilter(p, item.id)).length;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setFilter(item.id)}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition ${
+                active ? "bg-brand text-white" : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
+              }`}
+            >
+              {item.label}
+              {count > 0 && <span className={active ? "text-lime" : "text-[#6E6A63]"}>{count}</span>}
+            </button>
+          );
+        })}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {FILTERS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setFilter(item.id)}
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-              filter === item.id ? "bg-[#111111] text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      {notice && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
+      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {notice && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
 
       {loading ? (
-        <p className="text-sm text-gray-500">Loading payouts...</p>
-      ) : visible.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
-          No payouts here yet.
-        </p>
+        <div className="space-y-3" role="status" aria-label="Loading payouts">
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+        </div>
+      ) : failedToLoad ? null : visible.length === 0 ? (
+        <DashEmpty text={payouts.length === 0 ? "No payouts yet. They appear here when orders complete." : "No payouts match this filter."} />
       ) : (
-        <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+        <ul className="divide-y divide-[#F0EDE7] overflow-hidden rounded-2xl border border-[#E7E3DB] bg-white">
           {visible.map((payout) => {
             const canRetry = payout.status !== "paid" && payout.status !== "processing";
+            const isSeller = payout.type === "seller";
+            const PayeeIcon = isSeller ? Store : Bike;
             return (
-              <li key={payout.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 space-y-1">
-                  <p className="font-semibold text-[#111111]">
-                    {payout.payeeName}
-                    <span className="ml-2 text-xs font-normal text-gray-500">
-                      {payout.type === "seller" ? "Seller" : "Rider"} · Order {payout.orderCode}
-                    </span>
-                  </p>
-                  <p className="text-sm text-gray-600">
-                    {naira(payout.amountKobo)}
-                    {payout.feeKobo > 0 && <span className="text-gray-400"> (after {naira(payout.feeKobo)} transfer fee)</span>}
-                    {payout.attempts > 0 && <span className="text-gray-400"> · attempts {payout.attempts}</span>}
-                  </p>
-                  {payout.reason && <p className="text-xs text-gray-500">{payout.reason}</p>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_CLASS[payout.status]}`}>
-                    {PAYOUT_STATUS_LABEL[payout.status]}
+              <li key={payout.id} className="flex flex-col gap-3 p-4 transition hover:bg-[#FAF8F5] sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${isSeller ? "bg-[#F6F4FD] text-[#4A3AA7]" : "bg-[#F1F7FE] text-[#184F90]"}`}>
+                    <PayeeIcon className="h-5 w-5" aria-hidden />
                   </span>
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-sm font-semibold break-words text-[#111111]">{payout.payeeName}</p>
+                    <p className="text-xs text-[#6E6A63]">
+                      {isSeller ? "Seller" : "Rider"} · Order {payout.orderCode}
+                      {payout.attempts > 0 && ` · ${payout.attempts} ${payout.attempts === 1 ? "attempt" : "attempts"}`}
+                    </p>
+                    {payout.reason && <p className="text-xs text-[#4D4942]">{payout.reason}</p>}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 sm:shrink-0 sm:justify-end">
+                  <div className="mr-auto sm:mr-0 sm:text-right">
+                    <p className="font-sans text-base font-extrabold text-[#111111] tabular-nums">{naira(payout.amountKobo)}</p>
+                    {payout.feeKobo > 0 && <p className="text-[11px] text-[#6E6A63]">after {naira(payout.feeKobo)} transfer fee</p>}
+                  </div>
+                  <PayoutStatusPill status={payout.status} />
                   {canRetry && (
                     <button
                       type="button"
                       onClick={() => retry(payout)}
                       disabled={busy === payout.id}
-                      className="rounded-lg bg-[#111111] px-3 py-1.5 text-xs font-semibold text-white hover:bg-black disabled:opacity-50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-xs font-semibold text-white transition hover:bg-brand-hover disabled:opacity-50"
                     >
-                      {busy === payout.id ? "Sending..." : payout.status === "held" ? "Release & send" : "Retry"}
+                      <RefreshCw className={`h-3.5 w-3.5 ${busy === payout.id ? "motion-safe:animate-spin" : ""}`} aria-hidden />
+                      {busy === payout.id ? "Sending…" : payout.status === "held" ? "Release & send" : "Retry"}
                     </button>
                   )}
                 </div>
