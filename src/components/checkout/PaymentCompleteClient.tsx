@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check } from "lucide-react";
+import { DashMotion, FadeSection } from "@/components/ui/motion";
 import { useCartStore } from "@/lib/store/cart-store";
 
 interface PaymentCompleteClientProps {
@@ -21,40 +22,58 @@ export function PaymentCompleteClient({ orderCode, failed }: PaymentCompleteClie
   const success = Boolean(orderCode) && !failed;
 
   return (
-    <main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-4 py-16 text-center">
-      {success ? (
-        <CheckCircle2 className="h-12 w-12 text-emerald-600" />
-      ) : (
-        <XCircle className="h-12 w-12 text-red-600" />
-      )}
-      <h1 className="mt-4 font-sans text-2xl font-extrabold text-[#111111]">
-        {success ? "Payment received" : "Payment not completed"}
-      </h1>
-      <p className="mt-2 text-sm text-[#5D5952]">
-        {success ? (
-          <>
-            Thank you. Your order code is{" "}
-            <span className="font-mono font-semibold text-[#111111]">{orderCode}</span>. Keep it
-            with your phone number to track your order.
-          </>
-        ) : (
-          "Your payment was not completed and the items were released back to stock. You can try again from checkout."
-        )}
-      </p>
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
-        {success ? (
-          <Link href="/track" className="rounded-full bg-[#111111] px-6 py-2.5 text-xs font-semibold text-white">
-            Track my order
-          </Link>
-        ) : (
-          <Link href="/checkout" className="rounded-full bg-[#111111] px-6 py-2.5 text-xs font-semibold text-white">
-            Back to checkout
-          </Link>
-        )}
-        <Link href="/shop" className="rounded-full border border-[#DED9D0] px-6 py-2.5 text-xs font-semibold text-[#111111]">
-          Continue shopping
-        </Link>
-      </div>
+    <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col justify-center px-4 py-10 sm:py-16">
+      <DashMotion>
+        <FadeSection>
+          <div className="overflow-hidden rounded-3xl border border-[#ECE8E1] bg-white text-center">
+            <div className={`px-6 py-8 ${success ? "bg-brand text-white" : "bg-[#FFF9EA] text-[#111111]"}`}>
+              <span
+                className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${
+                  success ? "bg-lime text-brand" : "bg-[#F5E0AE] text-[#7A4B00]"
+                }`}
+              >
+                {success ? (
+                  <Check className="h-8 w-8" strokeWidth={3} aria-hidden />
+                ) : (
+                  <AlertTriangle className="h-8 w-8" aria-hidden />
+                )}
+              </span>
+              <h1 className="mt-4 font-sans text-2xl font-extrabold tracking-tight sm:text-3xl">
+                {success ? "Payment received" : "Payment not completed"}
+              </h1>
+              <p className={`mx-auto mt-2 max-w-sm text-sm ${success ? "text-white/80" : "text-[#5D5952]"}`}>
+                {success
+                  ? "Thank you. Keep your order code with your phone number to track your order."
+                  : "Your payment was not completed and the items were released back to stock. You can try again from checkout."}
+              </p>
+            </div>
+
+            <div className="space-y-5 p-6">
+              {success && (
+                <div className="rounded-2xl bg-[#EFFAF5] px-4 py-4">
+                  <p className="text-xs font-semibold text-[#0B5A40]">Your order code</p>
+                  <p className="mt-1 font-mono text-2xl font-bold break-all text-[#111111]">{orderCode}</p>
+                </div>
+              )}
+              <div className="flex flex-col justify-center gap-3 sm:flex-row">
+                <Link
+                  href={success ? "/track" : "/checkout"}
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-hover"
+                >
+                  {success ? "Track my order" : "Back to checkout"}
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+                <Link
+                  href="/shop"
+                  className="inline-flex h-12 items-center justify-center rounded-full border border-[#DED9D0] px-6 text-sm font-semibold text-[#111111] transition hover:border-[#0F7A56] hover:bg-[#EFFAF5]"
+                >
+                  Continue shopping
+                </Link>
+              </div>
+            </div>
+          </div>
+        </FadeSection>
+      </DashMotion>
     </main>
   );
 }

@@ -7,12 +7,16 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   ArrowRight,
   Check,
-  CheckCircle2,
   ChevronDown,
+  Clock,
   Copy,
+  Lock,
+  MapPin,
   MessageCircle,
   ShieldCheck,
   ShoppingBag,
+  Truck,
+  UserRound,
 } from "lucide-react";
 import { getClientAuth } from "@/lib/firebase/client";
 import { useAccountStore } from "@/lib/store/account-store";
@@ -25,7 +29,15 @@ import { formatNaira } from "@/lib/utils/currency";
 import { buildTransferProofWhatsAppUrl } from "@/lib/utils/whatsapp";
 import { checkoutFormSchema, type CheckoutFormValues } from "@/lib/validation/checkout";
 import type { FulfillmentType, Order, PaymentMethod } from "@/types/store";
-import { OrderSummary, ReviewSection, type CheckoutStepDef } from "@/components/checkout/CheckoutSteps";
+import {
+  CheckoutHeader,
+  OrderSummary,
+  ReviewSection,
+  TotalRow,
+  type CheckoutStepDef,
+} from "@/components/checkout/CheckoutSteps";
+import { DashHero } from "@/components/ui/dashboard-cards";
+import { DashMotion, FadeSection } from "@/components/ui/motion";
 
 /** Delivery to the buyer's address is the only option, and Paystack the only payment method. */
 const FULFILLMENT: FulfillmentType = "delivery";
@@ -50,11 +62,17 @@ const STEP_FIELDS: Record<number, Array<keyof CheckoutFormValues>> = {
   [REVIEW]: [],
 };
 
+// 16px text on phones stops iOS from zooming in when a field is focused.
 const inputClass =
-  "mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-sm text-[#111111] placeholder:text-[#9E9990] focus:border-[#111111] focus:bg-white focus:outline-none aria-[invalid=true]:border-rose-400";
-const labelClass = "block text-xs font-semibold text-[#111111]";
-const hintClass = "mt-1 text-[11px] text-[#6E6A63]";
-const errorClass = "mt-1 text-xs text-rose-700";
+  "mt-1.5 h-12 w-full rounded-xl border border-[#DED9D0] bg-[#FAF8F5] px-4 text-base text-[#111111] transition placeholder:text-[#7D7870] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none aria-[invalid=true]:border-rose-500 aria-[invalid=true]:bg-rose-50 sm:text-sm";
+const labelClass = "block text-sm font-semibold text-[#111111]";
+const hintClass = "mt-1.5 text-xs text-[#6E6A63]";
+const errorClass = "mt-1.5 text-xs font-medium text-rose-700";
+const primaryButtonClass =
+  "inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-brand px-7 text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F7A56] disabled:opacity-60";
+const secondaryButtonClass =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-full border border-[#DED9D0] bg-white px-6 text-sm font-semibold text-[#111111] transition hover:border-[#0F7A56] hover:bg-[#EFFAF5]";
+const panelClass = "rounded-2xl border border-[#ECE8E1] bg-white p-5 sm:p-6";
 
 function collectErrors(issues: Array<{ path: PropertyKey[]; message: string }>): FieldErrors {
   const errors: FieldErrors = {};
@@ -361,260 +379,182 @@ export function CheckoutClient() {
 
     return (
       <main className="bg-surface">
-        <section className="border-b border-[#ECE8E1] bg-[#F7F5F2] py-10">
-          <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-10">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-emerald-700 shadow-xs">
-              <CheckCircle2 className="h-4 w-4" />
-              Order Placed Successfully
-            </div>
-            <h1 className="mt-4 font-sans text-3xl font-extrabold tracking-tight text-[#111111] sm:text-4xl">
-              Thank You, {submittedOrder.customer.fullName}
-            </h1>
-            <p className="mt-2 text-sm text-[#5D5952]">
-              Save your Order Code below together with your phone number (
-              <span className="font-medium text-[#111111]">
-                {submittedOrder.customer.phone}
-              </span>
-              ) to track your order and delivery status.
-            </p>
-          </div>
-        </section>
+        <section className="mx-auto max-w-4xl px-4 py-4 sm:px-6 sm:py-10 lg:px-10">
+          <DashMotion>
+            <FadeSection>
+              <div className="space-y-5">
+                <DashHero
+                  as="h1"
+                  eyebrow="Order placed"
+                  title={`Thank you, ${submittedOrder.customer.fullName}`}
+                  subtitle={`Keep your order code with your phone number (${submittedOrder.customer.phone}) to track your order.`}
+                />
 
-        <section className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-10">
-          <div className="space-y-6">
-            {/* Order Code Banner */}
-            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2] p-6 sm:flex-row sm:items-center">
-              <div>
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-[#6E6A63] uppercase">
-                  ORDER REFERENCE
-                </p>
-                <p className="mt-1 font-mono text-2xl font-bold text-[#111111]">
-                  {submittedOrder.orderCode}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  handleCopy(submittedOrder.orderCode, "orderCode")
-                }
-                className="inline-flex items-center gap-2 self-start rounded-full border border-[#DED9D0] bg-white px-4 py-2 text-xs font-semibold text-[#111111] transition hover:border-[#111111] sm:self-auto"
-              >
-                {copiedKey === "orderCode" ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-700" />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    Copy Code
-                  </>
-                )}
-              </button>
-            </div>
-
-            {/* Payment Method Specific Next Steps */}
-            {submittedOrder.paymentMethod === "bank_transfer" && (
-              <div className="rounded-2xl border border-[#ECE8E1] bg-surface p-6">
-                <h2 className="font-sans text-lg font-bold text-[#111111]">
-                  Complete Your Bank Transfer
-                </h2>
-                <p className="mt-1 text-xs text-[#5D5952] sm:text-sm">
-                  Transfer{" "}
-                  <span className="font-bold text-[#111111]">
-                    {formatNaira(submittedOrder.totalKobo)}
-                  </span>{" "}
-                  to the account below and tap the WhatsApp button to send your
-                  receipt.
-                </p>
-
-                <div className="mt-4 grid gap-3 rounded-xl bg-[#F7F5F2] p-4 sm:grid-cols-3">
-                  <div>
-                    <p className="text-[11px] text-[#6E6A63] uppercase">Bank</p>
-                    <p className="mt-0.5 text-xs font-semibold text-[#111111]">
-                      {bankDetails.bankName}
+                {/* Order code */}
+                <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#CBE9DD] bg-[#EFFAF5] p-5 sm:flex-row sm:items-center sm:p-6">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#0B5A40]">Your order code</p>
+                    <p className="mt-1 font-mono text-2xl font-bold break-all text-[#111111]">
+                      {submittedOrder.orderCode}
                     </p>
                   </div>
-                  <div>
-                    <p className="text-[11px] text-[#6E6A63] uppercase">
-                      Account Name
-                    </p>
-                    <p className="mt-0.5 text-xs font-semibold text-[#111111]">
-                      {bankDetails.accountName}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between sm:block">
-                    <div>
-                      <p className="text-[11px] text-[#6E6A63] uppercase">
-                        Account Number
-                      </p>
-                      <p className="mt-0.5 font-mono text-sm font-bold text-[#111111]">
-                        {bankDetails.accountNumber}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleCopy(
-                          bankDetails.accountNumber,
-                          "acct",
-                        )
-                      }
-                      className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#111111] underline"
-                    >
-                      {copiedKey === "acct" ? "Copied" : "Copy"}
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(submittedOrder.orderCode, "orderCode")}
+                    className={secondaryButtonClass}
+                  >
+                    {copiedKey === "orderCode" ? (
+                      <Check className="h-4 w-4 text-[#0F7A56]" aria-hidden />
+                    ) : (
+                      <Copy className="h-4 w-4" aria-hidden />
+                    )}
+                    {copiedKey === "orderCode" ? "Copied" : "Copy code"}
+                  </button>
                 </div>
 
-                <a
-                  href={transferWhatsAppUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#111111] px-6 py-3 text-xs font-semibold text-white transition hover:bg-[#2A2A2A]"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  Send Transfer Proof on WhatsApp
-                </a>
-              </div>
-            )}
+                {/* Payment Method Specific Next Steps */}
+                {submittedOrder.paymentMethod === "bank_transfer" && (
+                  <div className={panelClass}>
+                    <h2 className="font-sans text-lg font-bold text-[#111111]">Complete your bank transfer</h2>
+                    <p className="mt-1 text-sm text-[#5D5952]">
+                      Transfer <span className="font-bold text-[#111111]">{formatNaira(submittedOrder.totalKobo)}</span>{" "}
+                      to the account below and tap the WhatsApp button to send your receipt.
+                    </p>
 
-            {submittedOrder.paymentMethod === "paystack" && (
-              <div className="rounded-2xl border border-[#ECE8E1] bg-surface p-6">
-                <h2 className="font-sans text-lg font-bold text-[#111111]">
-                  Paystack Payment Preview (Phase 4 UI)
-                </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#5D5952] sm:text-sm">
-                  Your order is saved with total{" "}
-                  <span className="font-bold text-[#111111]">
-                    {formatNaira(submittedOrder.totalKobo)}
-                  </span>
-                  . Live Paystack popup &amp; webhook verification will activate
-                  in Phase 6 once your Paystack keys are added to{" "}
-                  <code>.env.local</code>.
-                </p>
-              </div>
-            )}
-
-            {submittedOrder.paymentMethod === "pay_on_delivery" && (
-              <div className="rounded-2xl border border-[#ECE8E1] bg-surface p-6">
-                <h2 className="font-sans text-lg font-bold text-[#111111]">Pay on Delivery</h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#5D5952] sm:text-sm">
-                  Your order <span className="font-mono font-bold text-[#111111]">{submittedOrder.orderCode}</span> is
-                  confirmed. Pay{" "}
-                  <span className="font-bold text-[#111111]">{formatNaira(submittedOrder.totalKobo)}</span> when it
-                  is delivered to you.
-                </p>
-              </div>
-            )}
-
-            {submittedOrder.paymentMethod === "pay_on_pickup" && (
-              <div className="rounded-2xl border border-[#ECE8E1] bg-surface p-6">
-                <h2 className="font-sans text-lg font-bold text-[#111111]">
-                  Reserved for In-Store Pickup
-                </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#5D5952] sm:text-sm">
-                  Visit{" "}
-                  <span className="font-semibold text-[#111111]">
-                    {STORE_INFO.address.full}
-                  </span>{" "}
-                  during opening hours ({STORE_INFO.hours.summary}) and share
-                  your Order Code{" "}
-                  <span className="font-mono font-bold text-[#111111]">
-                    {submittedOrder.orderCode}
-                  </span>{" "}
-                  to pay{" "}
-                  <span className="font-bold text-[#111111]">
-                    {formatNaira(submittedOrder.totalKobo)}
-                  </span>{" "}
-                  at pickup.
-                </p>
-              </div>
-            )}
-
-            {/* Items Summary */}
-            <div className="rounded-2xl border border-[#ECE8E1] bg-surface p-6">
-              <h3 className="text-xs font-bold tracking-wider text-[#111111] uppercase">
-                Order Summary
-              </h3>
-              <ul className="mt-4 divide-y divide-[#ECE8E1]">
-                {submittedOrder.items.map((item) => (
-                  <li
-                    key={item.sku}
-                    className="flex items-center justify-between gap-4 py-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="relative h-14 w-12 overflow-hidden rounded-lg bg-[#EFEDE8]">
-                        <Image
-                          src={item.imageUrl}
-                          alt={item.name}
-                          fill
-                          sizes="48px"
-                          className="object-cover"
-                        />
+                    <div className="mt-4 grid gap-3 rounded-xl bg-[#F1F7FE] p-4 sm:grid-cols-3">
+                      <div>
+                        <p className="text-xs text-[#6E6A63]">Bank</p>
+                        <p className="mt-0.5 text-sm font-semibold text-[#111111]">{bankDetails.bankName}</p>
                       </div>
                       <div>
-                        <p className="text-xs font-semibold text-[#111111] sm:text-sm">
-                          {item.name}
-                        </p>
-                        <p className="text-xs text-[#6E6A63]">
-                          {item.color} · Size {item.size} × {item.quantity}
-                        </p>
+                        <p className="text-xs text-[#6E6A63]">Account name</p>
+                        <p className="mt-0.5 text-sm font-semibold text-[#111111]">{bankDetails.accountName}</p>
+                      </div>
+                      <div className="flex items-center justify-between sm:block">
+                        <div>
+                          <p className="text-xs text-[#6E6A63]">Account number</p>
+                          <p className="mt-0.5 font-mono text-sm font-bold text-[#111111]">
+                            {bankDetails.accountNumber}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(bankDetails.accountNumber, "acct")}
+                          className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#0B5A40] underline"
+                        >
+                          {copiedKey === "acct" ? "Copied" : "Copy"}
+                        </button>
                       </div>
                     </div>
-                    <span className="text-xs font-semibold text-[#111111] sm:text-sm">
-                      {formatNaira(item.unitPriceKobo * item.quantity)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
 
-              <div className="mt-4 space-y-1.5 border-t border-[#ECE8E1] pt-4 text-xs sm:text-sm">
-                <div className="flex justify-between text-[#6E6A63]">
-                  <span>Subtotal</span>
-                  <span>{formatNaira(submittedOrder.subtotalKobo)}</span>
+                    <a
+                      href={transferWhatsAppUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`mt-5 sm:w-auto ${primaryButtonClass}`}
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      Send transfer proof on WhatsApp
+                    </a>
+                  </div>
+                )}
+
+                {submittedOrder.paymentMethod === "paystack" && (
+                  <div className="flex items-start gap-3.5 rounded-2xl border border-[#F5E0AE] bg-[#FFF9EA] p-5 sm:p-6">
+                    <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#7A4B00]" aria-hidden />
+                    <div>
+                      <h2 className="font-sans text-lg font-bold text-[#111111]">Your order is saved</h2>
+                      <p className="mt-1 text-sm leading-relaxed text-[#5D5952]">
+                        The total is{" "}
+                        <span className="font-bold text-[#111111]">{formatNaira(submittedOrder.totalKobo)}</span>. Open
+                        your order to see its latest payment and delivery status.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {submittedOrder.paymentMethod === "pay_on_delivery" && (
+                  <div className={panelClass}>
+                    <h2 className="font-sans text-lg font-bold text-[#111111]">Pay on delivery</h2>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#5D5952]">
+                      Your order <span className="font-mono font-bold text-[#111111]">{submittedOrder.orderCode}</span>{" "}
+                      is confirmed. Pay{" "}
+                      <span className="font-bold text-[#111111]">{formatNaira(submittedOrder.totalKobo)}</span> when it
+                      is delivered to you.
+                    </p>
+                  </div>
+                )}
+
+                {submittedOrder.paymentMethod === "pay_on_pickup" && (
+                  <div className={panelClass}>
+                    <h2 className="font-sans text-lg font-bold text-[#111111]">Reserved for in-store pickup</h2>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#5D5952]">
+                      Visit <span className="font-semibold text-[#111111]">{STORE_INFO.address.full}</span> during
+                      opening hours ({STORE_INFO.hours.summary}) and share your order code{" "}
+                      <span className="font-mono font-bold text-[#111111]">{submittedOrder.orderCode}</span> to pay{" "}
+                      <span className="font-bold text-[#111111]">{formatNaira(submittedOrder.totalKobo)}</span> at
+                      pickup.
+                    </p>
+                  </div>
+                )}
+
+                {/* Items Summary */}
+                <div className={panelClass}>
+                  <h2 className="font-sans text-lg font-bold text-[#111111]">Order summary</h2>
+                  <ul className="mt-2 divide-y divide-[#ECE8E1]">
+                    {submittedOrder.items.map((item) => (
+                      <li key={item.sku} className="flex items-center justify-between gap-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-xl bg-[#EFEDE8]">
+                            <Image src={item.imageUrl} alt={item.name} fill sizes="48px" className="object-cover" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-[#111111]">{item.name}</p>
+                            <p className="text-xs text-[#6E6A63]">
+                              {item.color} · Size {item.size} × {item.quantity}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-sm font-semibold text-[#111111]">
+                          {formatNaira(item.unitPriceKobo * item.quantity)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <dl className="mt-1 space-y-2.5 border-t border-[#ECE8E1] pt-4 text-sm text-[#5D5952]">
+                    <div className="flex justify-between">
+                      <dt>Subtotal</dt>
+                      <dd className="font-medium text-[#111111]">{formatNaira(submittedOrder.subtotalKobo)}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt>{submittedOrder.fulfillmentType === "pickup" ? "In-store pickup" : "Delivery fee"}</dt>
+                      <dd className="font-medium text-[#111111]">
+                        {submittedOrder.deliveryFeeKobo === 0 ? "Free" : formatNaira(submittedOrder.deliveryFeeKobo)}
+                      </dd>
+                    </div>
+                    <TotalRow label="Total" totalKobo={submittedOrder.totalKobo} />
+                  </dl>
                 </div>
-                <div className="flex justify-between text-[#6E6A63]">
-                  <span>
-                    {submittedOrder.fulfillmentType === "pickup"
-                      ? "In-Store Pickup"
-                      : "Delivery Fee"}
-                  </span>
-                  <span>
-                    {submittedOrder.deliveryFeeKobo === 0
-                      ? "Free"
-                      : formatNaira(submittedOrder.deliveryFeeKobo)}
-                  </span>
-                </div>
-                <div className="flex justify-between pt-2 text-base font-bold text-[#111111]">
-                  <span>Total</span>
-                  <span>{formatNaira(submittedOrder.totalKobo)}</span>
+
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                  <Link
+                    href={`/orders/${submittedOrder.id}`}
+                    className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-hover"
+                  >
+                    Track this order
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                  <Link href="/shop" className={secondaryButtonClass}>
+                    Continue shopping
+                  </Link>
+                  <Link href="/visit-us" className={secondaryButtonClass}>
+                    Store directions and hours
+                  </Link>
                 </div>
               </div>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href={`/orders/${submittedOrder.id}`}
-                className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-6 py-3 text-xs font-semibold text-white transition hover:bg-[#2A2A2A]"
-              >
-                Track This Order Live
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-              <Link
-                href="/shop"
-                className="inline-flex items-center rounded-full border border-[#DED9D0] px-6 py-3 text-xs font-semibold text-[#111111] transition hover:border-[#111111]"
-              >
-                Continue Shopping
-              </Link>
-              <Link
-                href="/visit-us"
-                className="inline-flex items-center rounded-full border border-[#DED9D0] px-6 py-3 text-xs font-semibold text-[#111111] transition hover:border-[#111111]"
-              >
-                Store Directions &amp; Hours
-              </Link>
-            </div>
-          </div>
+            </FadeSection>
+          </DashMotion>
         </section>
       </main>
     );
@@ -624,35 +564,29 @@ export function CheckoutClient() {
   if (isClient && items.length === 0) {
     return (
       <main className="bg-surface">
-        <section className="border-b border-[#ECE8E1] bg-[#F7F5F2] py-10">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-            <p className="text-[11px] font-semibold tracking-[0.2em] text-[#6E6A63] uppercase">
-              CHECKOUT
-            </p>
-            <h1 className="mt-2 font-sans text-3xl font-extrabold text-[#111111]">
-              Your Shopping Bag
-            </h1>
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-2xl px-4 py-20 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F7F5F2] text-[#6E6A63]">
-            <ShoppingBag className="h-7 w-7" />
-          </div>
-          <h2 className="mt-5 font-sans text-xl font-bold text-[#111111]">
-            Your bag is currently empty
-          </h2>
-          <p className="mt-2 text-sm text-[#6E6A63]">
-            Add your favorite pieces from Women&apos;s Wear, Men&apos;s Wear,
-            Shoes, Bags, or Accessories before checking out.
-          </p>
-          <Link
-            href="/shop"
-            className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#111111] px-7 py-3 text-xs font-semibold text-white transition hover:bg-[#2A2A2A]"
-          >
-            Explore Collection
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+        <section className="mx-auto max-w-2xl px-4 py-10 sm:py-20">
+          <DashMotion>
+            <FadeSection>
+              <div className="rounded-3xl border border-[#CBE9DD] bg-[#EFFAF5] px-6 py-12 text-center">
+                <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand text-lime">
+                  <ShoppingBag className="h-7 w-7" aria-hidden />
+                </span>
+                <h1 className="mt-5 font-sans text-2xl font-extrabold tracking-tight text-[#111111]">
+                  Your bag is empty
+                </h1>
+                <p className="mx-auto mt-2 max-w-sm text-sm text-[#5D5952]">
+                  Add clothes, shoes, bags or accessories you like, then come back here to pay.
+                </p>
+                <Link
+                  href="/shop"
+                  className="mt-6 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand px-7 text-sm font-semibold text-white transition hover:bg-brand-hover"
+                >
+                  Start shopping
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              </div>
+            </FadeSection>
+          </DashMotion>
         </section>
       </main>
     );
@@ -660,21 +594,294 @@ export function CheckoutClient() {
 
   return (
     <main className="bg-surface">
-      <section ref={topRef} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-2 sm:px-6 sm:py-10 lg:px-10">
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-          <div className="space-y-5 lg:col-span-7">
-            {/* Phone: the order summary folds away above the step */}
-            <details className="group rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2] lg:hidden">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
-                <span className="flex items-center gap-2 text-xs font-semibold text-[#111111]">
-                  <ShoppingBag className="h-4 w-4" aria-hidden />
-                  <span className="group-open:hidden">Show order summary</span>
-                  <span className="hidden group-open:inline">Hide order summary</span>
-                  <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
+      <section ref={topRef} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-3 sm:px-6 sm:py-8 lg:px-10">
+        <DashMotion>
+          <CheckoutHeader
+            steps={visibleSteps}
+            current={visibleIndex}
+            maxReached={visibleSteps.indexOf(STEPS[Math.max(maxStep, currentStep)])}
+            disabled={isSubmitting}
+            onSelect={(index) => goToStep(STEPS.indexOf(visibleSteps[index]))}
+          />
+          <div className="mt-4 grid gap-6 sm:mt-6 lg:grid-cols-12 lg:items-start">
+            <div className="min-w-0 space-y-4 lg:col-span-7">
+              {/* Phone: the order summary folds away above the step */}
+              <details className="group rounded-2xl border border-[#CBE9DD] bg-white lg:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl bg-[#EFFAF5] px-5 py-4 [&::-webkit-details-marker]:hidden">
+                  <span className="flex items-center gap-2 text-sm font-semibold text-[#0B5A40]">
+                    <ShoppingBag className="h-4 w-4" aria-hidden />
+                    <span className="group-open:hidden">Show order summary</span>
+                    <span className="hidden group-open:inline">Hide order summary</span>
+                    <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
+                  </span>
+                  <span className="text-base font-extrabold text-[#0B5A40]">{formatNaira(totalKobo)}</span>
+                </summary>
+                <div className="px-5 pb-5">
+                  <OrderSummary
+                    items={items}
+                    subtotalKobo={subtotalKobo}
+                    deliveryLabel={deliveryLabel}
+                    deliveryFeeLabel={deliveryFeeLabel}
+                    totalKobo={totalKobo}
+                  />
+                </div>
+              </details>
+
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="overflow-hidden rounded-2xl border border-[#ECE8E1] bg-white"
+              >
+                <header className="border-b border-[#ECE8E1] px-5 py-5 sm:px-7">
+                  <p className="text-xs font-semibold text-[#0F7A56]">
+                    Step {visibleIndex + 1} of {visibleSteps.length}
+                  </p>
+                  <h2
+                    ref={headingRef}
+                    tabIndex={-1}
+                    className="mt-1 font-sans text-xl font-extrabold tracking-tight text-[#111111] outline-none sm:text-2xl"
+                  >
+                    {STEPS[currentStep].title}
+                  </h2>
+                  <p className="mt-1 text-sm text-[#5D5952]">{STEPS[currentStep].description}</p>
+                </header>
+
+                <div className="px-5 py-6 sm:px-7">
+                  <FadeSection key={currentStep}>
+                    {/* Contact */}
+                    {currentStep === CONTACT && (
+                      <div className="space-y-5">
+                        <p className="inline-flex items-center gap-2 rounded-full bg-[#F1F7FE] px-3.5 py-1.5 text-xs font-medium text-[#184F90]">
+                          <UserRound className="h-3.5 w-3.5" aria-hidden />
+                          Guest checkout. No account needed.
+                        </p>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div className="sm:col-span-2">
+                            <label htmlFor="fullName" className={labelClass}>
+                              Full name *
+                            </label>
+                            <input
+                              id="fullName"
+                              type="text"
+                              autoComplete="name"
+                              value={fullName}
+                              onChange={(e) => setFullName(e.target.value)}
+                              placeholder="e.g. Chidinma Okafor"
+                              aria-invalid={!!fieldErrors.fullName}
+                              aria-describedby={fieldErrors.fullName ? "fullName-error" : undefined}
+                              className={inputClass}
+                            />
+                            {fieldErrors.fullName && (
+                              <p id="fullName-error" className={errorClass}>
+                                {fieldErrors.fullName}
+                              </p>
+                            )}
+                          </div>
+
+                          <div>
+                            <label htmlFor="phone" className={labelClass}>
+                              Phone / WhatsApp number *
+                            </label>
+                            <input
+                              id="phone"
+                              type="tel"
+                              autoComplete="tel"
+                              value={phone}
+                              onChange={(e) => setPhone(e.target.value)}
+                              placeholder="e.g. 0803 123 4567"
+                              aria-invalid={!!fieldErrors.phone}
+                              aria-describedby="phone-hint"
+                              className={inputClass}
+                            />
+                            <p id="phone-hint" className={hintClass}>
+                              {fieldErrors.phone ? (
+                                <span className="font-medium text-rose-700">{fieldErrors.phone}</span>
+                              ) : (
+                                "For delivery updates and order tracking."
+                              )}
+                            </p>
+                          </div>
+
+                          <div>
+                            <label htmlFor="email" className={labelClass}>
+                              Email address *
+                            </label>
+                            <input
+                              id="email"
+                              type="email"
+                              autoComplete="email"
+                              value={email}
+                              onChange={(e) => setEmail(e.target.value)}
+                              placeholder="you@example.com"
+                              aria-invalid={!!fieldErrors.email}
+                              aria-describedby="email-hint"
+                              className={inputClass}
+                            />
+                            <p id="email-hint" className={hintClass}>
+                              {fieldErrors.email ? (
+                                <span className="font-medium text-rose-700">{fieldErrors.email}</span>
+                              ) : (
+                                "Your payment receipt is sent here."
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                        <button type="submit" className={primaryButtonClass}>
+                          Continue to {STEPS[currentStep + 1].title.toLowerCase()}
+                          <ArrowRight className="h-4 w-4" aria-hidden />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Delivery */}
+                    {currentStep === DELIVERY && (
+                      <div className="space-y-5">
+                        <div>
+                          <label htmlFor="deliveryState" className={labelClass}>
+                            Delivery state *
+                          </label>
+                          <select
+                            id="deliveryState"
+                            value={deliveryState}
+                            onChange={(e) => setChosenState(e.target.value)}
+                            aria-invalid={!!fieldErrors.deliveryState}
+                            aria-describedby="deliveryState-hint"
+                            className={inputClass}
+                          >
+                            <option value="">Select the state you are delivering to</option>
+                            {NIGERIAN_STATES.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.name}
+                              </option>
+                            ))}
+                          </select>
+                          <p id="deliveryState-hint" className={hintClass}>
+                            {fieldErrors.deliveryState ? (
+                              <span className="font-medium text-rose-700">{fieldErrors.deliveryState}</span>
+                            ) : (
+                              "The delivery fee depends on the state."
+                            )}
+                          </p>
+                          <div aria-live="polite">
+                            {deliveryState && (
+                              <p className="mt-3 flex items-center gap-3 rounded-xl border border-[#D3E3F7] bg-[#F1F7FE] px-4 py-3 text-sm text-[#184F90]">
+                                <Truck className="h-5 w-5 shrink-0" aria-hidden />
+                                <span className="min-w-0 flex-1">Delivery to {stateName(deliveryState)}</span>
+                                <span className="shrink-0 font-bold">{deliveryFeeLabel}</span>
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label htmlFor="deliveryAddress" className={labelClass}>
+                            Street address and landmark *
+                          </label>
+                          <input
+                            id="deliveryAddress"
+                            type="text"
+                            autoComplete="street-address"
+                            value={deliveryAddress}
+                            onChange={(e) => {
+                              setAddressDraft(e.target.value);
+                              setAddressEdited(true);
+                            }}
+                            placeholder="e.g. 14 Chime Avenue, Ikeja (near the filling station)"
+                            aria-invalid={!!fieldErrors.deliveryAddress}
+                            aria-describedby="deliveryAddress-hint"
+                            className={inputClass}
+                          />
+                          <p id="deliveryAddress-hint" className={hintClass}>
+                            {fieldErrors.deliveryAddress ? (
+                              <span className="font-medium text-rose-700">{fieldErrors.deliveryAddress}</span>
+                            ) : savedAddress && !addressEdited ? (
+                              "From your account. You can change it for this order."
+                            ) : addressChangedFromSaved ? (
+                              "This will also replace your saved address."
+                            ) : (
+                              "Include a landmark so the rider finds you easily."
+                            )}
+                          </p>
+                        </div>
+
+                        <div>
+                          <label htmlFor="deliveryNote" className={labelClass}>
+                            Note for the rider <span className="font-normal text-[#6E6A63]">(optional)</span>
+                          </label>
+                          <input
+                            id="deliveryNote"
+                            type="text"
+                            value={deliveryNote}
+                            onChange={(e) => setDeliveryNote(e.target.value)}
+                            placeholder="Preferred bus park, call before arrival, gate code…"
+                            className={inputClass}
+                          />
+                        </div>
+                        <button type="submit" className={primaryButtonClass}>
+                          Continue to {STEPS[currentStep + 1].title.toLowerCase()}
+                          <ArrowRight className="h-4 w-4" aria-hidden />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Review: the Paystack button sits here, at the end of the last step */}
+                    {currentStep === REVIEW && (
+                      <div className="space-y-5">
+                        <div className="space-y-3">
+                          <ReviewSection
+                            title="Contact"
+                            icon={UserRound}
+                            tone="blue"
+                            onEdit={isSignedIn ? undefined : () => goToStep(CONTACT)}
+                          >
+                            <p className="font-semibold text-[#111111]">{resolvedName}</p>
+                            <p>{resolvedPhone}</p>
+                            {resolvedEmail && <p>{resolvedEmail}</p>}
+                          </ReviewSection>
+                          <ReviewSection title="Delivery" icon={MapPin} tone="green" onEdit={() => goToStep(DELIVERY)}>
+                            <p className="font-semibold text-[#111111]">{stateName(deliveryState)}</p>
+                            <p>{deliveryAddress}</p>
+                            {deliveryNote.trim() && <p className="text-[#6E6A63] italic">“{deliveryNote.trim()}”</p>}
+                          </ReviewSection>
+                        </div>
+
+                        <dl>
+                          <TotalRow label="Total to pay" totalKobo={totalKobo} />
+                        </dl>
+
+                        {submitError && (
+                          <p
+                            role="alert"
+                            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+                          >
+                            {submitError}
+                          </p>
+                        )}
+
+                        <button type="submit" disabled={isSubmitting} className={primaryButtonClass}>
+                          {!isSubmitting && <Lock className="h-4 w-4" aria-hidden />}
+                          {isSubmitting ? "Opening Paystack…" : `Pay with Paystack · ${formatNaira(totalKobo)}`}
+                        </button>
+                        <p className="text-center text-xs text-[#6E6A63]">
+                          You will be taken to Paystack&apos;s secure page to pay by card, bank transfer or USSD.
+                        </p>
+                      </div>
+                    )}
+                  </FadeSection>
+                </div>
+              </form>
+            </div>
+
+            {/* Desktop: order summary beside the steps */}
+            <aside className="hidden rounded-2xl border border-[#ECE8E1] bg-white p-6 lg:sticky lg:top-24 lg:col-span-5 lg:block">
+              <div className="flex items-center justify-between">
+                <h2 className="font-sans text-lg font-bold text-[#111111]">Order summary</h2>
+                <span className="rounded-full bg-[#EFFAF5] px-3 py-1 text-xs font-semibold text-[#0B5A40]">
+                  {itemCount} {itemCount === 1 ? "item" : "items"}
                 </span>
-                <span className="text-sm font-extrabold text-[#111111]">{formatNaira(totalKobo)}</span>
-              </summary>
-              <div className="border-t border-[#E4DFD6] px-5 pb-5">
+              </div>
+              <div className="mt-2">
                 <OrderSummary
                   items={items}
                   subtotalKobo={subtotalKobo}
@@ -683,279 +890,30 @@ export function CheckoutClient() {
                   totalKobo={totalKobo}
                 />
               </div>
-            </details>
-
-            <form
-              onSubmit={handleSubmit}
-              noValidate
-              className="overflow-hidden rounded-2xl border border-[#ECE8E1] bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
-            >
-              <header className="border-b border-[#ECE8E1] px-5 py-5 sm:px-7">
-                <p className="text-[11px] font-semibold tracking-[0.18em] text-[#6E6A63] uppercase">
-                  Step {visibleIndex + 1} of {visibleSteps.length}
-                </p>
-                <h2
-                  ref={headingRef}
-                  tabIndex={-1}
-                  className="mt-1 font-sans text-xl font-extrabold tracking-tight text-[#111111] outline-none sm:text-2xl"
-                >
-                  {STEPS[currentStep].title}
-                </h2>
-                <p className="mt-1 text-xs text-[#6E6A63] sm:text-sm">{STEPS[currentStep].description}</p>
-              </header>
-
-              <div className="px-5 py-6 sm:px-7">
-                {/* Contact */}
-                {currentStep === CONTACT && (
-                  <div className="space-y-5">
-                    <p className="inline-flex rounded-full bg-[#F7F5F2] px-3 py-1 text-[11px] font-medium text-[#5D5952]">
-                      Guest checkout. No account needed.
-                    </p>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="sm:col-span-2">
-                        <label htmlFor="fullName" className={labelClass}>
-                          Full name *
-                        </label>
-                        <input
-                          id="fullName"
-                          type="text"
-                          autoComplete="name"
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          placeholder="e.g. Chidinma Okafor"
-                          aria-invalid={!!fieldErrors.fullName}
-                          aria-describedby={fieldErrors.fullName ? "fullName-error" : undefined}
-                          className={inputClass}
-                        />
-                        {fieldErrors.fullName && (
-                          <p id="fullName-error" className={errorClass}>
-                            {fieldErrors.fullName}
-                          </p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label htmlFor="phone" className={labelClass}>
-                          Phone / WhatsApp number *
-                        </label>
-                        <input
-                          id="phone"
-                          type="tel"
-                          autoComplete="tel"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder="e.g. 0803 123 4567"
-                          aria-invalid={!!fieldErrors.phone}
-                          aria-describedby="phone-hint"
-                          className={inputClass}
-                        />
-                        <p id="phone-hint" className={hintClass}>
-                          {fieldErrors.phone ? (
-                            <span className="text-rose-700">{fieldErrors.phone}</span>
-                          ) : (
-                            "For delivery updates and order tracking."
-                          )}
-                        </p>
-                      </div>
-
-                      <div>
-                        <label htmlFor="email" className={labelClass}>
-                          Email address *
-                        </label>
-                        <input
-                          id="email"
-                          type="email"
-                          autoComplete="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="you@example.com"
-                          aria-invalid={!!fieldErrors.email}
-                          aria-describedby="email-hint"
-                          className={inputClass}
-                        />
-                        <p id="email-hint" className={hintClass}>
-                          {fieldErrors.email ? (
-                            <span className="text-rose-700">{fieldErrors.email}</span>
-                          ) : (
-                            "Your payment receipt is sent here."
-                          )}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="submit"
-                      className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#111111] px-7 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#2A2A2A]"
-                    >
-                      Continue to {STEPS[currentStep + 1].title.toLowerCase()}
-                      <ArrowRight className="h-4 w-4" aria-hidden />
-                    </button>
-                  </div>
-                )}
-
-                {/* Delivery */}
-                {currentStep === DELIVERY && (
-                  <div className="space-y-5">
-                    <div>
-                      <label htmlFor="deliveryState" className={labelClass}>
-                        Delivery state *
-                      </label>
-                      <select
-                        id="deliveryState"
-                        value={deliveryState}
-                        onChange={(e) => setChosenState(e.target.value)}
-                        aria-invalid={!!fieldErrors.deliveryState}
-                        aria-describedby="deliveryState-hint"
-                        className={inputClass}
-                      >
-                        <option value="">Select the state you are delivering to</option>
-                        {NIGERIAN_STATES.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </select>
-                      <p id="deliveryState-hint" className={hintClass}>
-                        {fieldErrors.deliveryState ? (
-                          <span className="text-rose-700">{fieldErrors.deliveryState}</span>
-                        ) : deliveryState ? (
-                          <>
-                            Delivery fee to {stateName(deliveryState)}:{" "}
-                            <span className="font-semibold text-[#111111]">{deliveryFeeLabel}</span>
-                          </>
-                        ) : (
-                          "The delivery fee depends on the state."
-                        )}
-                      </p>
-                    </div>
-
-                    <div>
-                      <label htmlFor="deliveryAddress" className={labelClass}>
-                        Street address and landmark *
-                      </label>
-                      <input
-                        id="deliveryAddress"
-                        type="text"
-                        autoComplete="street-address"
-                        value={deliveryAddress}
-                        onChange={(e) => {
-                          setAddressDraft(e.target.value);
-                          setAddressEdited(true);
-                        }}
-                        placeholder="e.g. 14 Chime Avenue, Ikeja (near the filling station)"
-                        aria-invalid={!!fieldErrors.deliveryAddress}
-                        aria-describedby="deliveryAddress-hint"
-                        className={inputClass}
-                      />
-                      <p id="deliveryAddress-hint" className={hintClass}>
-                        {fieldErrors.deliveryAddress ? (
-                          <span className="text-rose-700">{fieldErrors.deliveryAddress}</span>
-                        ) : savedAddress && !addressEdited ? (
-                          "From your account. You can change it for this order."
-                        ) : addressChangedFromSaved ? (
-                          "This will also replace your saved address."
-                        ) : (
-                          "Include a landmark so the rider finds you easily."
-                        )}
-                      </p>
-                    </div>
-
-                    <div>
-                      <label htmlFor="deliveryNote" className={labelClass}>
-                        Note for the rider <span className="font-normal text-[#6E6A63]">(optional)</span>
-                      </label>
-                      <input
-                        id="deliveryNote"
-                        type="text"
-                        value={deliveryNote}
-                        onChange={(e) => setDeliveryNote(e.target.value)}
-                        placeholder="Preferred bus park, call before arrival, gate code…"
-                        className={inputClass}
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#111111] px-7 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#2A2A2A]"
-                    >
-                      Continue to {STEPS[currentStep + 1].title.toLowerCase()}
-                      <ArrowRight className="h-4 w-4" aria-hidden />
-                    </button>
-                  </div>
-                )}
-
-                {/* Review: the Paystack button sits here, at the end of the last step */}
-                {currentStep === REVIEW && (
-                  <div className="space-y-5">
-                    <div className="divide-y divide-[#ECE8E1] rounded-xl border border-[#ECE8E1]">
-                      <ReviewSection title="Contact" onEdit={isSignedIn ? undefined : () => goToStep(CONTACT)}>
-                        <p className="font-semibold">{resolvedName}</p>
-                        <p className="text-[#5D5952]">{resolvedPhone}</p>
-                        {resolvedEmail && <p className="text-[#5D5952]">{resolvedEmail}</p>}
-                      </ReviewSection>
-                      <ReviewSection title="Delivery" onEdit={() => goToStep(DELIVERY)}>
-                        <p className="font-semibold">{stateName(deliveryState)}</p>
-                        <p className="text-[#5D5952]">{deliveryAddress}</p>
-                        {deliveryNote.trim() && <p className="text-[#6E6A63] italic">“{deliveryNote.trim()}”</p>}
-                      </ReviewSection>
-                    </div>
-
-                    <div className="flex items-center justify-between rounded-xl bg-[#F7F5F2] px-4 py-3.5">
-                      <span className="text-sm font-semibold text-[#111111]">Total to pay</span>
-                      <span className="text-lg font-extrabold text-[#111111]">{formatNaira(totalKobo)}</span>
-                    </div>
-
-                    {submitError && (
-                      <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
-                        {submitError}
-                      </p>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#111111] px-7 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#2A2A2A] disabled:opacity-60"
-                    >
-                      {isSubmitting ? "Opening Paystack…" : `Pay with Paystack · ${formatNaira(totalKobo)}`}
-                      {!isSubmitting && <ArrowRight className="h-4 w-4" aria-hidden />}
-                    </button>
-                    <p className="text-center text-[11px] text-[#6E6A63]">
-                      You will be taken to Paystack&apos;s secure page to pay by card, bank transfer or USSD.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <p className="flex items-center justify-center gap-1.5 px-5 pb-6 text-[11px] text-[#6E6A63] sm:px-7">
-                <ShieldCheck className="h-4 w-4 text-[#111111]" aria-hidden />
-                Secure checkout
-              </p>
-            </form>
+              <TrustPoints />
+            </aside>
+            <div className="lg:hidden">
+              <TrustPoints />
+            </div>
           </div>
-
-          {/* Desktop: order summary beside the steps */}
-          <aside className="hidden rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2] p-6 lg:sticky lg:top-24 lg:col-span-5 lg:block">
-            <div className="flex items-center justify-between">
-              <h2 className="font-sans text-base font-bold text-[#111111]">Order summary</h2>
-              <span className="text-xs text-[#6E6A63]">
-                {itemCount} {itemCount === 1 ? "item" : "items"}
-              </span>
-            </div>
-            <div className="mt-2">
-              <OrderSummary
-                items={items}
-                subtotalKobo={subtotalKobo}
-                deliveryLabel={deliveryLabel}
-                deliveryFeeLabel={deliveryFeeLabel}
-                totalKobo={totalKobo}
-              />
-            </div>
-            <div className="mt-5 flex items-center gap-2 border-t border-[#E4DFD6] pt-4 text-[11px] text-[#6E6A63]">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#111111]" aria-hidden />
-              <span>Secure payment, with live order and delivery tracking.</span>
-            </div>
-          </aside>
-        </div>
+        </DashMotion>
       </section>
     </main>
+  );
+}
+
+/** Short reassurance under the order summary. */
+function TrustPoints() {
+  return (
+    <ul className="space-y-2.5 text-sm text-[#5D5952] lg:mt-5 lg:border-t lg:border-[#ECE8E1] lg:pt-5">
+      <li className="flex items-center gap-2.5">
+        <ShieldCheck className="h-5 w-5 shrink-0 text-[#0F7A56]" aria-hidden />
+        You pay on Paystack&apos;s secure page
+      </li>
+      <li className="flex items-center gap-2.5">
+        <Truck className="h-5 w-5 shrink-0 text-[#184F90]" aria-hidden />
+        Track your order and delivery live
+      </li>
+    </ul>
   );
 }
