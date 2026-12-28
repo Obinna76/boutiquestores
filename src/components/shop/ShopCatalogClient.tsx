@@ -4,7 +4,6 @@ import { stateName } from "@/lib/constants/nigeria-states";
 import { filterAndSortProducts, type CatalogSortOption } from "@/lib/utils/catalog";
 import type { CategorySlug, Product } from "@/types/store";
 import { ProductCard } from "@/components/shop/ProductCard";
-import { ShopPromoCard } from "@/components/shop/ShopPromoCard";
 
 /** Everything the shop shows comes from the URL, set by the top navigation bar. */
 export interface ShopFilters {
@@ -41,8 +40,6 @@ export function ShopCatalogClient({ products, filters }: { products: Product[]; 
   return (
     <main className="bg-surface">
       <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8 lg:px-10">
-        <ShopPromoCard className="mt-0" />
-
         <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111] uppercase sm:text-3xl">
