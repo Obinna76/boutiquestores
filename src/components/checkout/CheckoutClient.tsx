@@ -43,6 +43,9 @@ import { DashMotion, FadeSection } from "@/components/ui/motion";
 const FULFILLMENT: FulfillmentType = "delivery";
 const PAYMENT: PaymentMethod = "paystack";
 
+/** The longest checkout waits for the address to save before it opens Paystack. */
+const ADDRESS_SAVE_WAIT_MS = 3000;
+
 const CONTACT = 0;
 const DELIVERY = 1;
 const REVIEW = 2;
@@ -169,6 +172,8 @@ export function CheckoutClient() {
   const [addressEdited, setAddressEdited] = useState(false);
   const deliveryAddress = addressEdited ? addressDraft : savedAddress;
   const addressChangedFromSaved = addressEdited && isSignedIn && addressDraft.trim() !== savedAddress.trim();
+  const stateChangedFromSaved =
+    isSignedIn && Boolean(accountProfile) && deliveryState !== "" && deliveryState !== (accountProfile?.state ?? "");
   const [deliveryNote, setDeliveryNote] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submittedOrder, setSubmittedOrder] = useState<Order | null>(null);
@@ -349,6 +354,14 @@ export function CheckoutClient() {
         setSubmitError(data.error ?? "We could not place your order. Please try again.");
         return;
       }
+      // A changed address or state is remembered on the account for next time. This must finish before the Paystack redirect,
+      // because leaving the page cancels it. A failure or a slow connection never blocks the order.
+      if ((addressChangedFromSaved || stateChangedFromSaved) && accountUser) {
+        await Promise.race([
+          saveDeliveryAddress(accountUser.uid, deliveryAddress, deliveryState).catch(() => undefined),
+          new Promise((resolve) => setTimeout(resolve, ADDRESS_SAVE_WAIT_MS)),
+        ]);
+      }
       if (data.approveUrl) {
         // Paystack: send the buyer to the hosted payment page. The cart is cleared after they return.
         window.location.assign(data.approveUrl);
@@ -358,10 +371,6 @@ export function CheckoutClient() {
       setSubmittedOrder(data.order);
       // Keep the confirmation for a reload. This replaces the saved draft, which is no longer needed.
       writeSaved({ order: data.order });
-      // A changed address is remembered on the account for next time. A failure here never blocks the order.
-      if (addressChangedFromSaved && accountUser) {
-        saveDeliveryAddress(accountUser.uid, addressDraft).catch(() => undefined);
-      }
     } catch {
       setSubmitError("Network error. Check your connection and try again.");
     } finally {
@@ -759,6 +768,8 @@ export function CheckoutClient() {
                           <p id="deliveryState-hint" className={hintClass}>
                             {fieldErrors.deliveryState ? (
                               <span className="font-medium text-rose-700">{fieldErrors.deliveryState}</span>
+                            ) : stateChangedFromSaved ? (
+                              "This will also replace the state saved on your account."
                             ) : (
                               "The delivery fee depends on the state."
                             )}

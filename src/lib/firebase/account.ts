@@ -62,11 +62,11 @@ export async function getProfile(uid: string): Promise<UserProfile | null> {
   };
 }
 
-/** Saves the customer's delivery address, used to pre-fill checkout. */
-export async function saveDeliveryAddress(uid: string, address: string): Promise<void> {
+/** Saves the customer's delivery address, used to pre-fill checkout. Pass the state to save both in one write. */
+export async function saveDeliveryAddress(uid: string, address: string, state?: string): Promise<void> {
   const cleaned = address.trim().slice(0, 300);
   if (cleaned.length > 0 && cleaned.length < 5) throw new Error("Enter a full delivery address with a landmark.");
-  await setDoc(profileRef(uid), { address: cleaned, updatedAt: new Date().toISOString() }, { merge: true });
+  await setDoc(profileRef(uid), { address: cleaned, ...(state ? { state } : {}), updatedAt: new Date().toISOString() }, { merge: true });
 }
 
 /** Saves the nearest bus stop or landmark for the delivery address. */
