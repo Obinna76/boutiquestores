@@ -10,7 +10,7 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { getClientAuth, getClientDb } from "@/lib/firebase/client";
-import type { Order, Product, ProductVariant, StoreSettings } from "@/types/store";
+import type { Order, Product, ProductAudience, ProductVariant, StoreSettings } from "@/types/store";
 
 export const SETTINGS_DOC_PATH = ["storeSettings", "main"] as const;
 
@@ -77,6 +77,14 @@ export async function saveProductPublished(
 ): Promise<void> {
   await updateDoc(doc(getClientDb(), "products", productId), {
     isPublished,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+/** Labels a shoe, bag or accessory for women, men or both. */
+export async function saveProductAudience(productId: string, audience: ProductAudience): Promise<void> {
+  await updateDoc(doc(getClientDb(), "products", productId), {
+    audience,
     updatedAt: new Date().toISOString(),
   });
 }

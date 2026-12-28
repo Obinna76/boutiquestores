@@ -32,7 +32,7 @@ import { AdminOverview } from "@/components/admin/AdminOverview";
 import { AdminOrdersPanel } from "@/components/admin/AdminOrdersPanel";
 import { AdminConfirmPaymentPanel, isAwaitingPayment } from "@/components/admin/AdminConfirmPaymentPanel";
 import { AdminProductsPanel } from "@/components/admin/AdminProductsPanel";
-import { saveProductReview } from "@/lib/data/admin-sync";
+import { saveProductAudience, saveProductReview } from "@/lib/data/admin-sync";
 import { AdminSellersPanel } from "@/components/admin/AdminSellersPanel";
 import { AdminCollectionCentresPanel } from "@/components/admin/AdminCollectionCentresPanel";
 import { AdminReadyForDeliveryPanel } from "@/components/admin/AdminReadyForDeliveryPanel";
@@ -573,6 +573,7 @@ export function AdminDashboardClient() {
               <AdminProductsPanel
                 products={products}
                 onReviewProduct={saveProductReview}
+                onSetAudience={saveProductAudience}
                 onUpdateVariantStock={updateVariantStock}
                 onTogglePublished={toggleProductPublished}
                 onAddProduct={addProduct}

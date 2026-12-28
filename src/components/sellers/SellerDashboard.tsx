@@ -10,6 +10,7 @@ import {
   fetchMySeller,
   fetchSellerOrders,
   fetchSellerProducts,
+  setSellerProductAudienceRequest,
   setSellerProductPublishedRequest,
   setSellerVariantStockRequest,
   updateSellerProductRequest,
@@ -223,6 +224,7 @@ function SellerProductsTab() {
           imagePurpose="seller-product"
           onAddProduct={async (product) => replaceProduct(await createSellerProductRequest(product))}
           onUpdateProduct={async (product) => replaceProduct(await updateSellerProductRequest(product))}
+          onSetAudience={async (productId, audience) => replaceProduct(await setSellerProductAudienceRequest(productId, audience))}
           onTogglePublished={async (productId) => {
             const current = products.find((p) => p.id === productId);
             if (!current) return;

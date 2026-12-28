@@ -4,6 +4,7 @@ import {
   getPublishedProductBySlug,
   getPublishedProducts,
 } from "@/lib/data/products";
+import { productAudience } from "@/lib/utils/audience";
 import { STORE_INFO } from "@/lib/constants/store";
 import { formatNaira } from "@/lib/utils/currency";
 import { ProductDetailClient } from "@/components/shop/ProductDetailClient";
@@ -54,7 +55,13 @@ export default async function ProductDetailPage({
   const others = allProducts.filter(
     (p) => p.id !== product.id && p.category !== product.category,
   );
-  const relatedProducts = [...sameCategory, ...others].slice(0, 4);
+  // A women's shoe suggests other women's shoes first.
+  const audience = productAudience(product);
+  const relatedProducts = [
+    ...sameCategory.filter((p) => productAudience(p) === audience),
+    ...sameCategory.filter((p) => productAudience(p) !== audience),
+    ...others,
+  ].slice(0, 4);
 
   return (
     <ProductDetailClient product={product} relatedProducts={relatedProducts} />

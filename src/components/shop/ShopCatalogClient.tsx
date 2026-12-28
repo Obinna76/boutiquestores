@@ -3,13 +3,16 @@ import { SearchX, X } from "lucide-react";
 import { CATEGORIES } from "@/lib/constants/store";
 import { stateName } from "@/lib/constants/nigeria-states";
 import { filterAndSortProducts, type CatalogSortOption } from "@/lib/utils/catalog";
+import { audienceTabs, categoryAudience, listingTitle, type ShopAudience } from "@/lib/utils/audience";
 import type { CategorySlug, Product } from "@/types/store";
+import { AudienceTabs } from "@/components/shop/AudienceTabs";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { DashHero } from "@/components/ui/dashboard-cards";
 
 /** Everything the shop shows comes from the URL, set by the top navigation bar. */
 export interface ShopFilters {
   category: CategorySlug | "all";
+  audience?: ShopAudience;
   stateId?: string;
   query: string;
   size?: string;
@@ -19,8 +22,8 @@ export interface ShopFilters {
 }
 
 export function ShopCatalogClient({ products, filters }: { products: Product[]; filters: ShopFilters }) {
-  const filtered = filterAndSortProducts(products, {
-    category: filters.category,
+  // Every category and side that matches the other filters, so each tab can show its own count.
+  const matching = filterAndSortProducts(products, {
     query: filters.query,
     size: filters.size,
     color: filters.color,
@@ -28,11 +31,16 @@ export function ShopCatalogClient({ products, filters }: { products: Product[]; 
     sort: filters.sort,
     stateId: filters.stateId,
   });
+  const { audience } = filters;
+  const filtered = filterAndSortProducts(matching, { category: filters.category, audience, sort: filters.sort });
+  const tabs = audienceTabs(matching, filters.category, (target) => shopHref({ ...filters, ...target }));
 
   const category = CATEGORIES.find((c) => c.slug === filters.category);
   const chips = activeChips(filters);
+  // Women or men was chosen and nothing else is narrowing the list.
+  const sideIsEmpty = Boolean(audience) && chips.length === 0;
 
-  const title = filters.query ? `Results for “${filters.query}”` : category ? category.name : "All styles";
+  const title = filters.query ? `Results for “${filters.query}”` : listingTitle(filters.category, audience);
   const subtitle = category?.description ?? "Clothes, shoes, bags and accessories from boutiques across Nigeria.";
 
   return (
@@ -44,6 +52,10 @@ export function ShopCatalogClient({ products, filters }: { products: Product[]; 
           title={title}
           subtitle={subtitle}
         />
+
+        <div className="mt-4">
+          <AudienceTabs tabs={tabs} active={categoryAudience(filters.category) ?? audience} />
+        </div>
 
         {chips.length > 0 && (
           <ul aria-label="Active filters" className="mt-4 flex flex-wrap items-center gap-2">
@@ -62,7 +74,7 @@ export function ShopCatalogClient({ products, filters }: { products: Product[]; 
             {chips.length > 1 && (
               <li>
                 <Link
-                  href={shopHref({ category: filters.category, query: "", inStockOnly: false, sort: filters.sort })}
+                  href={shopHref({ category: filters.category, audience, query: "", inStockOnly: false, sort: filters.sort })}
                   className="px-2 text-sm font-semibold text-[#0B5A40] hover:underline"
                 >
                   Clear all
@@ -77,13 +89,17 @@ export function ShopCatalogClient({ products, filters }: { products: Product[]; 
             <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand text-lime">
               <SearchX className="h-7 w-7" aria-hidden />
             </span>
-            <h2 className="mt-5 font-sans text-xl font-bold text-[#111111]">No items match</h2>
-            <p className="mt-1.5 text-sm text-[#5D5952]">Remove a filter or choose another category.</p>
+            <h2 className="mt-5 font-sans text-xl font-bold text-[#111111]">
+              {sideIsEmpty ? `No ${listingTitle(filters.category, audience).toLowerCase()} yet` : "No items match"}
+            </h2>
+            <p className="mt-1.5 text-sm text-[#5D5952]">
+              {sideIsEmpty ? "Check back soon, or see everything in this section." : "Remove a filter or choose another category."}
+            </p>
             <Link
-              href="/shop"
+              href={sideIsEmpty ? shopHref({ ...filters, audience: undefined }) : "/shop"}
               className="mt-6 inline-flex h-12 items-center rounded-full bg-brand px-7 text-sm font-semibold text-white transition hover:bg-brand-hover"
             >
-              See all styles
+              {sideIsEmpty ? `See all ${listingTitle(filters.category).toLowerCase()}` : "See all styles"}
             </Link>
           </div>
         ) : (
@@ -102,6 +118,7 @@ export function ShopCatalogClient({ products, filters }: { products: Product[]; 
 function shopHref(filters: ShopFilters): string {
   const params = new URLSearchParams();
   if (filters.category !== "all") params.set("category", filters.category);
+  if (filters.audience) params.set("for", filters.audience);
   if (filters.stateId) params.set("state", filters.stateId);
   if (filters.query) params.set("q", filters.query);
   if (filters.size) params.set("size", filters.size);
@@ -112,7 +129,7 @@ function shopHref(filters: ShopFilters): string {
   return query ? `/shop?${query}` : "/shop";
 }
 
-/** One removable chip per active filter. The category is left out: the top bar already shows it. */
+/** One removable chip per active filter. Category and women/men are left out: the bar and tabs already show them. */
 function activeChips(filters: ShopFilters): Array<{ key: string; label: string; without: Partial<ShopFilters> }> {
   return [
     ...(filters.query ? [{ key: "q", label: `Search: ${filters.query}`, without: { query: "" } }] : []),

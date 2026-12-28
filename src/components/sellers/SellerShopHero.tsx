@@ -1,0 +1,63 @@
+import Image from "next/image";
+import { BadgeCheck, MapPin, ShoppingBag, Tag } from "lucide-react";
+import { ShareOfferButton } from "@/components/offers/ShareOfferButton";
+import { optimizedImageUrl } from "@/lib/cloudinary/image";
+import type { PublicShop } from "@/lib/sellers/shops";
+import { formatNaira } from "@/lib/utils/currency";
+import type { Product } from "@/types/store";
+
+/** The top of a seller's page: shop photo, name, location and a short summary of what they sell. */
+export function SellerShopHero({ shop, products }: { shop: PublicShop; products: Product[] }) {
+  const facts = [
+    ...(shop.location ? [{ icon: MapPin, label: shop.location }] : []),
+    ...(products.length > 0
+      ? [
+          { icon: ShoppingBag, label: `${products.length} ${products.length === 1 ? "item" : "items"}` },
+          { icon: Tag, label: `From ${formatNaira(Math.min(...products.map((p) => p.priceKobo)))}` },
+        ]
+      : []),
+  ];
+
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-brand text-white sm:flex sm:min-h-80">
+      <div className="relative aspect-[16/10] w-full sm:absolute sm:inset-y-0 sm:right-0 sm:aspect-auto sm:w-3/5">
+        <Image
+          src={optimizedImageUrl(shop.imageUrl, 1600)}
+          alt={shop.imageAlt || shop.name}
+          fill
+          priority
+          sizes="(max-width: 640px) 100vw, 750px"
+          className="object-cover"
+        />
+        {/* Blends the photo into the green panel: upwards on phones, sideways from tablets up. */}
+        <div aria-hidden className="absolute inset-0 bg-linear-to-t from-brand via-brand/10 to-transparent sm:bg-linear-to-r sm:via-brand/40" />
+      </div>
+
+      <div className="relative -mt-10 flex flex-col items-start px-5 pb-6 sm:mt-0 sm:w-3/5 sm:justify-center sm:p-10 lg:w-1/2">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-lime px-3 py-1.5 text-xs font-bold text-brand">
+          <BadgeCheck className="h-4 w-4" aria-hidden />
+          Approved seller
+        </p>
+        <h1 className="mt-3 max-w-full font-sans text-3xl font-extrabold tracking-tight break-words sm:text-4xl lg:text-5xl">
+          {shop.name}
+        </h1>
+        {facts.length > 0 && (
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {facts.map(({ icon: Icon, label }) => (
+              <li
+                key={label}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-brand/70 px-3 py-1.5 text-xs font-semibold backdrop-blur-sm sm:text-sm"
+              >
+                <Icon className="h-4 w-4 text-lime" aria-hidden />
+                {label}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-6">
+          <ShareOfferButton path={`/seller/${shop.slug}`} title={shop.name} />
+        </div>
+      </div>
+    </section>
+  );
+}

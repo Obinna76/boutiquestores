@@ -10,7 +10,7 @@ import { WelcomeModal } from "@/components/account/WelcomeModal";
 import { useAccountStore } from "@/lib/store/account-store";
 
 /**
- * `topStrip` sits inside the sticky navbar, under the main navigation row.
+ * `topStrip` sits inside the sticky navbar, under the main navigation row. Shop listing pages only.
  * `belowHeader` sits in the page itself, under the navbar, and scrolls away with the page.
  */
 export function StorefrontShell({
@@ -25,6 +25,8 @@ export function StorefrontShell({
   const pathname = usePathname();
   const isAdminRoute = pathname.startsWith("/admin");
   const isPartnerRoute = pathname.startsWith("/business");
+  // /shop and its category pages (/shop/shoes), but not product pages (/shop/product/...).
+  const isShopListing = /^\/shop(\/[^/]+)?$/.test(pathname);
 
   useEffect(() => useAccountStore.getState().init(), []);
 
@@ -44,7 +46,7 @@ export function StorefrontShell({
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink">
-      <Navbar strip={topStrip} />
+      <Navbar strip={isShopListing ? topStrip : undefined} />
       {belowHeader}
       <div className="flex-1">{children}</div>
       <Footer />

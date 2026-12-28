@@ -6,6 +6,9 @@ export type CategorySlug =
   | "bags"
   | "accessories";
 
+/** Who a product is for. Unisex products show under both women and men. */
+export type ProductAudience = "women" | "men" | "unisex";
+
 export interface CategoryInfo {
   slug: CategorySlug;
   name: string;
@@ -38,6 +41,8 @@ export interface Product {
   name: string;
   description: string;
   category: CategorySlug;
+  /** Missing on shoes, bags and accessories added before this was asked. Read it with `productAudience`. */
+  audience?: ProductAudience;
   priceKobo: number;
   compareAtPriceKobo?: number;
   images: ProductImage[];

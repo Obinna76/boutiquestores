@@ -6,12 +6,8 @@ import { useState } from "react";
 import { ChevronDown, MapPin, SlidersHorizontal } from "lucide-react";
 import { CATEGORIES } from "@/lib/constants/store";
 import { isNigerianStateId, stateName } from "@/lib/constants/nigeria-states";
+import { ProductFilterPanel, type ColorOption, type ProductFilterValue } from "@/components/shop/ProductFilterPanel";
 import { StateSelectModal } from "@/components/shop/StateSelectModal";
-
-export interface ColorOption {
-  color: string;
-  colorHex: string;
-}
 
 interface CategoryStripProps {
   sizes: string[];
@@ -45,9 +41,6 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
   const pathname = usePathname();
   const [stateOpen, setStateOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [draftSize, setDraftSize] = useState("");
-  const [draftColor, setDraftColor] = useState("");
-  const [draftStock, setDraftStock] = useState(false);
 
   // Category pages exist both as /shop?category=shoes and /shop/shoes.
   const pathCategory = CATEGORIES.find((c) => pathname === `/shop/${c.slug}`)?.slug ?? null;
@@ -60,7 +53,7 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
   const activeColor = searchParams.get("color") ?? "";
   const activeStock = searchParams.get("stock") === "1";
   const filterCount = [activeSize, activeColor, activeStock].filter(Boolean).length;
-  const allActive = pathname === "/shop" && !activeCategory && !activeState;
+  const allActive = pathname === "/shop" && !activeCategory && !activeState && !searchParams.has("for");
 
   /** Keeps the current parameters and changes only the ones given. A null value removes that parameter. */
   function shopUrl(changes: Record<string, string | null>) {
@@ -74,36 +67,13 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
     return query ? `/shop?${query}` : "/shop";
   }
 
-  function toggleFilters() {
-    if (!filterOpen) {
-      setDraftSize(activeSize);
-      setDraftColor(activeColor);
-      setDraftStock(activeStock);
-    }
-    setFilterOpen((open) => !open);
-  }
-
-  function applyFilters() {
+  function applyFilters({ size, color, inStockOnly }: ProductFilterValue) {
     setFilterOpen(false);
-    router.push(
-      shopUrl({
-        size: draftSize || null,
-        color: draftColor || null,
-        stock: draftStock ? "1" : null,
-      }),
-    );
-  }
-
-  function clearFilters() {
-    setDraftSize("");
-    setDraftColor("");
-    setDraftStock(false);
-    setFilterOpen(false);
-    router.push(shopUrl({ size: null, color: null, stock: null }));
+    router.push(shopUrl({ size: size || null, color: color || null, stock: inStockOnly ? "1" : null }));
   }
 
   return (
-    <section id="categories" className="relative bg-surface">
+    <section className="relative bg-surface">
       <nav
         aria-label="Shop by category and location"
         className="mx-auto flex h-13 max-w-7xl overscroll-x-contain items-center gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6 lg:px-10 [&::-webkit-scrollbar]:hidden"
@@ -149,7 +119,7 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
         <div className="inline-flex shrink-0 items-center overflow-hidden rounded-full border border-[#DED9D0] text-sm font-semibold whitespace-nowrap">
           <button
             type="button"
-            onClick={toggleFilters}
+            onClick={() => setFilterOpen((open) => !open)}
             aria-expanded={filterOpen}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[#111111] transition hover:bg-[#EFFAF5]"
           >
@@ -189,93 +159,12 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
             aria-label="Filter products"
             className="absolute inset-x-0 top-full z-50 max-h-[70svh] overflow-y-auto border-b border-[#ECE8E1] bg-surface shadow-[0_18px_40px_rgba(0,0,0,0.08)]"
           >
-            <div className="mx-auto grid max-w-7xl gap-6 px-4 py-5 sm:grid-cols-3 sm:px-6 lg:px-10">
-              <div>
-                <p className="text-sm font-bold text-[#111111]">Size</p>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {sizes.map((size) => {
-                    const selected = draftSize === size;
-                    return (
-                      <button
-                        key={size}
-                        type="button"
-                        onClick={() => setDraftSize(selected ? "" : size)}
-                        aria-pressed={selected}
-                        className={`min-w-11 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
-                          selected
-                            ? "border-brand bg-brand text-white"
-                            : "border-[#DED9D0] text-[#111111] hover:border-[#0F7A56] hover:bg-[#EFFAF5]"
-                        }`}
-                      >
-                        {size}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <p className="text-sm font-bold text-[#111111]">Colour</p>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {colors.map((c) => {
-                    const selected = draftColor === c.color;
-                    return (
-                      <button
-                        key={c.color}
-                        type="button"
-                        onClick={() => setDraftColor(selected ? "" : c.color)}
-                        aria-pressed={selected}
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition ${
-                          selected
-                            ? "border-brand bg-brand text-white"
-                            : "border-[#DED9D0] text-[#111111] hover:border-[#0F7A56] hover:bg-[#EFFAF5]"
-                        }`}
-                      >
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-black/20"
-                          style={{ backgroundColor: c.colorHex }}
-                        />
-                        {c.color}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <div>
-                  <p className="text-sm font-bold text-[#111111]">Availability</p>
-                  <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#111111]">
-                    <input
-                      type="checkbox"
-                      checked={draftStock}
-                      onChange={(e) => setDraftStock(e.target.checked)}
-                      className="h-4 w-4 rounded border-[#DED9D0] accent-[#0F7A56]"
-                    />
-                    Show in-stock items only
-                  </label>
-                </div>
-              </div>
-            </div>
-            {/* Stays in view while a long list of colours scrolls behind it */}
-            <div className="sticky bottom-0 border-t border-[#ECE8E1] bg-surface">
-              <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-10">
-                <button
-                  type="button"
-                  onClick={applyFilters}
-                  className="h-11 flex-1 rounded-full bg-brand px-7 text-sm font-semibold text-white transition hover:bg-brand-hover sm:flex-none"
-                >
-                  Apply filters
-                </button>
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="h-11 rounded-full px-5 text-sm font-semibold text-[#0B5A40] transition hover:bg-[#EFFAF5]"
-                >
-                  Clear
-                </button>
-              </div>
-            </div>
+            <ProductFilterPanel
+              sizes={sizes}
+              colors={colors}
+              value={{ size: activeSize, color: activeColor, inStockOnly: activeStock }}
+              onApply={applyFilters}
+            />
           </div>
         </>
       )}

@@ -6,27 +6,39 @@ import { CATEGORY_TONES } from "@/lib/constants/category-tones";
 import { CATEGORIES } from "@/lib/constants/store";
 import { getPublishedProducts } from "@/lib/data/products";
 
-/** One coloured tile per category, using the photo of a product in it. Empty categories are left out. */
+/** An "All items" tile, then one coloured tile per category with a photo of a product in it. Empty categories are left out. */
 export async function CategoryTiles() {
   const products = await getPublishedProducts();
-  const tiles = CATEGORIES.flatMap((category) => {
+  const categoryTiles = CATEGORIES.flatMap((category) => {
     const image = products.find((p) => p.category === category.slug && p.images[0]?.url)?.images[0];
-    return image ? [{ category, image, tone: CATEGORY_TONES[category.slug] }] : [];
+    const { card, text } = CATEGORY_TONES[category.slug];
+    return image
+      ? [{ key: category.slug, name: category.name, href: `/shop?category=${category.slug}`, image, tone: `${card} ${text}` }]
+      : [];
   });
-  if (tiles.length === 0) return null;
+  if (categoryTiles.length === 0) return null;
+
+  // A photo no category tile uses, so the first two tiles do not look the same.
+  const usedUrls = new Set(categoryTiles.map((tile) => tile.image.url));
+  const allImage =
+    products.find((p) => p.images[0]?.url && !usedUrls.has(p.images[0].url))?.images[0] ?? categoryTiles[0].image;
+  const tiles = [
+    { key: "all", name: "All items", href: "/shop", image: allImage, tone: "bg-brand text-white" },
+    ...categoryTiles,
+  ];
 
   return (
-    <section aria-labelledby="category-tiles-heading">
+    <section id="categories" aria-labelledby="category-tiles-heading" className="scroll-mt-20">
       <h2 id="category-tiles-heading" className="font-sans text-xl font-extrabold tracking-tight text-[#111111] sm:text-2xl">
         Shop by category
       </h2>
       <DashMotion>
-        <Stagger className="-mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pt-1 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-4 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
-          {tiles.map(({ category, image, tone }) => (
-            <StaggerItem key={category.slug} interactive className="w-[30%] shrink-0 sm:w-auto">
+        <Stagger className="-mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pt-1 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-6 [&::-webkit-scrollbar]:hidden">
+          {tiles.map(({ key, name, href, image, tone }) => (
+            <StaggerItem key={key} interactive className="w-[30%] shrink-0 sm:w-auto">
               <Link
-                href={`/shop?category=${category.slug}`}
-                className={`group flex h-full flex-col items-center gap-3 rounded-2xl p-3 text-center sm:p-4 ${tone.card} ${tone.text}`}
+                href={href}
+                className={`group flex h-full flex-col items-center gap-3 rounded-2xl p-3 text-center sm:p-4 ${tone}`}
               >
                 <span className="relative block aspect-square w-full max-w-36 overflow-hidden rounded-full bg-white ring-4 ring-white/70">
                   <ProductImage
@@ -36,7 +48,7 @@ export async function CategoryTiles() {
                     className="object-cover transition-transform duration-500 group-hover:scale-110"
                   />
                 </span>
-                <span className="font-sans text-xs font-bold sm:text-base">{category.name}</span>
+                <span className="font-sans text-xs font-bold sm:text-base">{name}</span>
               </Link>
             </StaggerItem>
           ))}

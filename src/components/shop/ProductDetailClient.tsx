@@ -16,6 +16,7 @@ import {
   ShoppingBag,
   Truck,
 } from "lucide-react";
+import { isShopAudience, listingTitle, productAudience, shopCategoryHref } from "@/lib/utils/audience";
 import { CATEGORY_TONES } from "@/lib/constants/category-tones";
 import { CATEGORIES } from "@/lib/constants/store";
 import { useCartStore } from "@/lib/store/cart-store";
@@ -65,6 +66,8 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
       ? Math.round((1 - activePriceKobo / product.compareAtPriceKobo) * 100)
       : 0;
 
+  const audience = productAudience(product);
+  const shopAudience = isShopAudience(audience) ? audience : undefined;
   const categoryInfo = CATEGORIES.find((c) => c.slug === product.category);
   const displayImage = product.images[activeImageIndex] ?? product.images[0];
 
@@ -206,10 +209,10 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
           <div className="flex flex-col lg:col-span-6">
             {categoryInfo && (
               <Link
-                href={`/shop/${categoryInfo.slug}`}
+                href={shopCategoryHref(categoryInfo.slug, shopAudience)}
                 className={`self-start rounded-full px-3.5 py-1.5 text-xs font-semibold transition hover:underline ${CATEGORY_TONES[categoryInfo.slug].card} ${CATEGORY_TONES[categoryInfo.slug].text}`}
               >
-                {categoryInfo.name}
+                {audience === "unisex" ? `Unisex ${categoryInfo.name}` : listingTitle(categoryInfo.slug, shopAudience)}
               </Link>
             )}
 

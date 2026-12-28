@@ -8,6 +8,7 @@ import { DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { fetchAdminSellers } from "@/lib/sellers/client";
 import { CATEGORIES } from "@/lib/constants/store";
+import { AUDIENCE_LABEL, AUDIENCE_OPTIONS, categoryAudience, productAudience } from "@/lib/utils/audience";
 import { getProductTotalStock } from "@/lib/utils/catalog";
 import { MAX_PRODUCT_IMAGES, uploadProductImages, type UploadPurpose } from "@/lib/cloudinary/upload";
 import { nextRandomStock } from "@/lib/products/random-stock";
@@ -16,6 +17,7 @@ import { formatNaira, nairaToKobo } from "@/lib/utils/currency";
 import type {
   CategorySlug,
   Product,
+  ProductAudience,
   ProductImage,
   ProductVariant,
 } from "@/types/store";
@@ -26,6 +28,8 @@ interface AdminProductsPanelProps {
   onTogglePublished: (productId: string) => void | Promise<void>;
   onAddProduct: (product: Product) => void | Promise<void>;
   onUpdateProduct: (product: Product) => void | Promise<void>;
+  /** Labels one product for women, men or both, without opening the form. */
+  onSetAudience: (productId: string, audience: ProductAudience) => Promise<void>;
   /** Seller dashboard: hides store-only fields and limits publishing to approved products. */
   sellerMode?: boolean;
   /** Which upload rules the product photos follow. Defaults to the store's own uploads. */
@@ -37,12 +41,13 @@ interface AdminProductsPanelProps {
 /** A size and color with this many or fewer left counts as low stock. */
 const LOW_STOCK = 2;
 
-type StockView = "all" | "published" | "low" | "pending";
+type StockView = "all" | "published" | "low" | "pending" | "unlabelled";
 
 function matchesView(product: Product, view: StockView): boolean {
   if (view === "published") return product.isPublished;
   if (view === "low") return product.variants.some((v) => v.stock <= LOW_STOCK);
   if (view === "pending") return product.reviewStatus === "pending";
+  if (view === "unlabelled") return !productAudience(product);
   return true;
 }
 
@@ -56,7 +61,9 @@ const REVIEW_LABEL: Record<NonNullable<Product["reviewStatus"]>, string> = {
 
 interface ProductDraft {
   name: string;
-  category: CategorySlug;
+  /** Empty until chosen, so nothing is posted under the wrong heading by default. */
+  category: CategorySlug | "";
+  audience: ProductAudience | "";
   priceNaira: string;
   compareAtNaira: string;
   description: string;
@@ -152,7 +159,8 @@ function buildColorOptions(existing: ProductVariant[]): ColorOption[] {
 
 const EMPTY_DRAFT: ProductDraft = {
   name: "",
-  category: "womens-wear",
+  category: "",
+  audience: "",
   priceNaira: "35000",
   compareAtNaira: "",
   description: "",
@@ -211,6 +219,7 @@ function productToDraft(product: Product): ProductDraft {
   return {
     name: product.name,
     category: product.category,
+    audience: productAudience(product) ?? "",
     priceNaira: String(product.priceKobo / 100),
     compareAtNaira:
       product.compareAtPriceKobo !== undefined
@@ -231,6 +240,7 @@ export function AdminProductsPanel({
   onTogglePublished,
   onAddProduct,
   onUpdateProduct,
+  onSetAudience,
   sellerMode = false,
   imagePurpose = "product",
   onReviewProduct,
@@ -257,6 +267,8 @@ export function AdminProductsPanel({
   const [keptImages, setKeptImages] = useState<ProductImage[]>([]);
   const [newFiles, setNewFiles] = useState<File[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [labellingId, setLabellingId] = useState<string | null>(null);
+  const [labelError, setLabelError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   // Set when the colours were picked from a photo, not by the poster. Cleared when the poster taps a colour.
   const [autoPicked, setAutoPicked] = useState(false);
@@ -301,6 +313,8 @@ export function AdminProductsPanel({
     return products.filter((p) => matchesView(p, target)).length;
   }
 
+  const unlabelledCount = countView("unlabelled");
+
   function toggleView(target: StockView) {
     setView((current) => (current === target ? "all" : target));
   }
@@ -313,6 +327,31 @@ export function AdminProductsPanel({
 
   function patchDraft(patch: Partial<ProductDraft>) {
     setDraft((prev) => ({ ...prev, ...patch }));
+  }
+
+  /** Women's Wear and Men's Wear set who the product is for. Leaving them asks again. */
+  function changeCategory(category: CategorySlug) {
+    const fixed = categoryAudience(category);
+    const wasFixed = categoryAudience(draft.category) !== undefined;
+    patchDraft({ category, audience: fixed ?? (wasFixed ? "" : draft.audience) });
+  }
+
+  /** Clothing has one category per side, so switching side switches the category too. */
+  function changeAudience(audience: ProductAudience) {
+    if (!categoryAudience(draft.category)) patchDraft({ audience });
+    else if (audience !== "unisex") patchDraft({ audience, category: audience === "women" ? "womens-wear" : "mens-wear" });
+  }
+
+  async function labelProduct(productId: string, audience: ProductAudience) {
+    setLabelError(null);
+    setLabellingId(productId);
+    try {
+      await onSetAudience(productId, audience);
+    } catch (error) {
+      setLabelError(error instanceof Error ? error.message : "Could not save. Try again.");
+    } finally {
+      setLabellingId(null);
+    }
   }
 
   function patchVariant(key: string, patch: Partial<VariantDraft>) {
@@ -484,6 +523,15 @@ export function AdminProductsPanel({
       setSaveError("Product name is required.");
       return;
     }
+    const { category, audience } = draft;
+    if (!category) {
+      setSaveError("Choose a category.");
+      return;
+    }
+    if (!audience) {
+      setSaveError("Choose who this product is for: women, men or unisex.");
+      return;
+    }
     const priceNum = Number(draft.priceNaira);
     if (!Number.isFinite(priceNum) || priceNum < 500) {
       setSaveError("Price must be at least ₦500.");
@@ -581,7 +629,8 @@ export function AdminProductsPanel({
       name,
       description:
         draft.description.trim() || "Curated piece from 9ja Boutique Stores, Nigeria.",
-      category: draft.category,
+      category,
+      audience,
       priceKobo: nairaToKobo(priceNum),
       images:
         images.length > 0
@@ -598,7 +647,7 @@ export function AdminProductsPanel({
       isNewArrival: draft.isNewArrival,
       isPublished: draft.isPublished,
       likeBoost: Math.max(0, Math.floor(Number(draft.likeBoost) || 0)),
-      tags: tags.length > 0 ? tags : [draft.category],
+      tags: tags.length > 0 ? tags : [category],
       createdAt: original ? original.createdAt : now,
       updatedAt: now,
       ...(compareNum !== undefined
@@ -709,6 +758,35 @@ export function AdminProductsPanel({
         </div>
       </div>
 
+      {(unlabelledCount > 0 || view === "unlabelled") && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#F2D58A] bg-[#FFF9EA] p-4 text-[#6B4300] sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-bold">
+              {unlabelledCount === 0
+                ? "Every product is labelled"
+                : `${unlabelledCount} ${unlabelledCount === 1 ? "product needs" : "products need"} a women or men label`}
+            </p>
+            <p className="mt-0.5 text-xs">
+              {unlabelledCount === 0
+                ? "Buyers can now filter all of them."
+                : "Until then, buyers do not see them under Women or Men. Tap Women, Men or Unisex on each one."}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => toggleView("unlabelled")}
+            className="h-10 shrink-0 rounded-full bg-[#6B4300] px-5 text-xs font-semibold text-white transition hover:bg-[#875600]"
+          >
+            {view === "unlabelled" ? "Show all products" : "Label them now"}
+          </button>
+        </div>
+      )}
+      {labelError && (
+        <p role="alert" className="text-xs text-red-700">
+          {labelError}
+        </p>
+      )}
+
       {/* Add / Edit product form */}
       {formState && (
         <form
@@ -737,20 +815,54 @@ export function AdminProductsPanel({
             </div>
 
             <div>
-              <label className={labelClass}>Category</label>
+              <label htmlFor="product-category" className={labelClass}>Category *</label>
               <select
+                id="product-category"
+                required
                 value={draft.category}
-                onChange={(e) =>
-                  patchDraft({ category: e.target.value as CategorySlug })
-                }
+                onChange={(e) => changeCategory(e.target.value as CategorySlug)}
                 className={`${inputClass} font-semibold`}
               >
+                <option value="" disabled>
+                  Choose a category
+                </option>
                 {CATEGORIES.map((c) => (
                   <option key={c.slug} value={c.slug}>
                     {c.name}
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div role="group" aria-labelledby="product-audience-label" className="sm:col-span-3">
+              <p id="product-audience-label" className={labelClass}>Who is it for? *</p>
+              <div className="mt-1.5 grid max-w-md grid-cols-3 gap-2">
+                {AUDIENCE_OPTIONS.map((option) => {
+                  const on = draft.audience === option;
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={on}
+                      disabled={option === "unisex" && categoryAudience(draft.category) !== undefined}
+                      onClick={() => changeAudience(option)}
+                      className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-full border text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                        on
+                          ? "border-brand bg-brand text-white"
+                          : "border-[#DED9D0] bg-white text-[#111111] enabled:hover:border-[#0F7A56] enabled:hover:bg-[#EFFAF5]"
+                      }`}
+                    >
+                      {on && <Check className="h-4 w-4" aria-hidden />}
+                      {AUDIENCE_LABEL[option]}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1.5 text-xs text-[#6E6A63]">
+                {categoryAudience(draft.category)
+                  ? "Clothing is listed under Women's Wear or Men's Wear."
+                  : "Buyers use this to filter shoes, bags and accessories. Unisex shows under both."}
+              </p>
             </div>
 
             <div>
@@ -1205,6 +1317,7 @@ export function AdminProductsPanel({
         {filteredProducts.map((product) => {
           const isExpanded = expandedProductId === product.id;
           const totalStock = getProductTotalStock(product);
+          const audience = productAudience(product);
 
           return (
             <div
@@ -1244,10 +1357,27 @@ export function AdminProductsPanel({
                     )}
                     <p className="text-xs text-[#6E6A63]">
                       <span className="font-semibold text-[#111111]">{formatNaira(product.priceKobo)}</span> · {CATEGORY_NAME[product.category] ?? product.category} ·{" "}
+                      {audience && !categoryAudience(product.category) && `${AUDIENCE_LABEL[audience]} · `}
                       <span className={`font-semibold ${totalStock === 0 ? "text-rose-700" : "text-[#111111]"}`}>
                         {totalStock === 0 ? "Out of stock" : `${totalStock} in stock`}
                       </span>
                     </p>
+                    {!audience && (
+                      <div role="group" aria-label={`Who is ${product.name} for?`} className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-semibold text-[#6B4300]">Who is it for?</span>
+                        {AUDIENCE_OPTIONS.map((option) => (
+                          <button
+                            key={option}
+                            type="button"
+                            disabled={labellingId === product.id}
+                            onClick={() => void labelProduct(product.id, option)}
+                            className="h-8 rounded-full border border-[#F2D58A] bg-[#FFF9EA] px-3 text-xs font-semibold text-[#6B4300] transition hover:border-[#6B4300] disabled:opacity-50"
+                          >
+                            {AUDIENCE_LABEL[option]}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {product.reviewStatus && (
                       <span
                         className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${

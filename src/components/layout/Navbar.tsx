@@ -9,6 +9,8 @@ import { useAccountStore } from "@/lib/store/account-store";
 import { fetchMySeller } from "@/lib/sellers/client";
 import { fetchMyRider } from "@/lib/riders/client";
 import { fetchMyOfficer } from "@/lib/officers/client";
+import { ShopMenu } from "@/components/layout/ShopMenu";
+import { SHOP_MENU } from "@/lib/utils/audience";
 import { canGoBackInStore, recordPageView } from "@/lib/navigation/visit-trail";
 
 /** The work icon a signed-in worker sees in place of the profile icon. */
@@ -18,11 +20,11 @@ interface WorkLink {
   icon: LucideIcon;
 }
 
+/** The same for everyone. Workers and admins reach their own pages from the icons on the right. */
 const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "Shop", href: "/shop" },
   { label: "Offers", href: "/offers" },
-  { label: "Collections", href: "/#categories" },
   { label: "Track Order", href: "/track" },
   { label: "Visit Us", href: "/visit-us" },
 ];
@@ -123,9 +125,6 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
   const showProfile = !isAdmin && !isPartner;
 
   const mounted = useIsClient();
-  // Workers (sellers, riders, officers) open their own partner pages by URL, so no worker links here.
-  // Admins get a shortcut to their own store orders.
-  const links = isAdmin ? [...NAV_LINKS, { label: "Our Store Orders", href: "/admin?tab=store_orders" }] : NAV_LINKS;
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -212,15 +211,19 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
           aria-label="Main navigation"
           className="hidden items-center gap-8 md:flex"
         >
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-[13px] font-medium text-ink transition-colors hover:text-ink-muted"
-            >
-              {link.label}
-            </Link>
-          ))}
+          {NAV_LINKS.map((link) =>
+            link.href === "/shop" ? (
+              <ShopMenu key={link.href} />
+            ) : (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="text-[13px] font-medium text-ink transition-colors hover:text-ink-muted"
+              >
+                {link.label}
+              </Link>
+            ),
+          )}
         </nav>
 
         {/* Right: Utility Icons */}
@@ -344,7 +347,7 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
           className="border-t border-[#ECE8E1] bg-surface px-4 py-4 md:hidden"
         >
           <ul className="space-y-1">
-            {links.map((link) => (
+            {NAV_LINKS.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
@@ -356,6 +359,26 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
               </li>
             ))}
           </ul>
+            <div className="mt-3 grid grid-cols-2 gap-4 border-t border-[#ECE8E1] px-3 pt-4">
+              {SHOP_MENU.map((group) => (
+                <div key={group.title}>
+                  <p className="font-sans text-sm font-extrabold text-ink">{group.title}</p>
+                  <ul className="mt-1">
+                    {group.links.map((link) => (
+                      <li key={link.href}>
+                        <Link
+                          href={link.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="block py-2.5 text-sm font-medium text-[#4D4942] hover:text-[#0B5A40]"
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
         </nav>
       )}
     </header>

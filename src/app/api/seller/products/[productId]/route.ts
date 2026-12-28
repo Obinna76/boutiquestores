@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authorizeApprovedSeller } from "@/lib/sellers/seller-auth";
 import {
+  setSellerProductAudience,
   setSellerProductPublished,
   setSellerVariantStock,
   SellerProductError,
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 const patchSchema = z.union([
   z.object({ isPublished: z.boolean() }),
+  z.object({ audience: z.enum(["women", "men", "unisex"]) }),
   z.object({ variantStock: z.object({ sku: z.string().min(1), stock: z.number() }) }),
 ]);
 
@@ -32,7 +34,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ prod
   }
 }
 
-/** Hide/show an approved product, or change one variant's stock. */
+/** Hide/show an approved product, set who it is for, or change one variant's stock. */
 export async function PATCH(request: Request, { params }: { params: Promise<{ productId: string }> }) {
   const check = await authorizeApprovedSeller(request);
   if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status });
@@ -46,7 +48,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ pr
     const product =
       "isPublished" in data
         ? await setSellerProductPublished(check.seller.id, productId, data.isPublished)
-        : await setSellerVariantStock(check.seller.id, productId, data.variantStock.sku, data.variantStock.stock);
+        : "audience" in data
+          ? await setSellerProductAudience(check.seller.id, productId, data.audience)
+          : await setSellerVariantStock(check.seller.id, productId, data.variantStock.sku, data.variantStock.stock);
     return NextResponse.json({ product });
   } catch (error) {
     if (error instanceof SellerProductError) {

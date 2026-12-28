@@ -1,4 +1,5 @@
 import type { CategorySlug, Product, ProductVariant } from "@/types/store";
+import { matchesAudience, type ShopAudience } from "@/lib/utils/audience";
 import { HEAD_OFFICE_STATE_ID } from "@/lib/constants/nigeria-states";
 
 export type CatalogSortOption =
@@ -9,6 +10,8 @@ export type CatalogSortOption =
 
 export interface CatalogFilterParams {
   category?: CategorySlug | "all";
+  /** Only women's or men's products. Unisex products match both. */
+  audience?: ShopAudience;
   query?: string;
   size?: string;
   color?: string;
@@ -80,6 +83,10 @@ export function filterAndSortProducts(
       filters.category !== "all" &&
       product.category !== filters.category
     ) {
+      return false;
+    }
+
+    if (filters.audience && !matchesAudience(product, filters.audience)) {
       return false;
     }
 
