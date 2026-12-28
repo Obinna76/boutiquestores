@@ -103,11 +103,13 @@ export default async function RootLayout({
         />
         <PartnerRedirect />
         <StorefrontShell
-          aboveHeader={<ShopsStrip />}
           topStrip={
-            <Suspense fallback={null}>
-              <CategoryStrip sizes={sizes} colors={colors} />
-            </Suspense>
+            <>
+              <ShopsStrip />
+              <Suspense fallback={null}>
+                <CategoryStrip sizes={sizes} colors={colors} />
+              </Suspense>
+            </>
           }
         >
           {children}
