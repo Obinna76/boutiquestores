@@ -139,7 +139,7 @@ export function ProductCard({
         <div className="flex min-w-0 items-center justify-between gap-2 px-1">
           <Link
             href={`/shop/product/${product.slug}`}
-            className="min-w-0 truncate text-[13px] font-semibold text-[#111111] transition hover:text-[#6E6A63]"
+            className="min-w-0 truncate text-sm font-semibold text-[#111111] transition hover:text-[#0F7A56]"
           >
             {product.name}
           </Link>
@@ -150,8 +150,8 @@ export function ProductCard({
             </p>
           )}
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2">
-          <span className="text-[13px] font-medium text-[#6E6A63]">
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 px-1">
+          <span className="text-sm font-bold text-[#0B5A40]">
             {formatNaira(product.priceKobo)}
           </span>
           {product.compareAtPriceKobo && (
@@ -161,7 +161,7 @@ export function ProductCard({
           )}
         </div>
         {uniqueColors.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1">
             {uniqueColors.map((swatch) => {
               const isActive = selectedColor === swatch.color;
               return (

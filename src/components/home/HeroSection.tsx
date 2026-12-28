@@ -1,81 +1,59 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Truck } from "lucide-react";
 
-/** Phones only: darkens the lower part of the photo so the white copy over it reads clearly. */
-const MOBILE_SCRIM =
-  "linear-gradient(to top, rgba(17,17,17,0.88) 0%, rgba(17,17,17,0.62) 32%, rgba(17,17,17,0.18) 58%, rgba(17,17,17,0) 72%)";
-
-/**
- * Phones: a full-bleed photo is the first thing on screen, with the copy anchored to its lower edge
- * in white over a dark fade, clear of the models' faces.
- * Desktop: copy on the left, the photo blended over the stone arch on the right.
- */
+/** Compact green welcome banner: what the shop sells, one main action, and a lookbook photo. */
 export function HeroSection() {
   return (
-    <section className="relative overflow-hidden bg-[#F7F5F2]">
-      {/* Large warm-stone curved dome arch behind the editorial lookbook (desktop) */}
+    <section className="relative isolate overflow-hidden rounded-3xl bg-brand text-white">
       <svg
-        aria-hidden="true"
-        viewBox="0 0 1440 620"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
+        aria-hidden
+        viewBox="0 0 300 300"
+        className="pointer-events-none absolute -bottom-40 -left-32 -z-10 h-96 w-96 motion-safe:animate-drift"
       >
-        <path
-          d="M275 620 C 365 280, 685 24, 1080 24 C 1265 24, 1385 95, 1440 185 L 1440 620 Z"
-          fill="#E2DDD5"
-        />
+        <circle cx="150" cy="150" r="140" fill="#145540" />
+        <circle cx="150" cy="150" r="92" fill="#1B6B51" />
       </svg>
 
-      <div className="relative mx-auto flex max-w-7xl flex-col lg:min-h-[590px] lg:flex-row lg:items-center lg:justify-between lg:px-10">
-        {/* Editorial copy: over the bottom of the photo on phones, beside it on desktop. */}
-        <div className="absolute inset-x-0 bottom-0 z-20 px-5 pb-9 sm:px-8 sm:pb-12 lg:relative lg:inset-auto lg:w-[46%] lg:max-w-xl lg:px-0 lg:py-24">
-          <p className="text-[11px] font-semibold tracking-[0.22em] text-white/80 uppercase lg:text-[#4E4A43]">
-            Modern Essentials
+      <div className="flex min-h-[300px] items-stretch sm:min-h-[360px] lg:min-h-[420px]">
+        <div className="flex w-[60%] flex-col items-start justify-center py-8 pr-3 pl-5 sm:w-[54%] sm:py-10 sm:pl-10 lg:pl-14">
+          <p className="inline-flex items-center gap-2 text-xs font-semibold text-lime sm:text-sm">
+            <Truck className="h-4 w-4 shrink-0" aria-hidden />
+            Delivery to every state
           </p>
-          <h1 className="mt-3 font-sans text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-white uppercase sm:text-5xl lg:mt-4 lg:text-[56px] lg:text-[#111111]">
-            Timeless
-            <br />
-            Boutique
-            <br />
-            Collection
+          <h1 className="mt-3 font-sans text-[28px] leading-[1.08] font-extrabold tracking-tight text-balance sm:text-4xl lg:text-[56px]">
+            Look good, wherever you are in Nigeria
           </h1>
-          <p className="mt-3 max-w-[320px] text-sm leading-relaxed text-white/85 sm:text-[15px] lg:mt-4 lg:max-w-[340px] lg:text-[#4D4942]">
-            Elevated basics, refined fits, made for everyday life.
+          <p className="mt-4 hidden max-w-md text-base text-white/80 sm:block lg:text-lg">
+            Clothes, shoes, bags and accessories for women and men, from boutiques you can shop in one place.
           </p>
-
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center lg:mt-8 lg:gap-3.5">
+          <div className="mt-5 flex flex-wrap gap-3 sm:mt-7">
             <Link
               href="/shop"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-[4px] bg-white px-5 text-xs font-semibold tracking-wide text-[#111111] transition hover:bg-[#F2EFEA] lg:h-auto lg:gap-2.5 lg:bg-[#111111] lg:px-6 lg:py-3 lg:text-white lg:hover:bg-[#2A2A2A]"
+              className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-lime px-6 text-sm font-bold text-brand transition hover:bg-white sm:px-7"
             >
-              Shop Collection
-              <ArrowRight className="h-3.5 w-3.5" />
+              Shop now
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden />
             </Link>
             <Link
               href="#new-arrivals"
-              className="inline-flex h-12 items-center justify-center rounded-[4px] border border-white/70 px-5 text-xs font-semibold tracking-wide text-white transition hover:bg-white/10 lg:h-auto lg:border-[#111111]/45 lg:bg-[#F7F5F2]/80 lg:px-7 lg:py-3 lg:text-[#111111] lg:hover:border-[#111111] lg:hover:bg-white"
+              className="hidden h-12 items-center justify-center rounded-full border border-white/50 px-7 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10 sm:inline-flex"
             >
-              Explore Looks
+              See new arrivals
             </Link>
           </div>
         </div>
 
-        {/* Editorial portrait: full-bleed on phones, blended over the arch on desktop. */}
-        <div className="relative z-10 h-[78svh] max-h-[680px] min-h-[540px] w-full lg:absolute lg:inset-y-0 lg:right-0 lg:h-full lg:max-h-none lg:min-h-0 lg:w-[56%]">
-          <div className="relative h-full w-full overflow-hidden lg:[mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.85)_14%,black_26%),linear-gradient(to_left,transparent_0%,rgba(0,0,0,0.85)_10%,black_22%)] lg:[mask-composite:intersect] lg:[-webkit-mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.85)_14%,black_26%),linear-gradient(to_left,transparent_0%,rgba(0,0,0,0.85)_10%,black_22%)] lg:[-webkit-mask-composite:source-in]">
+        <div className="relative flex-1">
+          <div aria-hidden className="absolute inset-y-0 right-0 -left-2 rounded-r-3xl rounded-l-[80px] bg-lime sm:-left-3 sm:rounded-l-[180px]" />
+          <div className="absolute inset-0 overflow-hidden rounded-r-3xl rounded-l-[80px] sm:rounded-l-[180px]">
             <Image
               src="/images/hero-editorial.jpg"
-              alt="9ja Boutique Stores modern editorial fashion lookbook"
+              alt="A man in a dark blazer and cream hoodie beside a woman in a beige trench coat"
               fill
               priority
-              sizes="(max-width: 1024px) 100vw, 56vw"
-              className="object-cover object-[center_15%] lg:object-center lg:mix-blend-multiply"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 lg:hidden"
-              style={{ backgroundImage: MOBILE_SCRIM }}
+              sizes="(max-width: 1280px) 46vw, 560px"
+              className="object-cover object-[78%_30%] sm:object-[center_20%]"
             />
           </div>
         </div>

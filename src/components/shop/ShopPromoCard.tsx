@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface PromoCardItem {
   id: string;
@@ -14,7 +15,7 @@ interface PromoCardItem {
 const ROTATE_MS = 5000;
 
 /**
- * Advert card shown at the top of the shop page. One image fills a 3:1 card.
+ * Advert card shown on the landing page. One image fills a 3:1 card.
  * Shows only live promotions that have an image. Several slide sideways in turn;
  * hovering pauses them. Reduced-motion visitors get an instant change instead.
  */
@@ -51,7 +52,7 @@ export function ShopPromoCard({ className = "mt-5" }: { className?: string }) {
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl bg-ink text-white ${className}`}
+      className={`relative overflow-hidden rounded-3xl bg-brand text-white ${className}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -80,13 +81,13 @@ export function ShopPromoCard({ className = "mt-5" }: { className?: string }) {
                 className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.02]"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent" />
-              <div className="absolute inset-0 flex flex-col justify-center gap-1.5 px-5 sm:px-8">
+              <div className="absolute inset-0 flex flex-col justify-center gap-1.5 px-12 sm:px-16">
                 <p className="max-w-[70%] font-sans text-base leading-tight font-extrabold sm:text-2xl">{item.headline}</p>
                 {item.message && (
                   <p className="hidden max-w-[70%] text-xs text-white/85 sm:block sm:text-sm">{item.message}</p>
                 )}
                 {item.ctaLabel && (
-                  <span className="mt-2 inline-flex w-fit items-center rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-ink">
+                  <span className="mt-2 inline-flex w-fit items-center rounded-full bg-lime px-4 py-1.5 text-xs font-bold text-brand">
                     {item.ctaLabel}
                   </span>
                 )}
@@ -105,7 +106,7 @@ export function ShopPromoCard({ className = "mt-5" }: { className?: string }) {
                 type="button"
                 onClick={() => setIndex(i)}
                 aria-label={`Show offer ${i + 1}`}
-                className={`h-1.5 w-1.5 rounded-full transition-colors ${i === current ? "bg-white" : "bg-white/40"}`}
+                className={`h-2 rounded-full transition-all ${i === current ? "w-6 bg-lime" : "w-2 bg-white/60"}`}
               />
             ))}
           </div>
@@ -113,17 +114,17 @@ export function ShopPromoCard({ className = "mt-5" }: { className?: string }) {
             type="button"
             onClick={() => setIndex((i) => (i - 1 + count) % count)}
             aria-label="Previous offer"
-            className="absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-black/40 px-2 py-0.5 text-white hover:bg-black/60"
+            className="absolute top-1/2 left-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70 sm:left-3"
           >
-            ‹
+            <ChevronLeft className="h-4 w-4" aria-hidden />
           </button>
           <button
             type="button"
             onClick={() => setIndex((i) => (i + 1) % count)}
             aria-label="Next offer"
-            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-black/40 px-2 py-0.5 text-white hover:bg-black/60"
+            className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70 sm:right-3"
           >
-            ›
+            <ChevronRight className="h-4 w-4" aria-hidden />
           </button>
         </>
       )}

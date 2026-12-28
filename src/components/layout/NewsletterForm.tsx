@@ -26,11 +26,11 @@ export function NewsletterForm() {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Enter your email address"
           aria-label="Email address"
-          className="h-11 flex-1 rounded-[4px] border border-[#DED9D0] bg-white px-4 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+          className="h-12 w-full shrink-0 rounded-full border border-[#9FD4BF] bg-white px-5 text-base text-ink placeholder:text-ink-muted focus:border-[#0F7A56] focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none sm:w-auto sm:flex-1 sm:shrink sm:text-sm"
         />
         <button
           type="submit"
-          className="h-11 shrink-0 rounded-[4px] bg-ink px-6 text-xs font-semibold tracking-wide text-white transition hover:bg-[#2A2A2A]"
+          className="h-12 shrink-0 rounded-full bg-brand px-7 text-sm font-semibold text-white transition hover:bg-brand-hover"
         >
           Subscribe
         </button>
