@@ -147,7 +147,12 @@ function useIsClient(): boolean {
   );
 }
 
-export function CheckoutClient() {
+interface CheckoutClientProps {
+  /** Product id to the state it is sold from now. */
+  originStates: Record<string, string | undefined>;
+}
+
+export function CheckoutClient({ originStates }: CheckoutClientProps) {
   const isClient = useIsClient();
   const isStoreOpen = useStoreStatus((s) => s.isOpen);
   const items = useCartStore((state) => state.items);
@@ -264,7 +269,7 @@ export function CheckoutClient() {
   const previewFeeKobo = previewDeliveryFeeKobo(
     deliveryTable,
     deliveryState,
-    items.map((item) => item.originState),
+    items.map((item) => originStates[item.productId] ?? item.originState),
   );
   const deliveryFeeKobo = previewFeeKobo ?? 0;
   const totalKobo = subtotalKobo + deliveryFeeKobo;

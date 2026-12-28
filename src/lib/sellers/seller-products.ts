@@ -134,11 +134,14 @@ export async function updateSellerProduct(sellerId: string, productId: string, i
   const existing = snapshot.exists ? ({ ...(snapshot.data() as Omit<Product, "id">), id: productId } as Product) : null;
   if (!existing || existing.sellerId !== sellerId) throw new SellerProductError("Product not found.", 404);
 
+  // The location always follows the seller's profile.
+  const sellerState = (await getSellerById(sellerId))?.state;
   const { compareAtPriceKobo: _ignored, ...rest } = existing;
   void _ignored;
   const product: Product = {
     ...rest,
     ...data,
+    ...(sellerState ? { state: sellerState } : {}),
     compareAtPriceKobo: data.compareAtPriceKobo,
     productType: data.productType,
     isPublished: false,

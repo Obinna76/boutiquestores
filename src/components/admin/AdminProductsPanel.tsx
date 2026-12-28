@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AlertTriangle, BadgeCheck, Check, ChevronDown, Eye, EyeOff, ImagePlus, Package, Pencil, Plus, Search, X } from "lucide-react";
 import { motion } from "motion/react";
 import { DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
+import { NIGERIAN_STATES, stateName } from "@/lib/constants/nigeria-states";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { fetchAdminSellers } from "@/lib/sellers/client";
@@ -64,6 +65,8 @@ const REVIEW_LABEL: Record<NonNullable<Product["reviewStatus"]>, string> = {
 };
 
 interface ProductDraft {
+  /** State id the item is sold from. Only for the store's own products; a seller's come from their profile. */
+  state: string;
   name: string;
   /** Empty until chosen, so nothing is posted under the wrong heading by default. */
   category: CategorySlug | "";
@@ -163,6 +166,7 @@ function buildColorOptions(existing: ProductVariant[]): ColorOption[] {
 }
 
 const EMPTY_DRAFT: ProductDraft = {
+  state: "",
   name: "",
   category: "",
   audience: "",
@@ -223,6 +227,7 @@ function variantToDraft(variant: ProductVariant): VariantDraft {
 
 function productToDraft(product: Product): ProductDraft {
   return {
+    state: product.state ?? "",
     name: product.name,
     category: product.category,
     audience: productAudience(product) ?? "",
@@ -298,6 +303,8 @@ export function AdminProductsPanel({
   const draftTypes = typesForCategory(draft.category);
   const isFormOpen = formState !== null;
   const isEditing = formState?.mode === "edit";
+  const editedProduct = formState?.mode === "edit" ? formState.product : null;
+  const picksState = !sellerMode && !editedProduct?.sellerId;
 
   useEffect(() => {
     if (formState?.mode === "edit") {
@@ -374,7 +381,11 @@ export function AdminProductsPanel({
   }
 
   function openAddForm() {
-    setDraft(EMPTY_DRAFT);
+    // Start with the location of the newest store product, since items are often posted in batches.
+    const newest = products
+      .filter((p) => !p.sellerId && p.state)
+      .reduce<Product | null>((a, b) => (a && a.createdAt > b.createdAt ? a : b), null);
+    setDraft({ ...EMPTY_DRAFT, state: newest?.state ?? "" });
     setVariants([]);
     setSizeOptions(SIZE_PRESETS);
     setColorOptions(COLOR_PRESETS);
@@ -545,6 +556,10 @@ export function AdminProductsPanel({
       setSaveError("Choose who this product is for: women, men or unisex.");
       return;
     }
+    if (picksState && !draft.state) {
+      setSaveError("Choose the state this item is in.");
+      return;
+    }
     const priceNum = Number(draft.priceNaira);
     if (!Number.isFinite(priceNum) || priceNum < 500) {
       setSaveError("Price must be at least ₦500.");
@@ -641,9 +656,10 @@ export function AdminProductsPanel({
             .replace(/(^-|-$)/g, "")}-${suffix}`,
       name,
       description:
-        draft.description.trim() || "Curated piece from 9ja Boutique Stores, Nigeria.",
+        draft.description.trim() || "Curated piece from 9ja Boutique Stores.",
       category,
       audience,
+      ...(picksState ? { state: draft.state } : {}),
       ...(draft.productType ? { productType: draft.productType } : {}),
       priceKobo: nairaToKobo(priceNum),
       images:
@@ -897,6 +913,45 @@ export function AdminProductsPanel({
                 </select>
               </div>
             )}
+
+            <div>
+              {picksState ? (
+                <>
+                  <label htmlFor="product-state" className={labelClass}>Item location *</label>
+                  <select
+                    id="product-state"
+                    required
+                    value={draft.state}
+                    onChange={(e) => patchDraft({ state: e.target.value })}
+                    aria-describedby="product-state-hint"
+                    className={`${inputClass} font-semibold`}
+                  >
+                    <option value="" disabled>
+                      Choose a state
+                    </option>
+                    {NIGERIAN_STATES.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              ) : (
+                <>
+                  <p className={labelClass}>Item location</p>
+                  <p className="mt-1 flex h-10 items-center text-sm font-semibold text-[#111111]">
+                    {(editedProduct?.state && stateName(editedProduct.state)) || "The state in the seller's profile"}
+                  </p>
+                </>
+              )}
+              <p id="product-state-hint" className="mt-1.5 text-xs text-[#6E6A63]">
+                {picksState
+                  ? "Buyers see this, and it sets the delivery fee."
+                  : sellerMode
+                    ? "This comes from your profile."
+                    : "This comes from the seller's profile."}
+              </p>
+            </div>
 
             <div>
               <label className={labelClass}>Price (₦ NGN)</label>
