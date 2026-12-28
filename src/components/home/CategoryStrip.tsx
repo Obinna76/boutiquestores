@@ -24,7 +24,7 @@ const SHORT_NAME: Record<string, string> = {
 };
 
 const linkBase =
-  "relative shrink-0 snap-start whitespace-nowrap py-1 font-display text-[11px] font-semibold tracking-[0.16em] uppercase transition-colors duration-200 after:absolute after:-bottom-0.5 after:left-0 after:h-px after:bg-[#111111] after:transition-all after:duration-300 sm:text-xs";
+  "relative shrink-0 whitespace-nowrap py-1 font-display text-[11px] font-semibold tracking-[0.16em] uppercase transition-colors duration-200 after:absolute after:-bottom-0.5 after:left-0 after:h-px after:bg-[#111111] after:transition-all after:duration-300 sm:text-xs";
 
 const SORT_OPTIONS = [
   { value: "featured", label: "Featured" },
@@ -101,7 +101,7 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
     <section id="categories" className="relative bg-surface">
       <nav
         aria-label="Shop by category and location"
-        className="mx-auto flex h-11 max-w-7xl snap-x snap-mandatory items-center gap-6 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6 lg:px-10 [&::-webkit-scrollbar]:hidden"
+        className="mx-auto flex h-11 max-w-7xl overscroll-x-contain items-center gap-6 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6 lg:px-10 [&::-webkit-scrollbar]:hidden"
       >
         <Link
           href="/shop"
@@ -115,7 +115,7 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
           type="button"
           onClick={() => setStateOpen(true)}
           aria-haspopup="dialog"
-          className={`inline-flex shrink-0 snap-start items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold whitespace-nowrap transition sm:text-xs ${
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold whitespace-nowrap transition sm:text-xs ${
             activeState
               ? "border-[#111111] bg-[#111111] text-white"
               : "border-[#DED9D0] text-[#111111] hover:border-[#111111]"
@@ -140,7 +140,7 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
         })}
 
         {/* Filters and sort share one bordered control */}
-        <div className="inline-flex shrink-0 snap-start items-center overflow-hidden rounded-full border border-[#DED9D0] text-[11px] font-semibold whitespace-nowrap sm:text-xs">
+        <div className="inline-flex shrink-0 items-center overflow-hidden rounded-full border border-[#DED9D0] text-[11px] font-semibold whitespace-nowrap sm:text-xs">
           <button
             type="button"
             onClick={toggleFilters}

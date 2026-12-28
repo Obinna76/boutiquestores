@@ -17,9 +17,9 @@ export async function ShopsStrip() {
           Our sellers
         </p>
 
-        <ul className="flex min-w-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ul className="flex min-w-0 flex-1 overscroll-x-contain gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {shops.map((shop) => (
-            <li key={shop.id} className="snap-start shrink-0">
+            <li key={shop.id} className="shrink-0">
               <Link
                 href={`/seller/${shop.slug}`}
                 className="group flex items-center gap-2.5 rounded-full bg-[#F9D7E2] py-1 pr-4 pl-1 transition hover:bg-[#F4C2D3]"
