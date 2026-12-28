@@ -6,6 +6,7 @@ import { StorefrontShell } from "@/components/layout/StorefrontShell";
 import { PartnerRedirect } from "@/components/partner/PartnerRedirect";
 import { ShopsStrip } from "@/components/home/ShopsStrip";
 import { CategoryStrip } from "@/components/home/CategoryStrip";
+import { ScrollCollapse } from "@/components/layout/ScrollCollapse";
 import { getPublishedProducts } from "@/lib/data/products";
 import { getUniqueColors, getUniqueSizes } from "@/lib/utils/catalog";
 import "./globals.css";
@@ -105,7 +106,9 @@ export default async function RootLayout({
         <StorefrontShell
           topStrip={
             <>
-              <ShopsStrip />
+              <ScrollCollapse>
+                <ShopsStrip />
+              </ScrollCollapse>
               <Suspense fallback={null}>
                 <CategoryStrip sizes={sizes} colors={colors} />
               </Suspense>
