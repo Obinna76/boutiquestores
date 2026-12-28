@@ -13,7 +13,7 @@ export async function ShopsStrip() {
   return (
     <nav aria-label="Our sellers" className="bg-surface py-3 sm:py-2.5">
       <div className="mx-auto flex max-w-7xl items-center gap-4 pl-4 sm:px-6 lg:px-10">
-        <p className="hidden shrink-0 text-[11px] font-semibold tracking-[0.18em] text-[#6E6A63] uppercase md:block">
+        <p className="hidden shrink-0 text-sm font-semibold text-[#5D5952] md:block">
           Our sellers
         </p>
 

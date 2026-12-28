@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, MapPin, SlidersHorizontal } from "lucide-react";
 import { CATEGORIES } from "@/lib/constants/store";
 import { isNigerianStateId, stateName } from "@/lib/constants/nigeria-states";
 import { StateSelectModal } from "@/components/shop/StateSelectModal";
@@ -23,8 +23,9 @@ const SHORT_NAME: Record<string, string> = {
   "mens-wear": "Men",
 };
 
-const linkBase =
-  "relative shrink-0 whitespace-nowrap py-1 font-display text-[11px] font-semibold tracking-[0.16em] uppercase transition-colors duration-200 after:absolute after:-bottom-0.5 after:left-0 after:h-px after:bg-[#111111] after:transition-all after:duration-300 sm:text-xs";
+const linkBase = "shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors";
+const linkActive = "bg-brand text-white";
+const linkIdle = "text-[#4D4942] hover:bg-[#EFFAF5] hover:text-[#0B5A40]";
 
 const SORT_OPTIONS = [
   { value: "featured", label: "Featured" },
@@ -41,13 +42,16 @@ const SORT_OPTIONS = [
 export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const [stateOpen, setStateOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftSize, setDraftSize] = useState("");
   const [draftColor, setDraftColor] = useState("");
   const [draftStock, setDraftStock] = useState(false);
 
-  const activeCategory = searchParams.get("category");
+  // Category pages exist both as /shop?category=shoes and /shop/shoes.
+  const pathCategory = CATEGORIES.find((c) => pathname === `/shop/${c.slug}`)?.slug ?? null;
+  const activeCategory = searchParams.get("category") ?? pathCategory;
   const rawState = searchParams.get("state");
   const activeState = rawState && isNigerianStateId(rawState) ? rawState : "";
   const rawSort = searchParams.get("sort") ?? "featured";
@@ -55,12 +59,13 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
   const activeSize = searchParams.get("size") ?? "";
   const activeColor = searchParams.get("color") ?? "";
   const activeStock = searchParams.get("stock") === "1";
-  const filtersActive = Boolean(activeSize || activeColor || activeStock);
-  const allActive = !activeCategory && !activeState;
+  const filterCount = [activeSize, activeColor, activeStock].filter(Boolean).length;
+  const allActive = pathname === "/shop" && !activeCategory && !activeState;
 
   /** Keeps the current parameters and changes only the ones given. A null value removes that parameter. */
   function shopUrl(changes: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
+    if (pathCategory && !params.has("category")) params.set("category", pathCategory);
     for (const [key, value] of Object.entries(changes)) {
       if (value === null) params.delete(key);
       else params.set(key, value);
@@ -101,12 +106,12 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
     <section id="categories" className="relative bg-surface">
       <nav
         aria-label="Shop by category and location"
-        className="mx-auto flex h-11 max-w-7xl overscroll-x-contain items-center gap-6 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6 lg:px-10 [&::-webkit-scrollbar]:hidden"
+        className="mx-auto flex h-13 max-w-7xl overscroll-x-contain items-center gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6 lg:px-10 [&::-webkit-scrollbar]:hidden"
       >
         <Link
           href="/shop"
           aria-current={allActive ? "page" : undefined}
-          className={`${linkBase} ${allActive ? "text-[#111111] after:w-full" : "text-[#4D4942] after:w-0 hover:text-[#111111] hover:after:w-full"}`}
+          className={`${linkBase} ${allActive ? linkActive : linkIdle}`}
         >
           All
         </Link>
@@ -115,14 +120,15 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
           type="button"
           onClick={() => setStateOpen(true)}
           aria-haspopup="dialog"
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold whitespace-nowrap transition sm:text-xs ${
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition ${
             activeState
-              ? "border-[#111111] bg-[#111111] text-white"
-              : "border-[#DED9D0] text-[#111111] hover:border-[#111111]"
+              ? "border-[#9FD4BF] bg-[#EFFAF5] text-[#0B5A40]"
+              : "border-[#DED9D0] text-[#111111] hover:border-[#0F7A56] hover:bg-[#EFFAF5]"
           }`}
         >
+          <MapPin className="h-3.5 w-3.5 text-[#0F7A56]" aria-hidden />
           {activeState ? `Location: ${stateName(activeState)}` : "Location"}
-          <ChevronDown className="h-3 w-3" aria-hidden />
+          <ChevronDown className="h-3.5 w-3.5" aria-hidden />
         </button>
 
         {CATEGORIES.map((category) => {
@@ -132,7 +138,7 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
               key={category.slug}
               href={`/shop?category=${category.slug}`}
               aria-current={isActive ? "page" : undefined}
-              className={`${linkBase} ${isActive ? "text-[#111111] after:w-full" : "text-[#4D4942] after:w-0 hover:text-[#111111] hover:after:w-full"}`}
+              className={`${linkBase} ${isActive ? linkActive : linkIdle}`}
             >
               {SHORT_NAME[category.slug] ?? category.name}
             </Link>
@@ -140,17 +146,21 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
         })}
 
         {/* Filters and sort share one bordered control */}
-        <div className="inline-flex shrink-0 items-center overflow-hidden rounded-full border border-[#DED9D0] text-[11px] font-semibold whitespace-nowrap sm:text-xs">
+        <div className="inline-flex shrink-0 items-center overflow-hidden rounded-full border border-[#DED9D0] text-sm font-semibold whitespace-nowrap">
           <button
             type="button"
             onClick={toggleFilters}
             aria-expanded={filterOpen}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 transition hover:bg-[#F7F5F2] ${
-              filtersActive ? "text-[#111111] underline underline-offset-4" : "text-[#111111]"
-            }`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[#111111] transition hover:bg-[#EFFAF5]"
           >
-            <SlidersHorizontal className="h-3 w-3" aria-hidden />
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[#0F7A56]" aria-hidden />
             Filters
+            {filterCount > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-lime px-1 text-xs font-bold text-brand">
+                {filterCount}
+                <span className="sr-only"> active</span>
+              </span>
+            )}
           </button>
           <span className="h-4 w-px bg-[#DED9D0]" aria-hidden />
           <label className="relative inline-flex items-center">
@@ -158,7 +168,7 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
             <select
               value={sort}
               onChange={(e) => router.push(shopUrl({ sort: e.target.value === "featured" ? null : e.target.value }))}
-              className="cursor-pointer appearance-none bg-transparent py-1 pr-6 pl-3 text-[#111111] focus:outline-none"
+              className="cursor-pointer appearance-none bg-transparent py-1.5 pr-8 pl-3.5 text-[#111111] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F7A56]"
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -166,7 +176,7 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-2 h-3 w-3" aria-hidden />
+            <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5" aria-hidden />
           </label>
         </div>
       </nav>
@@ -177,11 +187,11 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
           <div
             role="dialog"
             aria-label="Filter products"
-            className="absolute inset-x-0 top-full z-50 border-b border-[#ECE8E1] bg-surface shadow-[0_18px_40px_rgba(0,0,0,0.08)]"
+            className="absolute inset-x-0 top-full z-50 max-h-[70svh] overflow-y-auto border-b border-[#ECE8E1] bg-surface shadow-[0_18px_40px_rgba(0,0,0,0.08)]"
           >
             <div className="mx-auto grid max-w-7xl gap-6 px-4 py-5 sm:grid-cols-3 sm:px-6 lg:px-10">
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.16em] text-[#6E6A63] uppercase">Size</p>
+                <p className="text-sm font-bold text-[#111111]">Size</p>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {sizes.map((size) => {
                     const selected = draftSize === size;
@@ -191,8 +201,10 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
                         type="button"
                         onClick={() => setDraftSize(selected ? "" : size)}
                         aria-pressed={selected}
-                        className={`rounded-[4px] border px-3 py-1.5 text-xs font-semibold transition ${
-                          selected ? "border-[#111111] bg-[#111111] text-white" : "border-[#DED9D0] text-[#111111] hover:border-[#111111]"
+                        className={`min-w-11 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
+                          selected
+                            ? "border-brand bg-brand text-white"
+                            : "border-[#DED9D0] text-[#111111] hover:border-[#0F7A56] hover:bg-[#EFFAF5]"
                         }`}
                       >
                         {size}
@@ -203,7 +215,7 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
               </div>
 
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.16em] text-[#6E6A63] uppercase">Color</p>
+                <p className="text-sm font-bold text-[#111111]">Colour</p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {colors.map((c) => {
                     const selected = draftColor === c.color;
@@ -213,11 +225,16 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
                         type="button"
                         onClick={() => setDraftColor(selected ? "" : c.color)}
                         aria-pressed={selected}
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
-                          selected ? "border-[#111111] bg-[#111111] text-white" : "border-[#DED9D0] text-[#111111] hover:border-[#111111]"
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition ${
+                          selected
+                            ? "border-brand bg-brand text-white"
+                            : "border-[#DED9D0] text-[#111111] hover:border-[#0F7A56] hover:bg-[#EFFAF5]"
                         }`}
                       >
-                        <span className="h-2.5 w-2.5 rounded-full border border-black/20" style={{ backgroundColor: c.colorHex }} />
+                        <span
+                          className="h-3.5 w-3.5 rounded-full border border-black/20"
+                          style={{ backgroundColor: c.colorHex }}
+                        />
                         {c.color}
                       </button>
                     );
@@ -225,31 +242,38 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between gap-4">
+              <div>
                 <div>
-                  <p className="text-[11px] font-semibold tracking-[0.16em] text-[#6E6A63] uppercase">Availability</p>
-                  <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[#111111]">
+                  <p className="text-sm font-bold text-[#111111]">Availability</p>
+                  <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#111111]">
                     <input
                       type="checkbox"
                       checked={draftStock}
                       onChange={(e) => setDraftStock(e.target.checked)}
-                      className="h-4 w-4 rounded border-[#DED9D0] accent-[#111111]"
+                      className="h-4 w-4 rounded border-[#DED9D0] accent-[#0F7A56]"
                     />
                     Show in-stock items only
                   </label>
                 </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={applyFilters}
-                    className="rounded-full bg-[#111111] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#2A2A2A]"
-                  >
-                    Apply filters
-                  </button>
-                  <button type="button" onClick={clearFilters} className="text-xs font-semibold text-[#111111] underline underline-offset-4">
-                    Clear
-                  </button>
-                </div>
+              </div>
+            </div>
+            {/* Stays in view while a long list of colours scrolls behind it */}
+            <div className="sticky bottom-0 border-t border-[#ECE8E1] bg-surface">
+              <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-10">
+                <button
+                  type="button"
+                  onClick={applyFilters}
+                  className="h-11 flex-1 rounded-full bg-brand px-7 text-sm font-semibold text-white transition hover:bg-brand-hover sm:flex-none"
+                >
+                  Apply filters
+                </button>
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="h-11 rounded-full px-5 text-sm font-semibold text-[#0B5A40] transition hover:bg-[#EFFAF5]"
+                >
+                  Clear
+                </button>
               </div>
             </div>
           </div>
@@ -261,7 +285,7 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
           selectedId={activeState}
           onSelect={(id) => {
             setStateOpen(false);
-            router.push(shopUrl({ state: id }));
+            router.push(shopUrl({ state: id || null }));
           }}
           onClose={() => setStateOpen(false)}
         />
