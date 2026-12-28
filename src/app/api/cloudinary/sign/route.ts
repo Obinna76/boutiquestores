@@ -12,6 +12,7 @@ const PRODUCT_FOLDER = "ogobest/products";
 const SELLER_FOLDER = "ogobest/sellers";
 const SELLER_PRODUCT_FOLDER = "ogobest/sellers/products";
 const PROMOTION_FOLDER = "ogobest/promotions";
+const BANNER_FOLDER = "ogobest/banners";
 
 /**
  * Issues a signed Cloudinary upload signature. Product photos need an admin
@@ -66,6 +67,10 @@ export async function POST(request: Request) {
     const check = await verifyAdminRequest(request);
     if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status });
     UPLOAD_FOLDER = PROMOTION_FOLDER;
+  } else if (requested === "banner") {
+    const check = await verifyAdminRequest(request);
+    if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status });
+    UPLOAD_FOLDER = BANNER_FOLDER;
   } else {
     const check = await verifyAdminRequest(request);
     if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status });

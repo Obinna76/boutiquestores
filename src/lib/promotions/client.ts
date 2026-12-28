@@ -3,7 +3,7 @@
 import { getClientAuth } from "@/lib/firebase/client";
 import type { Promotion, PromotionInput } from "@/lib/promotions/types";
 
-async function adminRequest<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+export async function adminRequest<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const user = getClientAuth().currentUser;
   if (!user) throw new Error("Please sign in again.");
   const token = await user.getIdToken();

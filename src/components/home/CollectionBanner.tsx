@@ -1,8 +1,16 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { BannerSlides } from "@/components/home/BannerSlides";
+import { DEFAULT_BANNER_IMAGES } from "@/lib/home-banner/schema";
+import { readBannerImages } from "@/lib/home-banner/server";
 
-export function CollectionBanner() {
+/** The pictures are chosen on the admin Landing page tab. A failed read shows the defaults instead of breaking the page. */
+export async function CollectionBanner() {
+  const images = await readBannerImages().catch((error) => {
+    console.error("[home-banner]", error);
+    return DEFAULT_BANNER_IMAGES;
+  });
+
   return (
     <section className="bg-surface py-6 sm:py-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
@@ -23,15 +31,7 @@ export function CollectionBanner() {
             </Link>
           </div>
 
-          <div className="relative aspect-[16/10] w-full lg:aspect-auto lg:min-h-[380px]">
-            <Image
-              src="/images/editorial-banner.jpg"
-              alt="9ja Boutique Stores everyday collection look"
-              fill
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover object-top"
-            />
-          </div>
+          <BannerSlides images={images} />
         </div>
       </div>
     </section>
