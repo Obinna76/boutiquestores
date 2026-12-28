@@ -39,7 +39,7 @@ export default function VisitUsPage() {
             Visit {STORE_INFO.name}
           </h1>
           <p className="mt-2 max-w-xl text-xs leading-relaxed text-[#5D5952] sm:text-sm">
-            Shop in person, collect your reserved online order for free, or
+            Shop in person, or
             message our team on WhatsApp for styling and sizing help.
           </p>
         </div>
@@ -151,18 +151,18 @@ export default function VisitUsPage() {
             {/* Services Card */}
             <div className="rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2] p-6">
               <h2 className="font-sans text-base font-bold text-[#111111]">
-                Shopping &amp; Pickup Services
+                Shopping and delivery
               </h2>
               <div className="mt-4 space-y-3.5">
                 <div className="flex items-start gap-3">
                   <Store className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
                   <div>
                     <p className="text-xs font-bold text-[#111111]">
-                      In-Store Shopping &amp; Free Order Pickup
+                      In-store shopping
                     </p>
                     <p className="mt-0.5 text-xs text-[#5D5952]">
-                      Reserve your exact size &amp; color online and pick up at
-                      our Lagos head office or Enugu branch with zero delivery fee.
+                      See and buy our styles in person at our Lagos head office or
+                      Enugu branch.
                     </p>
                   </div>
                 </div>
@@ -220,7 +220,7 @@ export default function VisitUsPage() {
                 Finding Our Stores
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-[#5D5952]">
-                Head office: Alaba Market, Lagos. Branch: Ogbete Main Market, Enugu
+                Head office: Alaba Market, Lagos. Branch: Ogbete Main Market, Enugu.
                 Call or message{" "}
                 <a
                   href={STORE_INFO.phoneHref}
@@ -228,7 +228,7 @@ export default function VisitUsPage() {
                 >
                   {STORE_INFO.phoneDisplay}
                 </a>{" "}
-                when you arrive for quick pickup assistance.
+                if you need help finding us.
               </p>
             </div>
           </div>

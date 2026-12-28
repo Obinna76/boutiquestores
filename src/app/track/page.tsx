@@ -4,7 +4,7 @@ import { TrackOrderClient } from "@/components/tracking/TrackOrderClient";
 
 export const metadata: Metadata = {
   title: "Track Order",
-  description: `Track your ${STORE_INFO.name} delivery or in-store pickup order in real time.`,
+  description: `Track your ${STORE_INFO.name} order and delivery in real time.`,
 };
 
 export default function TrackOrderPage() {

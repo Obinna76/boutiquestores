@@ -25,7 +25,7 @@ export const STORE_INFO = {
   highlights: [
     "Unisex business",
     "Wheelchair-friendly entrance",
-    "In-store shopping, pickup & delivery",
+    "In-store shopping & delivery",
   ],
 } as const;
 
