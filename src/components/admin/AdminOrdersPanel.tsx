@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, Trash2, X } from "lucide-react";
-import { TRACKING_STAGE_LABELS } from "@/lib/constants/store";
+import { CheckCircle2, Clock, Search, Store, Trash2, Truck, X } from "lucide-react";
+import { DashStat } from "@/components/ui/dashboard-cards";
+import { Stagger, StaggerItem } from "@/components/ui/motion";
+import { OrderStatusPill } from "@/components/ui/OrderStatusPill";
 import { formatTrackingDate } from "@/lib/tracking/tracking-service";
 import { formatNaira } from "@/lib/utils/currency";
 import type { Order } from "@/types/store";
@@ -23,13 +25,32 @@ function localDayKey(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+type OrderFilter = "all" | "awaiting_transfer" | "paid" | "in_transit" | "pickup";
+
+function matchesFilter(order: Order, filter: OrderFilter): boolean {
+  if (filter === "awaiting_transfer" || filter === "paid") return order.paymentStatus === filter;
+  if (filter === "pickup") return order.fulfillmentType === "pickup";
+  if (filter === "in_transit") {
+    return order.trackingStatus === "in_transit" || order.trackingStatus === "out_for_delivery" || order.trackingStatus === "dispatched";
+  }
+  return true;
+}
+
+const FILTER_TABS: { id: OrderFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "awaiting_transfer", label: "Awaiting transfer" },
+  { id: "paid", label: "Paid" },
+  { id: "in_transit", label: "In transit" },
+  { id: "pickup", label: "Store pickup" },
+];
+
 export function AdminOrdersPanel({
   orders,
   onOpenOrder,
   onDeleteOrder,
   onClearAllOrders,
 }: AdminOrdersPanelProps) {
-  const [filter, setFilter] = useState<string>("all");
+  const [filter, setFilter] = useState<OrderFilter>("all");
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -42,17 +63,7 @@ export function AdminOrdersPanel({
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
     return orders.filter((order) => {
-      if (filter === "awaiting_transfer" && order.paymentStatus !== "awaiting_transfer")
-        return false;
-      if (filter === "paid" && order.paymentStatus !== "paid") return false;
-      if (filter === "pickup" && order.fulfillmentType !== "pickup") return false;
-      if (
-        filter === "in_transit" &&
-        order.trackingStatus !== "in_transit" &&
-        order.trackingStatus !== "out_for_delivery" &&
-        order.trackingStatus !== "dispatched"
-      )
-        return false;
+      if (!matchesFilter(order, filter)) return false;
 
       if (dateFrom || dateTo) {
         const day = localDayKey(order.createdAt);
@@ -70,6 +81,9 @@ export function AdminOrdersPanel({
       return true;
     });
   }, [orders, filter, search, dateFrom, dateTo]);
+
+  const countOf = (target: OrderFilter) => orders.filter((o) => matchesFilter(o, target)).length;
+  const toggleFilter = (target: OrderFilter) => setFilter((current) => (current === target ? "all" : target));
 
   function closeDialog() {
     if (busy) return;
@@ -127,7 +141,7 @@ export function AdminOrdersPanel({
                 onClick={closeDialog}
                 disabled={busy}
                 aria-label="Close"
-                className="rounded-full p-1 text-[#6E6A63] hover:bg-[#F7F5F2] disabled:opacity-50"
+                className="rounded-full p-1 text-[#6E6A63] hover:bg-[#EFFAF5] disabled:opacity-50"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -150,7 +164,7 @@ export function AdminOrdersPanel({
                 type="button"
                 onClick={closeDialog}
                 disabled={busy}
-                className="rounded-full border border-[#DED9D0] px-4 py-2 text-xs font-semibold text-[#111111] hover:border-[#111111] disabled:opacity-50"
+                className="rounded-full border border-[#DED9D0] px-4 py-2 text-xs font-semibold text-[#111111] hover:border-[#0F7A56] disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -167,28 +181,37 @@ export function AdminOrdersPanel({
         </div>
       )}
 
+      <Stagger className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+        <StaggerItem className="h-full">
+          <DashStat label="Awaiting transfer" value={countOf("awaiting_transfer")} hint="Bank transfer not confirmed" icon={Clock} tone="amber" selected={filter === "awaiting_transfer"} onClick={() => toggleFilter("awaiting_transfer")} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Paid" value={countOf("paid")} hint="Payment confirmed" icon={CheckCircle2} tone="green" selected={filter === "paid"} onClick={() => toggleFilter("paid")} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="In transit" value={countOf("in_transit")} hint="On the way to the customer" icon={Truck} tone="blue" selected={filter === "in_transit"} onClick={() => toggleFilter("in_transit")} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Store pickup" value={countOf("pickup")} hint="Collected by the customer" icon={Store} tone="violet" selected={filter === "pickup"} onClick={() => toggleFilter("pickup")} />
+        </StaggerItem>
+      </Stagger>
+
       {/* Filter & Search Toolbar */}
       <div className="space-y-4 rounded-2xl border border-[#ECE8E1] bg-surface p-4">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex flex-wrap gap-1.5">
-            {[
-              { id: "all", label: `All (${orders.length})` },
-              { id: "awaiting_transfer", label: "Awaiting Transfer" },
-              { id: "paid", label: "Paid" },
-              { id: "in_transit", label: "In Transit" },
-              { id: "pickup", label: "Store Pickup" },
-            ].map((tab) => (
+            {FILTER_TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                   filter === tab.id
-                    ? "bg-[#111111] text-white"
-                    : "bg-[#F7F5F2] text-[#111111] hover:bg-[#ECE8E1]"
+                    ? "bg-brand text-white"
+                    : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
                 }`}
               >
-                {tab.label}
+                {tab.label} ({countOf(tab.id)})
               </button>
             ))}
           </div>
@@ -201,7 +224,7 @@ export function AdminOrdersPanel({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search order ID, name, phone..."
-                className="h-9 w-full rounded-lg border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-9 text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                className="h-9 w-full rounded-lg border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-9 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
               />
             </div>
             {onClearAllOrders && <button
@@ -228,7 +251,7 @@ export function AdminOrdersPanel({
               value={dateFrom}
               max={dateTo || undefined}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="mt-1 block h-9 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-2.5 text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+              className="mt-1 block h-9 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-2.5 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
             />
           </label>
           <label className="text-[11px] font-semibold text-[#6E6A63]">
@@ -238,7 +261,7 @@ export function AdminOrdersPanel({
               value={dateTo}
               min={dateFrom || undefined}
               onChange={(e) => setDateTo(e.target.value)}
-              className="mt-1 block h-9 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-2.5 text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+              className="mt-1 block h-9 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-2.5 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
             />
           </label>
           {(dateFrom || dateTo) && (
@@ -262,14 +285,14 @@ export function AdminOrdersPanel({
       {/* Orders list. Clicking an order opens its tracking page. */}
       <div className="space-y-3">
         {filteredOrders.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-[#DED9D0] p-6 text-center text-xs text-[#6E6A63]">
+          <p className="rounded-2xl bg-[#EFFAF5] px-4 py-8 text-center text-sm text-[#5D5952]">
             No orders match these filters.
           </p>
         )}
         {filteredOrders.map((order) => (
           <div
             key={order.id}
-            className="flex items-stretch gap-2 rounded-2xl border border-[#ECE8E1] bg-surface transition hover:border-[#111111]/50"
+            className="flex items-stretch gap-2 rounded-2xl border border-[#ECE8E1] bg-surface transition hover:border-[#9FD4BF] hover:shadow-sm"
           >
             <button
               type="button"
@@ -280,9 +303,7 @@ export function AdminOrdersPanel({
                 <span className="font-mono text-xs font-bold text-[#111111]">
                   {order.orderCode}
                 </span>
-                <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#111111] shadow-2xs">
-                  {TRACKING_STAGE_LABELS[order.trackingStatus]}
-                </span>
+                <OrderStatusPill order={order} />
               </div>
               <p className="mt-1.5 text-sm font-bold text-[#111111]">
                 {order.customer.fullName}
@@ -299,7 +320,7 @@ export function AdminOrdersPanel({
                   {formatNaira(order.totalKobo)}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-[#9E9990]">
+              <p className="mt-1 text-[11px] text-[#6E6A63]">
                 {formatTrackingDate(order.createdAt)}
               </p>
             </button>

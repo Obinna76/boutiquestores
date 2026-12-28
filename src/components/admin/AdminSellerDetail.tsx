@@ -1,9 +1,12 @@
 "use client";
 
+import { DashLoading } from "@/components/ui/motion";
+import { StatusBadge } from "@/components/partner/ui";
+import Link from "next/link";
 import { SelfieReview } from "@/components/admin/SelfieReview";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { BadgeCheck } from "lucide-react";
+import { ArrowLeft, BadgeCheck, ChevronDown } from "lucide-react";
 import { saveProductReview, subscribeToAdminProducts } from "@/lib/data/admin-sync";
 import { fetchAdminSellers, setAdminSellerState, setAdminSellerStatus } from "@/lib/sellers/client";
 import { formatNaira } from "@/lib/utils/currency";
@@ -88,6 +91,11 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <Link href="/admin?tab=sellers" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B5A40] hover:underline">
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+        All sellers
+      </Link>
+
       {error && (
         <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
           {error}
@@ -109,9 +117,7 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
               <div className="flex flex-wrap items-center gap-2">
                 <BadgeCheck className="h-4 w-4 shrink-0 text-amber-500" aria-label="Seller" />
                 <h1 className="truncate font-sans text-lg font-extrabold text-[#111111]">{seller.businessName}</h1>
-                <span className="rounded-full border border-[#DED9D0] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#111111]">
-                  {seller.status}
-                </span>
+                <StatusBadge status={seller.status} />
               </div>
               <p className="truncate text-xs text-[#4D4942]">{seller.email}</p>
               <p className="truncate text-xs text-[#4D4942]">{seller.businessAddress}</p>
@@ -126,9 +132,9 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
               aria-expanded={detailsOpen}
               aria-controls="seller-details"
               aria-label={detailsOpen ? "Hide seller details" : "Show seller details"}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] text-xs text-[#111111] transition hover:border-[#111111]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] text-xs text-[#111111] transition hover:border-[#0F7A56]"
             >
-              {detailsOpen ? "▲" : "▼"}
+              <ChevronDown className={`h-4 w-4 transition-transform ${detailsOpen ? "rotate-180" : ""}`} aria-hidden />
             </button>
           </div>
 
@@ -184,13 +190,13 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
       )}
 
       <section className="space-y-4">
-        <h2 className="font-sans text-base font-bold text-[#111111]">
+        <h2 className="font-sans text-xl font-extrabold text-[#111111]">
           Products posted {products ? `(${products.length})` : ""}
         </h2>
 
-        {products === null && <p className="text-sm text-[#6E6A63]">Loading products…</p>}
+        {products === null && <DashLoading label="Loading products" />}
         {products?.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-[#DED9D0] p-6 text-center text-sm text-[#6E6A63]">
+          <p className="rounded-2xl bg-[#EFFAF5] px-4 py-8 text-center text-sm text-[#5D5952]">
             This seller has not posted any products yet.
           </p>
         )}
@@ -260,7 +266,7 @@ function ActionButton({
       onClick={onClick}
       disabled={disabled}
       className={`rounded-full px-4 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
-        dark ? "bg-[#111111] text-white hover:bg-[#2A2A2A]" : "border border-[#DED9D0] text-[#111111] hover:border-[#111111]"
+        dark ? "bg-brand text-white hover:bg-brand-hover" : "border border-[#DED9D0] text-[#111111] hover:border-[#0F7A56]"
       }`}
     >
       {label}

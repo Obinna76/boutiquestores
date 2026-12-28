@@ -1,5 +1,7 @@
 "use client";
 
+import { DashLoading } from "@/components/ui/motion";
+import { DashBackLink, DashHero } from "@/components/ui/dashboard-cards";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { subscribeToAdminOrders } from "@/lib/data/admin-sync";
@@ -26,7 +28,7 @@ type Tab = "confirm" | "submit" | "bucket";
 const OUTSTANDING_LABEL: Record<OutstandingStatus, { label: string; style: string }> = {
   awaiting_payment: { label: "Awaiting payment", style: "bg-amber-50 text-amber-700 border-amber-200" },
   awaiting_packing: { label: "Awaiting packing", style: "bg-[#F7F5F2] text-[#111111] border-[#DED9D0]" },
-  packed: { label: "Packed, not yet submitted", style: "bg-sky-50 text-sky-700 border-sky-200" },
+  packed: { label: "Packed, not yet submitted", style: "bg-sky-50 text-[#184F90] border-sky-200" },
 };
 
 /** One state's collection centre: its other-state fee, goods to confirm, and orders sellers still have to bring in. */
@@ -140,7 +142,7 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
     }
   }
 
-  if (loading) return <p className="p-8 text-sm text-[#6E6A63]">Loading collection centre…</p>;
+  if (loading) return <div className="mx-auto max-w-4xl p-8"><DashLoading label="Loading collection centre" /></div>;
 
   if (notFound || !center) {
     return (
@@ -174,16 +176,20 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
   ];
 
   return (
-    <main className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6">
-      <div>
-        <h1 className="font-sans text-xl font-bold text-[#111111]">{center.stateName} collection centre</h1>
-        <p className="mt-1 text-xs text-[#6E6A63]">
-          Other-state fee: leave blank to use the default of ₦{koboToNairaInput(defaults.otherStateKobo)}.
-        </p>
-      </div>
+    <main className="mx-auto max-w-4xl space-y-5 px-4 py-8 sm:px-6">
+      <DashHero
+        as="h1"
+        eyebrow="Collection centre"
+        title={`${center.stateName} centre`}
+        subtitle={`${awaiting.length} to confirm · ${outstanding.length} yet to submit · ${readyForBucket} ready for the bus`}
+        action={<DashBackLink href="/admin?tab=collection" label="All centres" />}
+      />
 
       <div className="space-y-3 rounded-2xl border border-[#ECE8E1] bg-white p-4">
-        <p className="text-xs text-[#6E6A63]">Delivery days from Lagos (choose exactly two)</p>
+        <div>
+          <h2 className="text-sm font-bold text-[#111111]">Delivery days from Lagos</h2>
+          <p className="mt-0.5 text-xs text-[#6E6A63]">Choose exactly two.</p>
+        </div>
         <div className="flex flex-wrap gap-2">
           {WEEKDAY_NAMES.map((name, index) => {
             const selected = (dayDraft ?? center.deliveryDays).includes(index);
@@ -198,7 +204,7 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
                   setDayDraft(next.length <= 2 ? next : current);
                 }}
                 className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                  selected ? "bg-[#111111] text-white" : "bg-[#F7F5F2] text-[#111111] hover:bg-[#ECE8E1]"
+                  selected ? "bg-brand text-white" : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
                 }`}
               >
                 {name.slice(0, 3)}
@@ -209,7 +215,7 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
             type="button"
             onClick={saveDeliveryDays}
             disabled={busyId === "days" || dayDraft === null}
-            className="rounded-full border border-[#111111] px-4 py-1.5 text-xs font-semibold text-[#111111] transition hover:bg-[#111111] hover:text-white disabled:opacity-40"
+            className="rounded-full border border-brand px-4 py-1.5 text-xs font-semibold text-[#111111] transition hover:bg-brand hover:text-white disabled:opacity-40"
           >
             {busyId === "days" ? "Saving…" : "Save days"}
           </button>
@@ -217,7 +223,10 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#ECE8E1] bg-white p-4">
-        <span className="text-xs text-[#6E6A63]">Other-state fee ₦</span>
+        <div className="mr-auto min-w-0">
+          <h2 className="text-sm font-bold text-[#111111]">Other-state fee (₦)</h2>
+          <p className="mt-0.5 text-xs text-[#6E6A63]">Leave blank to use the default of ₦{koboToNairaInput(defaults.otherStateKobo)}.</p>
+        </div>
         <input
           type="number"
           min={0}
@@ -226,19 +235,19 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
           placeholder={koboToNairaInput(defaults.otherStateKobo)}
           aria-label={`Other-state delivery fee for ${center.stateName} in naira, blank for default`}
           onChange={(e) => setDraft(e.target.value)}
-          className="h-9 w-32 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-3 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+          className="h-9 w-32 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-3 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
         />
         <button
           type="button"
           onClick={saveFee}
           disabled={busyId === "fee" || !changed}
-          className="rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2A2A2A] disabled:opacity-40"
+          className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-hover disabled:opacity-40"
         >
           {busyId === "fee" ? "Saving…" : savedFee ? "Saved" : "Save"}
         </button>
       </div>
 
-      <div role="tablist" className="flex gap-1.5">
+      <div role="tablist" className="flex flex-wrap gap-1.5">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -247,7 +256,7 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
             className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-              tab === t.id ? "bg-[#111111] text-white" : "bg-[#F7F5F2] text-[#111111] hover:bg-[#ECE8E1]"
+              tab === t.id ? "bg-brand text-white" : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
             }`}
           >
             {t.label} ({t.count})
@@ -256,16 +265,16 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
       </div>
 
       {error && (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       )}
 
       {tab === "confirm" && (
         <div className="space-y-2">
-          {orders === null && <p className="text-sm text-[#6E6A63]">Loading goods…</p>}
+          {orders === null && <DashLoading label="Loading goods" />}
           {orders !== null && awaiting.length === 0 && (
-            <p className="rounded-2xl border border-[#ECE8E1] bg-white px-4 py-6 text-center text-sm text-[#6E6A63]">
+            <p className="rounded-2xl bg-[#EFFAF5] px-4 py-8 text-center text-sm text-[#5D5952]">
               No goods waiting at this collection centre.
             </p>
           )}
@@ -292,7 +301,7 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
                   type="button"
                   onClick={() => confirmCollected(goods)}
                   disabled={busyId === key}
-                  className="rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2A2A2A] disabled:opacity-60"
+                  className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
                 >
                   {busyId === key ? "Confirming…" : "Collected"}
                 </button>
@@ -308,9 +317,9 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
 
       {tab === "submit" && (
         <div className="space-y-2">
-          {orders === null && <p className="text-sm text-[#6E6A63]">Loading orders…</p>}
+          {orders === null && <DashLoading label="Loading orders" />}
           {orders !== null && outstanding.length === 0 && (
-            <p className="rounded-2xl border border-[#ECE8E1] bg-white px-4 py-6 text-center text-sm text-[#6E6A63]">
+            <p className="rounded-2xl bg-[#EFFAF5] px-4 py-8 text-center text-sm text-[#5D5952]">
               No sellers in this state have orders still to submit.
             </p>
           )}

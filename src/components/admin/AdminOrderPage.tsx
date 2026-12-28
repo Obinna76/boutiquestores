@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { DashLoading } from "@/components/ui/motion";
 import { useParams } from "next/navigation";
 import { useEffect } from "react";
 import { AdminOrderTracking } from "@/components/admin/AdminOrderTracking";
@@ -21,10 +24,13 @@ export function AdminOrderPage() {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <Link href="/admin?tab=orders" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B5A40] hover:underline">
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+        All orders
+      </Link>
+
       {!order && orders.length === 0 && (
-        <p className="rounded-2xl border border-[#ECE8E1] bg-surface p-6 text-sm text-[#6E6A63]">
-          Loading order…
-        </p>
+        <DashLoading label="Loading order" />
       )}
 
       {!order && orders.length > 0 && (

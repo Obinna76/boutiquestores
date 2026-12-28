@@ -63,3 +63,14 @@ export function StaggerItem({
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden className={`motion-safe:animate-pulse rounded-lg bg-[#EFEDE8] ${className}`} />;
 }
+
+/** Placeholder rows for a list that is still loading. */
+export function DashLoading({ label, rows = 3 }: { label: string; rows?: number }) {
+  return (
+    <div role="status" aria-label={label} className="space-y-3">
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} className="h-16 w-full rounded-2xl" />
+      ))}
+    </div>
+  );
+}

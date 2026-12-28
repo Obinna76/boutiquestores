@@ -1,5 +1,7 @@
 "use client";
 
+import { DashLoading } from "@/components/ui/motion";
+import { DashBackLink, DashHero } from "@/components/ui/dashboard-cards";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Phone } from "lucide-react";
@@ -41,7 +43,7 @@ export function AdminDeliveryDetailPage({
   const seller = useMemo(() => sellers?.find((s) => s.id === sellerId) ?? null, [sellers, sellerId]);
 
   if (error) return <p className="p-8 text-sm text-red-700">{error}</p>;
-  if (!orders || !sellers) return <p className="p-8 text-sm text-[#6E6A63]">Loading delivery…</p>;
+  if (!orders || !sellers) return <div className="mx-auto max-w-4xl p-8"><DashLoading label="Loading delivery" /></div>;
 
   const backHref = `/admin/delivery/${stateId}`;
 
@@ -64,15 +66,14 @@ export function AdminDeliveryDetailPage({
   const buyerState = stateName(order.deliveryState ?? stateId);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-8">
-
-      <div>
-        <p className="text-[11px] uppercase tracking-wide text-[#6E6A63]">Delivery</p>
-        <h1 className="font-sans text-xl font-bold text-[#111111]">{order.orderCode}</h1>
-        <p className="mt-1 text-sm text-[#6E6A63]">
-          {sellerName} → {order.customer.fullName}
-        </p>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-8">
+      <DashHero
+        as="h1"
+        eyebrow="Delivery"
+        title={order.orderCode}
+        subtitle={`${sellerName} → ${order.customer.fullName}`}
+        action={<DashBackLink href={backHref} label="All deliveries" />}
+      />
 
       <section className="space-y-3 rounded-2xl border border-[#ECE8E1] bg-white p-5">
         <h2 className="text-sm font-bold text-[#111111]">Seller</h2>
@@ -124,7 +125,7 @@ function ContactRow({ phone, waHref }: { phone: string; waHref: string | null })
   return (
     <div className="flex flex-wrap items-center gap-2">
       {phone ? (
-        <a href={`tel:${phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1.5 rounded-full border border-[#DED9D0] px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#F7F5F2]">
+        <a href={`tel:${phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1.5 rounded-full border border-[#DED9D0] px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#EFFAF5]">
           <Phone className="h-3.5 w-3.5" /> {phone}
         </a>
       ) : (

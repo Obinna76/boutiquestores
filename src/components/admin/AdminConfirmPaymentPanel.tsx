@@ -1,5 +1,8 @@
 "use client";
 
+import { Clock, Wallet } from "lucide-react";
+import { DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
+import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { useMemo } from "react";
 import { useAdminStore } from "@/lib/store/admin-store";
 import { formatNaira } from "@/lib/utils/currency";
@@ -26,25 +29,34 @@ export function AdminConfirmPaymentPanel({ orders }: { orders: Order[] }) {
     [orders],
   );
 
+  const totalKobo = awaiting.reduce((sum, o) => sum + o.totalKobo, 0);
+
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-sans text-base font-bold text-[#111111]">Confirm Payment</h2>
+        <h2 className="font-sans text-xl font-extrabold text-[#111111]">Confirm Payment</h2>
         <p className="mt-1 text-xs text-[#6E6A63]">
           Orders waiting for payment. Confirm each one once the money has arrived. Oldest first.
         </p>
       </div>
 
+      <Stagger className="grid sm:grid-cols-2 gap-3">
+        <StaggerItem className="h-full">
+          <DashStat label="Waiting for payment" value={awaiting.length} hint="Orders to check" icon={Clock} tone="amber" />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Money expected" value={totalKobo} hint="Total of these orders" icon={Wallet} tone="green" format={formatNaira} />
+        </StaggerItem>
+      </Stagger>
+
       {awaiting.length === 0 ? (
-        <p className="rounded-2xl border border-[#ECE8E1] bg-white px-4 py-6 text-center text-sm text-[#6E6A63]">
-          No orders are waiting for payment.
-        </p>
+        <DashEmpty text="No orders are waiting for payment." />
       ) : (
         <ul className="divide-y divide-[#ECE8E1] overflow-hidden rounded-2xl border border-[#ECE8E1] bg-white">
           {awaiting.map((order) => (
             <li key={order.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-[#111111]">
+                <p className="text-sm font-bold text-[#111111]">
                   <span className="font-mono">{order.orderCode}</span> · {order.customer.fullName}
                 </p>
                 <p className="mt-0.5 text-[11px] text-[#6E6A63]">
@@ -56,7 +68,7 @@ export function AdminConfirmPaymentPanel({ orders }: { orders: Order[] }) {
               <button
                 type="button"
                 onClick={() => updatePaymentStatus(order.id, "paid")}
-                className="rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2A2A2A]"
+                className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-hover"
               >
                 Confirm payment
               </button>

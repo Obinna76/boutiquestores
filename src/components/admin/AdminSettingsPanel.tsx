@@ -50,8 +50,8 @@ export function AdminSettingsPanel({
         onSubmit={handleSave}
         className="space-y-5 rounded-2xl border border-[#ECE8E1] bg-surface p-6 lg:col-span-7"
       >
-        <h2 className="font-sans text-base font-bold text-[#111111]">
-          Delivery Fees &amp; Bank Transfer Config
+        <h2 className="font-sans text-xl font-extrabold text-[#111111]">
+          Store settings
         </h2>
 
         <p className="text-xs text-[#6E6A63]">
@@ -111,7 +111,7 @@ export function AdminSettingsPanel({
             type="checkbox"
             checked={isOpen}
             onChange={(e) => setIsOpen(e.target.checked)}
-            className="h-4 w-4 rounded accent-[#111111]"
+            className="h-4 w-4 rounded accent-brand"
           />
           Boutique is open for online orders &amp; in-store pickup
         </label>
@@ -119,10 +119,10 @@ export function AdminSettingsPanel({
         <div className="flex items-center gap-3 pt-2">
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+            className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-xs font-semibold text-white hover:bg-brand-hover"
           >
             <Save className="h-3.5 w-3.5" />
-            Save Settings
+            Save settings
           </button>
           {saved && (
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
@@ -134,7 +134,7 @@ export function AdminSettingsPanel({
       </form>
 
       <aside className="rounded-2xl border border-[#ECE8E1] bg-surface p-6 lg:col-span-5">
-        <h2 className="font-sans text-base font-bold text-[#111111]">
+        <h2 className="font-sans text-xl font-extrabold text-[#111111]">
           Connected Services Status
         </h2>
         <p className="mt-1 text-xs text-[#6E6A63]">

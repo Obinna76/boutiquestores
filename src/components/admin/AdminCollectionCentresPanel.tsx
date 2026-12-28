@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { Boxes, ChevronRight, Clock } from "lucide-react";
+import { CountPills, DashStat } from "@/components/ui/dashboard-cards";
+import { DashLoading, Stagger, StaggerItem } from "@/components/ui/motion";
 import { fetchAdminSellers } from "@/lib/sellers/client";
 import type { CollectionCenterView, DeliveryTableView } from "@/lib/collection/centers";
 import { FALLBACK_DEFAULTS, type DeliveryDefaults } from "@/lib/collection/fees";
@@ -54,6 +56,9 @@ export function AdminCollectionCentresPanel({ orders }: { orders: Order[] }) {
       );
   }, [centers, query, awaitingByState, outstandingByState]);
 
+  const awaitingTotal = [...awaitingByState.values()].reduce((sum, list) => sum + list.length, 0);
+  const outstandingTotal = [...outstandingByState.values()].reduce((sum, list) => sum + list.length, 0);
+
   const sameDraft = defaultDrafts?.same ?? koboToNairaInput(defaults.sameStateKobo);
   const otherDraft = defaultDrafts?.other ?? koboToNairaInput(defaults.otherStateKobo);
   const defaultsChanged =
@@ -86,12 +91,21 @@ export function AdminCollectionCentresPanel({ orders }: { orders: Order[] }) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-sans text-base font-bold text-[#111111]">Delivery Fees &amp; Collection Centres</h2>
+        <h2 className="font-sans text-xl font-extrabold text-[#111111]">Delivery Fees &amp; Collection Centres</h2>
         <p className="mt-1 text-xs text-[#6E6A63]">
           Orders from a seller in the buyer&apos;s own state pay the same-state fee. Other orders pay the other-state fee,
           unless a state has its own fee.
         </p>
       </div>
+
+      <Stagger className="grid grid-cols-2 gap-3">
+        <StaggerItem className="h-full">
+          <DashStat label="To confirm" value={loading ? "—" : awaitingTotal} hint="Goods brought to a centre" icon={Boxes} tone="amber" />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Yet to submit" value={loading ? "—" : outstandingTotal} hint="Sellers still to bring goods" icon={Clock} tone="blue" />
+        </StaggerItem>
+      </Stagger>
 
       <div className="rounded-2xl border border-[#ECE8E1] bg-white p-4">
         <p className="text-xs font-semibold text-[#111111]">Default fees</p>
@@ -104,7 +118,7 @@ export function AdminCollectionCentresPanel({ orders }: { orders: Order[] }) {
               inputMode="numeric"
               value={sameDraft}
               onChange={(e) => setDefaultDrafts({ same: e.target.value, other: otherDraft })}
-              className="mt-1 block h-9 w-32 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-3 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+              className="mt-1 block h-9 w-32 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-3 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
             />
           </label>
           <label className="text-xs text-[#6E6A63]">
@@ -115,14 +129,14 @@ export function AdminCollectionCentresPanel({ orders }: { orders: Order[] }) {
               inputMode="numeric"
               value={otherDraft}
               onChange={(e) => setDefaultDrafts({ same: sameDraft, other: e.target.value })}
-              className="mt-1 block h-9 w-32 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-3 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+              className="mt-1 block h-9 w-32 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-3 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
             />
           </label>
           <button
             type="button"
             onClick={saveDefaults}
             disabled={!defaultsChanged || busy}
-            className="rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2A2A2A] disabled:opacity-40"
+            className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-hover disabled:opacity-40"
           >
             {busy ? "Saving…" : savedDefaults ? "Saved" : "Save defaults"}
           </button>
@@ -135,15 +149,15 @@ export function AdminCollectionCentresPanel({ orders }: { orders: Order[] }) {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search state"
         aria-label="Search state"
-        className="h-10 w-full max-w-xs rounded-xl border border-[#DED9D0] bg-white px-3.5 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+        className="h-10 w-full max-w-xs rounded-xl border border-[#DED9D0] bg-white px-3.5 text-sm text-[#111111] focus:border-[#0F7A56] focus:outline-none"
       />
 
       {error && (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       )}
-      {loading && <p className="text-sm text-[#6E6A63]">Loading states…</p>}
+      {loading && <DashLoading label="Loading states" />}
 
       <div className="divide-y divide-[#ECE8E1] rounded-2xl border border-[#ECE8E1] bg-white">
         {visible.map((center) => {
@@ -153,23 +167,15 @@ export function AdminCollectionCentresPanel({ orders }: { orders: Order[] }) {
             <Link
               key={center.stateId}
               href={`/admin/collection/${center.stateId}`}
-              className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#F7F5F2]"
+              className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#EFFAF5]"
             >
               <span className="flex-1 text-sm font-semibold text-[#111111]">{center.stateName}</span>
-              <span className="flex items-center gap-1">
-                <span
-                  aria-label={`${awaitingCount} awaiting`}
-                  className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white"
-                >
-                  {awaitingCount}
-                </span>
-                <span
-                  aria-label={`${yetToSubmitCount} yet to submit`}
-                  className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-amber-950"
-                >
-                  {yetToSubmitCount}
-                </span>
-              </span>
+              <CountPills
+                items={[
+                  { count: awaitingCount, label: "to confirm", tone: "amber" },
+                  { count: yetToSubmitCount, label: "yet to submit", tone: "blue" },
+                ]}
+              />
               <ChevronRight className="h-4 w-4 text-[#6E6A63]" />
             </Link>
           );

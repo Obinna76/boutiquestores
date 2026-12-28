@@ -62,7 +62,7 @@ export function AdminAuthGate({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => auth && signOut(auth)}
-              className="mt-6 h-11 w-full rounded-full bg-[#111111] text-xs font-semibold tracking-wider text-white uppercase"
+              className="mt-6 h-11 w-full rounded-full bg-brand text-xs font-semibold text-white"
             >
               Sign out
             </button>

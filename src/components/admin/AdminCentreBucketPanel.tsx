@@ -144,7 +144,7 @@ export function AdminCentreBucketPanel({
           onClick={() => setShowHanded((v) => !v)}
           aria-pressed={showHanded}
           className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-            showHanded ? "bg-[#111111] text-white" : "bg-[#F7F5F2] text-[#111111] hover:bg-[#ECE8E1]"
+            showHanded ? "bg-brand text-white" : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
           }`}
         >
           {showHanded ? "Back to buckets" : "Handed list"}
@@ -152,12 +152,12 @@ export function AdminCentreBucketPanel({
       </div>
 
       {error && (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       )}
       {notice && (
-        <p role="status" className="text-xs text-emerald-700">
+        <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           {notice}
         </p>
       )}
@@ -174,7 +174,7 @@ export function AdminCentreBucketPanel({
                 To {stateName(pkg.destState)} · {pkg.company}
                 {pkg.waybillNumber ? ` · Waybill ${pkg.waybillNumber}` : ""}
               </p>
-              <p className={pkg.riderName ? "font-semibold text-sky-700" : "text-[#6E6A63]"}>
+              <p className={pkg.riderName ? "font-semibold text-[#184F90]" : "text-[#6E6A63]"}>
                 {pkg.riderName
                   ? `Accepted by ${pkg.riderName}${pkg.riderPhone ? ` · ${pkg.riderPhone}` : ""}`
                   : "Not yet accepted by a rider"}
@@ -185,7 +185,7 @@ export function AdminCentreBucketPanel({
       )}
 
       {!showHanded && buckets.length === 0 && (
-        <p className="rounded-2xl border border-[#ECE8E1] bg-white px-4 py-6 text-center text-sm text-[#6E6A63]">
+        <p className="rounded-2xl bg-[#EFFAF5] px-4 py-8 text-center text-sm text-[#5D5952]">
           No collected goods are waiting for a bus at this centre.
         </p>
       )}
@@ -226,20 +226,20 @@ export function AdminCentreBucketPanel({
                   onChange={(e) => updateDraft(bucket.key, { company: e.target.value })}
                   placeholder="Bus / transport company *"
                   aria-label="Bus or transport company"
-                  className="h-9 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-3 text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                  className="h-9 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-3 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
                 />
                 <input
                   value={draft.waybill}
                   onChange={(e) => updateDraft(bucket.key, { waybill: e.target.value })}
                   placeholder="Waybill number (optional)"
                   aria-label="Waybill number"
-                  className="h-9 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-3 text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                  className="h-9 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-3 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => handOver(bucket)}
                   disabled={!ready || busy !== null}
-                  className="h-9 rounded-full bg-[#111111] px-4 text-xs font-semibold text-white transition hover:bg-[#333333] disabled:opacity-40 sm:col-span-3"
+                  className="h-9 rounded-full bg-brand px-4 text-xs font-semibold text-white transition hover:bg-brand-hover disabled:opacity-40 sm:col-span-3"
                 >
                   {busy === bucket.key ? "Handing over…" : "Hand to bus company"}
                 </button>

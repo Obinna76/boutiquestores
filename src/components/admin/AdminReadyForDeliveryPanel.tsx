@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { Bike, Boxes, ChevronRight, Truck } from "lucide-react";
+import { CountPills, DashStat } from "@/components/ui/dashboard-cards";
+import { DashLoading, Stagger, StaggerItem } from "@/components/ui/motion";
 import type { CollectionCenterView, DeliveryTableView } from "@/lib/collection/centers";
 import { countDeliveryByState } from "@/lib/collection/waiting";
 import type { Order } from "@/types/store";
@@ -38,14 +40,31 @@ export function AdminReadyForDeliveryPanel({ orders }: { orders: Order[] }) {
       .sort((a, b) => activeOf(b.stateId) - activeOf(a.stateId) || a.stateName.localeCompare(b.stateName));
   }, [centers, query, deliveryByState]);
 
+  const totals = [...deliveryByState.values()].reduce(
+    (sum, c) => ({ waiting: sum.waiting + c.waiting, inTransit: sum.inTransit + c.inTransit, out: sum.out + c.outForDelivery }),
+    { waiting: 0, inTransit: 0, out: 0 },
+  );
+
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-sans text-base font-bold text-[#111111]">Ready for Delivery</h2>
+        <h2 className="font-sans text-xl font-extrabold text-[#111111]">Ready for Delivery</h2>
         <p className="mt-1 text-xs text-[#6E6A63]">
           Packages collected from collection centres, sent to transport by delivery day. Open a state to manage its buckets.
         </p>
       </div>
+
+      <Stagger className="grid grid-cols-3 gap-3">
+        <StaggerItem className="h-full">
+          <DashStat label="Waiting" value={totals.waiting} hint="For a delivery day" icon={Boxes} tone="amber" compact />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="In transit" value={totals.inTransit} hint="With transport" icon={Truck} tone="blue" compact />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Out for delivery" value={totals.out} hint="With a rider" icon={Bike} tone="green" compact />
+        </StaggerItem>
+      </Stagger>
 
       <input
         type="search"
@@ -53,15 +72,15 @@ export function AdminReadyForDeliveryPanel({ orders }: { orders: Order[] }) {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search state"
         aria-label="Search state"
-        className="h-10 w-full max-w-xs rounded-xl border border-[#DED9D0] bg-white px-3.5 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+        className="h-10 w-full max-w-xs rounded-xl border border-[#DED9D0] bg-white px-3.5 text-sm text-[#111111] focus:border-[#0F7A56] focus:outline-none"
       />
 
       {error && (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       )}
-      {loading && <p className="text-sm text-[#6E6A63]">Loading states…</p>}
+      {loading && <DashLoading label="Loading states" />}
 
       <div className="divide-y divide-[#ECE8E1] rounded-2xl border border-[#ECE8E1] bg-white">
         {visible.map((center) => {
@@ -72,29 +91,16 @@ export function AdminReadyForDeliveryPanel({ orders }: { orders: Order[] }) {
             <Link
               key={center.stateId}
               href={`/admin/delivery/${center.stateId}`}
-              className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#F7F5F2]"
+              className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#EFFAF5]"
             >
               <span className="flex-1 text-sm font-semibold text-[#111111]">{center.stateName}</span>
-              <span className="flex items-center gap-1">
-                <span
-                  aria-label={`${waitingCount} waiting for bucket`}
-                  className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white"
-                >
-                  {waitingCount}
-                </span>
-                <span
-                  aria-label={`${inTransitCount} in transit`}
-                  className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1.5 text-[10px] font-bold text-white"
-                >
-                  {inTransitCount}
-                </span>
-                <span
-                  aria-label={`${outCount} out for delivery`}
-                  className="flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[10px] font-bold text-white"
-                >
-                  {outCount}
-                </span>
-              </span>
+              <CountPills
+                items={[
+                  { count: waitingCount, label: "waiting", tone: "amber" },
+                  { count: inTransitCount, label: "in transit", tone: "blue" },
+                  { count: outCount, label: "out for delivery", tone: "green" },
+                ]}
+              />
               <ChevronRight className="h-4 w-4 text-[#6E6A63]" />
             </Link>
           );

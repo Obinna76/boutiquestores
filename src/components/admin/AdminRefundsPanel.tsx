@@ -13,6 +13,14 @@ const STATUS_LABEL: Record<OrderRefund["status"], string> = {
   rejected: "Rejected",
 };
 
+const STATUS_CLASS: Record<OrderRefund["status"], string> = {
+  awaiting_bank_details: "bg-[#DDEBFB] text-[#184F90]",
+  pending_admin_approval: "bg-amber-100 text-amber-900",
+  approved: "bg-amber-100 text-amber-900",
+  refunded: "bg-emerald-100 text-emerald-800",
+  rejected: "bg-rose-100 text-rose-800",
+};
+
 interface RefundRow {
   order: Order;
   refund: OrderRefund;
@@ -51,10 +59,10 @@ export function AdminRefundsPanel({ orders }: { orders: Order[] }) {
   if (rows.length === 0) return null;
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[#ECE8E1] bg-surface p-5">
+    <div className="space-y-3 rounded-2xl border border-[#F5E0AE] bg-[#FFF9EA] p-5">
       <h3 className="font-sans text-sm font-bold text-[#111111]">Refunds for late deliveries</h3>
       {error && (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       )}
@@ -64,7 +72,7 @@ export function AdminRefundsPanel({ orders }: { orders: Order[] }) {
             <p className="font-semibold text-[#111111]">
               {formatNaira(refund.amountKobo)} · order {order.orderCode} · {sellers[refund.sellerId] ?? "Seller"}
             </p>
-            <p>{STATUS_LABEL[refund.status]}</p>
+            <p className={`w-fit rounded-full px-2.5 py-1 text-[11px] font-semibold ${STATUS_CLASS[refund.status]}`}>{STATUS_LABEL[refund.status]}</p>
             {refund.customerBank && (
               <p>
                 Pay to: {refund.customerBank.accountName} · {refund.customerBank.bankName} ·{" "}
@@ -79,7 +87,7 @@ export function AdminRefundsPanel({ orders }: { orders: Order[] }) {
                   type="button"
                   disabled={busyId === refund.id}
                   onClick={() => act({ order, refund }, "approve")}
-                  className="rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-60"
+                  className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
                 >
                   Approve
                 </button>
@@ -98,7 +106,7 @@ export function AdminRefundsPanel({ orders }: { orders: Order[] }) {
                 type="button"
                 disabled={busyId === refund.id}
                 onClick={() => act({ order, refund }, "mark_refunded")}
-                className="rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-60"
+                className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
               >
                 Mark as refunded
               </button>

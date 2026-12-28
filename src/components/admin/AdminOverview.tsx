@@ -284,13 +284,13 @@ export function AdminOverview({
                   value={txSearch}
                   onChange={(e) => setTxSearch(e.target.value)}
                   placeholder="Search order..."
-                  className="h-9 w-44 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-8 text-xs text-[#111111] placeholder:text-[#6E6A63] focus:border-[#111111] focus:bg-white focus:outline-none"
+                  className="h-9 w-44 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-8 text-xs text-[#111111] placeholder:text-[#6E6A63] focus:border-[#0F7A56] focus:bg-white focus:outline-none"
                 />
               </div>
               <button
                 type="button"
                 onClick={onGoToOrders}
-                className="h-9 rounded-lg border border-[#DED9D0] px-3 text-xs font-semibold text-[#111111] transition hover:border-[#111111]"
+                className="h-9 rounded-lg border border-[#DED9D0] px-3 text-xs font-semibold text-[#111111] transition hover:border-[#0F7A56]"
               >
                 View All
               </button>
@@ -395,7 +395,7 @@ export function AdminOverview({
                   )
                 }
                 aria-label="Previous featured product"
-                className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] bg-white text-[#111111] shadow-xs transition hover:border-[#111111]"
+                className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] bg-white text-[#111111] shadow-xs transition hover:border-[#0F7A56]"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -421,7 +421,7 @@ export function AdminOverview({
                   setSpotlightIndex((i) => (i + 1) % spotlightList.length)
                 }
                 aria-label="Next featured product"
-                className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] bg-white text-[#111111] shadow-xs transition hover:border-[#111111]"
+                className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] bg-white text-[#111111] shadow-xs transition hover:border-[#0F7A56]"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>

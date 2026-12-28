@@ -4,28 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronRight, MapPin, ShoppingBag } from "lucide-react";
 import { motion } from "motion/react";
-import { TRACKING_STAGE_LABELS } from "@/lib/constants/store";
-import { isOrderFinished, orderTone } from "@/lib/tracking/order-tone";
+import { OrderStatusPill } from "@/components/ui/OrderStatusPill";
 import { getActiveStepIndex, getTrackingStepsForOrder } from "@/lib/tracking/tracking-service";
 import { formatNaira } from "@/lib/utils/currency";
 import type { Order } from "@/types/store";
-
-function statusBadge(order: Order): { label: string; className: string } {
-  if (order.trackingStatus !== "cancelled" && order.paymentStatus === "failed") {
-    return { label: "Payment failed", className: "bg-rose-100 text-rose-800" };
-  }
-  const tone = orderTone(order);
-  if (tone === "waiting") return { label: "Waiting for payment", className: "bg-amber-100 text-amber-900" };
-  const label = TRACKING_STAGE_LABELS[order.trackingStatus];
-  if (tone === "failed") return { label, className: "bg-rose-100 text-rose-800" };
-  if (isOrderFinished(order)) return { label, className: "bg-emerald-100 text-emerald-800" };
-  return { label, className: "bg-[#DDEBFB] text-[#184F90]" };
-}
-
-function StatusPill({ order }: { order: Order }) {
-  const badge = statusBadge(order);
-  return <span className={`w-fit shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${badge.className}`}>{badge.label}</span>;
-}
 
 function itemSummary(order: Order): string {
   const first = order.items[0]?.name ?? "Order";
@@ -58,7 +40,7 @@ export function CurrentOrderCard({ order }: { order: Order }) {
             <p className="font-mono text-xs text-[#5D5952]">{order.orderCode}</p>
           </div>
         </div>
-        <StatusPill order={order} />
+        <OrderStatusPill order={order} />
       </div>
 
       <div className="relative mt-6">
@@ -127,7 +109,7 @@ export function OrderRows({ orders }: { orders: Order[] }) {
               </span>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="text-sm font-bold text-[#111111]">{formatNaira(order.totalKobo)}</span>
-                <StatusPill order={order} />
+                <OrderStatusPill order={order} />
               </span>
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-[#6E6A63] transition group-hover:translate-x-0.5" aria-hidden />

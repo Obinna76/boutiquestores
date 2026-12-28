@@ -872,7 +872,7 @@ export function AdminProductsPanel({
               {newFiles.map((file, index) => (
                 <div
                   key={`${file.name}-${index}`}
-                  className="relative flex h-20 w-16 flex-col items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#111111] bg-white p-1"
+                  className="relative flex h-20 w-16 flex-col items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#0F7A56] bg-white p-1"
                 >
                   <span className="line-clamp-2 text-center text-[9px] text-[#6E6A63]">
                     {file.name}

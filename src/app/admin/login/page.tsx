@@ -65,7 +65,7 @@ export default function AdminLoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-[#F7F5F2] px-4 py-12">
       <div className="w-full max-w-md rounded-3xl border border-[#ECE8E1] bg-surface p-8 shadow-xs">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#111111] text-xs font-extrabold text-white">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-xs font-extrabold text-white">
             OB
           </span>
           <div>
@@ -97,7 +97,7 @@ export default function AdminLoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@boutiquestores.ng"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
             />
           </div>
 
@@ -113,7 +113,7 @@ export default function AdminLoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
             />
           </div>
 
@@ -126,7 +126,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#2A2A2A] disabled:opacity-60"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand text-xs font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
           >
             <Lock className="h-3.5 w-3.5" />
             {submitting ? "Signing in…" : "Sign In"}

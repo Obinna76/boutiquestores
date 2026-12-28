@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, type ComponentType, type ReactNode } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import { AnimatedNumber } from "@/components/ui/dashboard-charts";
 
@@ -128,6 +130,41 @@ export function DashStat({
     </button>
   ) : (
     <div className={cls}>{body}</div>
+  );
+}
+
+/** White pill link for the banner that goes back to the list a page was opened from. */
+export function DashBackLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-full bg-white px-4 text-xs font-semibold text-brand transition hover:bg-lime sm:self-auto"
+    >
+      <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+      {label}
+    </Link>
+  );
+}
+
+const COUNT_TONE: Record<DashTone, string> = {
+  blue: "bg-[#DDEBFB] text-[#184F90]",
+  green: "bg-emerald-100 text-emerald-800",
+  amber: "bg-amber-100 text-amber-900",
+  violet: "bg-[#E6E1F8] text-[#3A2D86]",
+};
+
+/** Labelled counts for one list row. Zero counts are left out. */
+export function CountPills({ items }: { items: { count: number; label: string; tone: DashTone }[] }) {
+  const shown = items.filter((item) => item.count > 0);
+  if (shown.length === 0) return <span className="text-xs text-[#6E6A63]">Nothing waiting</span>;
+  return (
+    <span className="flex flex-wrap justify-end gap-1.5">
+      {shown.map((item) => (
+        <span key={item.label} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap ${COUNT_TONE[item.tone]}`}>
+          {item.count} {item.label}
+        </span>
+      ))}
+    </span>
   );
 }
 

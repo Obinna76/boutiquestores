@@ -300,7 +300,7 @@ export function AdminDashboardClient() {
           <Link
             href="/"
             title="Back to Storefront"
-            className="hidden h-7 w-7 items-center justify-center rounded-full border border-[#DED9D0] bg-white text-[#111111] hover:border-[#111111] lg:flex"
+            className="hidden h-7 w-7 items-center justify-center rounded-full border border-[#DED9D0] bg-white text-[#111111] hover:border-[#0F7A56] lg:flex"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </Link>
@@ -590,7 +590,7 @@ export function AdminDashboardClient() {
 
             {activeTab === "customers" && (
               <div className="rounded-2xl border border-[#ECE8E1] bg-surface p-6">
-                <h2 className="font-sans text-base font-bold text-[#111111]">
+                <h2 className="font-sans text-xl font-extrabold text-[#111111]">
                   Customers ({customers.length})
                 </h2>
                 <p className="mt-1 text-xs text-[#6E6A63]">
@@ -611,9 +611,14 @@ export function AdminDashboardClient() {
                     </thead>
                     <tbody className="divide-y divide-[#ECE8E1]">
                       {customers.map((customer) => (
-                        <tr key={customer.phone}>
+                        <tr key={customer.phone} className="transition hover:bg-[#EFFAF5]">
                           <td className="py-3 font-semibold text-[#111111]">
-                            {customer.name}
+                            <span className="flex items-center gap-3">
+                              <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#CBE9DD] text-xs font-bold text-[#0B5A40]">
+                                {customer.name.trim().charAt(0).toUpperCase() || "?"}
+                              </span>
+                              {customer.name}
+                            </span>
                           </td>
                           <td className="py-3 text-[#5D5952]">
                             {customer.phone}

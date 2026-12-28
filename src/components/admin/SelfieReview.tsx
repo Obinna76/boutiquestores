@@ -39,7 +39,7 @@ export function SelfieReview({ selfie }: { selfie?: SelfieRecord }) {
   const labels = ["Starting face", ...selfie.challenges.map((c) => SELFIE_CHALLENGE_LABELS[c])];
   return (
     <div className="space-y-2">
-      <p className="text-[11px] font-semibold tracking-wider text-[#6E6A63] uppercase">Live selfie</p>
+      <p className="text-xs font-semibold text-[#111111]">Live selfie</p>
       <div className="grid grid-cols-3 gap-2">
         {urls.map((url, i) => (
           <figure key={url} className="space-y-1">

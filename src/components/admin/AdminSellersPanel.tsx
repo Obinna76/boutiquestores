@@ -3,6 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { Ban, CheckCircle2, ChevronDown, Clock, Store } from "lucide-react";
+import { DashStat } from "@/components/ui/dashboard-cards";
+import { DashLoading, Stagger, StaggerItem } from "@/components/ui/motion";
 import { deleteSellerAdmin, fetchAdminSellers, setAdminSellerStatus } from "@/lib/sellers/client";
 import type { Product, Seller, SellerStatus } from "@/types/store";
 
@@ -84,6 +87,26 @@ export function AdminSellersPanel({ products = [] }: { products?: Product[] }) {
     <div className="space-y-5">
       <style>{`@keyframes seller-details-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}`}</style>
 
+      <div>
+        <h2 className="font-sans text-xl font-extrabold text-[#111111]">Sellers</h2>
+        <p className="mt-1 text-xs text-[#6E6A63]">Review applications and manage the shops selling on the store.</p>
+      </div>
+
+      <Stagger className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+        <StaggerItem className="h-full">
+          <DashStat label="All sellers" value={loading ? "—" : sellers.length} hint="Everyone who applied" icon={Store} tone="blue" onClick={() => setFilter("all")} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Approved" value={loading ? "—" : sellers.filter((s) => s.status === "approved").length} hint="Can sell now" icon={CheckCircle2} tone="green" selected={filter === "approved"} onClick={() => setFilter(filter === "approved" ? "all" : "approved")} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Pending" value={loading ? "—" : sellers.filter((s) => s.status === "pending").length} hint="Waiting for your decision" icon={Clock} tone="amber" selected={filter === "pending"} onClick={() => setFilter(filter === "pending" ? "all" : "pending")} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Suspended" value={loading ? "—" : sellers.filter((s) => s.status === "suspended").length} hint="Stopped from selling" icon={Ban} tone="violet" selected={filter === "suspended"} onClick={() => setFilter(filter === "suspended" ? "all" : "suspended")} />
+        </StaggerItem>
+      </Stagger>
+
       <div className="flex flex-wrap items-center gap-1.5">
         {FILTERS.map((f) => (
           <button
@@ -91,7 +114,7 @@ export function AdminSellersPanel({ products = [] }: { products?: Product[] }) {
             type="button"
             onClick={() => setFilter(f)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition ${
-              filter === f ? "bg-[#111111] text-white" : "bg-[#F7F5F2] text-[#111111] hover:bg-[#ECE8E1]"
+              filter === f ? "bg-brand text-white" : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
             }`}
           >
             {f} ({f === "all" ? sellers.length : sellers.filter((s) => s.status === f).length})
@@ -100,13 +123,13 @@ export function AdminSellersPanel({ products = [] }: { products?: Product[] }) {
       </div>
 
       {error && (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       )}
-      {loading && <p className="text-sm text-[#6E6A63]">Loading sellers…</p>}
+      {loading && <DashLoading label="Loading sellers" />}
       {!loading && visible.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-[#DED9D0] p-6 text-center text-sm text-[#6E6A63]">
+        <p className="rounded-2xl bg-[#EFFAF5] px-4 py-8 text-center text-sm text-[#5D5952]">
           No sellers here yet.
         </p>
       )}
@@ -118,7 +141,7 @@ export function AdminSellersPanel({ products = [] }: { products?: Product[] }) {
           const detailsId = `seller-details-${seller.id}`;
 
           return (
-            <div key={seller.id} className="rounded-2xl border border-[#ECE8E1] bg-surface p-4">
+            <div key={seller.id} className={`rounded-2xl border bg-surface p-4 transition ${expanded ? "border-[#9FD4BF]" : "border-[#ECE8E1] hover:border-[#9FD4BF]"}`}>
               <div className="flex items-center gap-4">
                 <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-[#EFEDE8]">
                   <Image
@@ -152,9 +175,9 @@ export function AdminSellersPanel({ products = [] }: { products?: Product[] }) {
                   aria-expanded={expanded}
                   aria-controls={detailsId}
                   aria-label={expanded ? `Hide details for ${seller.businessName}` : `Show details for ${seller.businessName}`}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] text-xs text-[#111111] transition hover:border-[#111111]"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] text-xs text-[#111111] transition hover:border-[#0F7A56]"
                 >
-                  {expanded ? "▲" : "▼"}
+                  <ChevronDown className={`h-4 w-4 transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden />
                 </button>
               </div>
 
@@ -176,7 +199,7 @@ export function AdminSellersPanel({ products = [] }: { products?: Product[] }) {
                   <div className="flex flex-wrap gap-2 pt-1">
                     <Link
                       href={`/admin/sellers/${seller.id}`}
-                      className="rounded-full border border-[#111111] px-4 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#111111] hover:text-white"
+                      className="rounded-full border border-brand px-4 py-1.5 text-xs font-semibold text-[#111111] hover:bg-brand hover:text-white"
                     >
                       Open seller page
                     </Link>
@@ -244,10 +267,10 @@ function ActionButton({
       disabled={disabled}
       className={`rounded-full px-4 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
         tone === "dark"
-          ? "bg-[#111111] text-white hover:bg-[#2A2A2A]"
+          ? "bg-brand text-white hover:bg-brand-hover"
           : tone === "danger"
             ? "border border-red-200 text-red-700 hover:bg-red-50"
-            : "border border-[#DED9D0] text-[#111111] hover:border-[#111111]"
+            : "border border-[#DED9D0] text-[#111111] hover:border-[#0F7A56]"
       }`}
     >
       {label}
