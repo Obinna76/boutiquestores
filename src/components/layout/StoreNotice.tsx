@@ -25,11 +25,21 @@ export function StoreNotice() {
         </div>
       )}
       {notice && (
-        <div className="bg-brand px-4 py-2 text-white">
-          <p className="mx-auto flex max-w-7xl items-start justify-center gap-2 text-sm font-medium sm:items-center">
-            <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-lime sm:mt-0" aria-hidden />
-            <span className="min-w-0 break-words">{notice}</span>
-          </p>
+        <div className="flex items-center gap-3 overflow-hidden bg-brand py-2 text-sm font-medium whitespace-nowrap text-white">
+          <Megaphone className="ml-4 h-4 w-4 shrink-0 text-lime" aria-hidden />
+          <div className="flex min-w-0 flex-1 overflow-hidden">
+            <div className="flex shrink-0 animate-marquee hover:[animation-play-state:paused] motion-reduce:animate-none">
+              {[0, 1].map((group) => (
+                <div key={group} className="flex shrink-0" aria-hidden={group === 1}>
+                  {Array.from({ length: 8 }, (_, i) => (
+                    <span key={i} className="pr-16">
+                      {notice}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>

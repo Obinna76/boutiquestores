@@ -16,6 +16,7 @@
   --color-brand-hover: #145540;
   --color-lime: #d4f53c;
   --animate-drift: drift 14s ease-in-out infinite alternate;
+  --animate-marquee: marquee 40s linear infinite;
 
   @keyframes drift {
     from {
@@ -23,6 +24,16 @@
     }
     to {
       transform: translate3d(-24px, 14px, 0) rotate(10deg);
+    }
+  }
+
+  /* Moves one half of the track (two identical groups) out of view, so the loop is seamless. */
+  @keyframes marquee {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
     }
   }
 
