@@ -179,7 +179,7 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
                 }, BACK_CLICK_DELAY_MS);
               }}
               title="Back (double-click for dashboard)"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md text-ink hover:bg-surface-muted"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/60 text-ink shadow-[0_4px_14px_rgba(0,0,0,0.12)] backdrop-blur-xl transition hover:bg-white/80 active:scale-95"
               aria-label="Go back"
             >
               <ArrowLeft className="h-5 w-5" />

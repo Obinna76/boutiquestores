@@ -21,9 +21,9 @@ export function OfferCard({ offer, showShare = false }: { offer: Promotion; show
       className="scroll-mt-24 grid overflow-hidden rounded-3xl border border-[#E6E1D8] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] md:grid-cols-2"
     >
       {offer.heroImageUrl && (
-        <div className="flex items-center justify-center bg-[#F3F0EA] p-5 sm:p-8">
+        <div className="relative min-h-[260px] overflow-hidden bg-[#F3F0EA] md:min-h-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={offer.heroImageUrl} alt={offer.headline} className="max-h-[560px] w-full rounded-2xl object-contain" />
+          <img src={offer.heroImageUrl} alt={offer.headline} className="absolute inset-0 h-full w-full object-cover" />
         </div>
       )}
 

@@ -30,7 +30,7 @@ export function renderPromotionEmail(
     .filter(Boolean);
   const hero =
     promotion.heroImageUrl && isSafeImageUrl(promotion.heroImageUrl)
-      ? `<img src="${escapeHtml(promotion.heroImageUrl)}" alt="" width="520" style="display:block;width:100%;max-width:520px;height:auto;border-radius:12px;margin:0 0 20px">`
+      ? `<img src="${escapeHtml(promotion.heroImageUrl)}" alt="" width="560" style="display:block;width:100%;height:auto;border:0;margin:0">`
       : "";
   const button =
     promotion.ctaLabel && promotion.ctaUrl && isSafeLinkUrl(promotion.ctaUrl)
@@ -44,11 +44,13 @@ export function renderPromotionEmail(
 ${preheader}
 <div style="max-width:560px;margin:0 auto;padding:32px 20px">
 <p style="margin:0 0 20px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#6B6B6B">9ja Boutique Stores</p>
-<div style="background:#ffffff;border:1px solid #E6E1D8;border-radius:16px;padding:28px">
+<div style="background:#ffffff;border:1px solid #E6E1D8;border-radius:16px;overflow:hidden">
 ${hero}
+<div style="padding:28px">
 <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3">${escapeHtml(promotion.headline)}</h1>
 ${paragraphs.map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`).join("\n")}
 ${button}
+</div>
 </div>
 <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#8A8A8A">You are receiving this because you have an account with 9ja Boutique Stores. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#8A8A8A">Unsubscribe from promotional emails</a>.</p>
 </div></body></html>`;

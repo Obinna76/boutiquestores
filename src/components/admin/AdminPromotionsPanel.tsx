@@ -234,6 +234,24 @@ export function AdminPromotionsPanel() {
     setDirty(true);
   }
 
+  /** Sent email promotions are read only, except the storefront switch, which saves straight away. */
+  async function setStorefront(on: boolean) {
+    if (!draft?.id) return;
+    const next = { ...draft, bannerEnabled: on };
+    setSaving(true);
+    setError(null);
+    try {
+      await savePromotion(draft.id, toInput(next));
+      setDraft(next);
+      setNotice(on ? "Shown on the storefront." : "Removed from the storefront.");
+      await reloadList();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update the storefront.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function save(): Promise<Draft | null> {
     if (!draft) return null;
     setSaving(true);
@@ -554,8 +572,8 @@ export function AdminPromotionsPanel() {
                 type="button"
                 role="switch"
                 aria-checked={draft.bannerEnabled}
-                disabled={locked}
-                onClick={() => update("bannerEnabled", !draft.bannerEnabled)}
+                disabled={saving}
+                onClick={() => (locked ? setStorefront(!draft.bannerEnabled) : update("bannerEnabled", !draft.bannerEnabled))}
                 className={`relative h-6 w-11 rounded-full transition disabled:opacity-50 ${draft.bannerEnabled ? "bg-brand" : "bg-[#DED9D0]"}`}
               >
                 <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${draft.bannerEnabled ? "left-5" : "left-0.5"}`} />

@@ -17,9 +17,9 @@ export function OfferListRow({ offer }: { offer: Promotion }) {
     <li>
       <Link
         href={`/offers/${offer.id}`}
-        className="group flex items-center gap-4 px-4 py-4 transition hover:bg-[#F7F5F2] sm:gap-6 sm:px-6 sm:py-5"
+        className="group flex flex-col gap-0 transition hover:bg-[#F7F5F2] sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5"
       >
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#F3F0EA] sm:h-24 sm:w-24">
+        <div className="relative h-44 w-full shrink-0 overflow-hidden bg-[#F3F0EA] sm:h-24 sm:w-24 sm:rounded-xl">
           {offer.heroImageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -35,7 +35,7 @@ export function OfferListRow({ offer }: { offer: Promotion }) {
           )}
         </div>
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 px-4 pt-3 pb-4 sm:p-0">
           {ends && <p className="text-[11px] font-semibold tracking-[0.16em] text-ink-muted uppercase">{ends}</p>}
           <h2 className="mt-1 truncate font-display text-base font-bold tracking-tight text-ink sm:text-lg">
             {offer.headline}
