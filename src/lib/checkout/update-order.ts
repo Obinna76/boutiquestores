@@ -83,7 +83,8 @@ export async function updateOrder(orderId: string, update: OrderUpdate): Promise
         status: update.status,
         title: TRACKING_STAGE_LABELS[update.status],
         location: update.location,
-        note: update.note?.trim() || undefined,
+        // Left out when empty: Firestore rejects undefined inside a list.
+        ...(update.note?.trim() ? { note: update.note.trim() } : {}),
         timestamp: now,
       };
       next = {

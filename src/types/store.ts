@@ -275,7 +275,7 @@ export interface Order {
   sellerNames?: Record<string, string>;
   /** Seller state names, keyed by seller ID. Added only on lookup, never stored. Used to show where each shop is. */
   sellerLocations?: Record<string, string>;
-  /** When every seller in the order has marked their part delivered. Starts the 3-day window. */
+  /** When every seller had handed over their part, NOT when the buyer got it. For that, use receivedAt(). */
   deliveredAt?: string;
   /** When payment was confirmed. Starts the 48-hour delivery deadline. */
   paidAt?: string;

@@ -1,4 +1,5 @@
 /** Client-safe referral types and rules. All money is in kobo. */
+import { receivedAt } from "@/lib/tracking/received-at";
 import type { Order } from "@/types/store";
 
 export const DEFAULT_REWARD_KOBO = 120_000;
@@ -107,16 +108,6 @@ export function countedItemsKobo(order: Order): number {
   return order.items
     .filter((item) => !item.sellerId || order.sellerDeliveries?.[item.sellerId]?.status !== "cancelled")
     .reduce((sum, item) => sum + item.unitPriceKobo * item.quantity, 0);
-}
-
-/**
- * When the buyer really got the order. `order.deliveredAt` can't be used here: it is also set when
- * sellers drop the goods at a collection centre, days before the buyer has them.
- */
-function receivedAt(order: Order): string | null {
-  if (order.trackingStatus !== "delivered" && order.trackingStatus !== "picked_up") return null;
-  const event = order.trackingHistory.find((e) => e.status === "delivered" || e.status === "picked_up");
-  return event?.timestamp ?? order.deliveredAt ?? null;
 }
 
 export interface OrderProgress {

@@ -229,7 +229,7 @@ export async function pickUpFromShop(riderId: string, orderId: string, sellerId:
       trackingStatus: next.trackingStatus,
       currentLocation: next.currentLocation,
       trackingHistory: next.trackingHistory,
-      // Same rule as the collection-centre flow: starts the 3-day window once every seller is resolved.
+      // Same rule as the collection-centre flow: every seller is done. The 3-day payout window starts at delivery.
       ...(allResolved && !order.deliveredAt ? { deliveredAt: now } : {}),
       updatedAt: now,
     });

@@ -15,8 +15,8 @@ export class DeliveredError extends Error {
 }
 
 /**
- * Moves an order that is out for delivery to Delivered and starts its 3-day confirmation window
- * (deliveredAt). Called by the admin's Delivered button and by the buyer's "I received" button.
+ * Moves an order that is out for delivery to Delivered. That checkpoint starts its 3-day
+ * confirmation window (see receivedAt). Called by the admin's Delivered button and by the buyer's "I received" button.
  * Already-delivered orders are returned unchanged.
  */
 export async function markOrderDelivered(orderId: string, location?: string): Promise<void> {

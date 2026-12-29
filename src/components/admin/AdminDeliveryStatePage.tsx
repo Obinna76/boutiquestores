@@ -16,6 +16,7 @@ import {
   lagosDateKey,
   outForDeliveryAt,
 } from "@/lib/collection/schedule";
+import { receivedAt } from "@/lib/tracking/received-at";
 import type { Order, Seller } from "@/types/store";
 
 type Tab = "buckets" | "out" | "done";
@@ -105,7 +106,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
         if (delivered) {
           // Only packages that actually travelled with this order's delivery.
           if (!outAt && !inTransitDate) continue;
-          const deliveredAt = order.deliveredAt ?? order.completedAt ?? outAt ?? now.toISOString();
+          const deliveredAt = receivedAt(order) ?? order.completedAt ?? outAt ?? now.toISOString();
           list.push({
             ...base,
             status: "delivered",

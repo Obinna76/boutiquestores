@@ -2,6 +2,7 @@ import "server-only";
 import { SELLER_DELIVERY_STEPS } from "@/lib/sellers/delivery-steps";
 import { deadlineHoursFor, deliveryDeadlineFor } from "@/lib/sellers/delivery-deadline";
 import { isResolved } from "@/lib/sellers/order-completion";
+import { receivedAt } from "@/lib/tracking/received-at";
 import { isReadyToPack } from "@/lib/sellers/order-readiness";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { applyStage } from "@/lib/tracking/apply-stage";
@@ -70,7 +71,8 @@ function riderFor(order: Order, sellerId: string): SellerRiderView | undefined {
   const accepted = pickup ?? (handover?.acceptedAt && handover.riderName ? handover : undefined);
   if (!accepted?.acceptedAt || !accepted.riderName) return undefined;
   const pickedUpAt = pickup?.pickedUpAt;
-  const stage: SellerRiderView["stage"] = order.deliveredAt
+  const deliveredAt = receivedAt(order) ?? undefined;
+  const stage: SellerRiderView["stage"] = deliveredAt
     ? "delivered"
     : order.trackingStatus === "out_for_delivery"
       ? "out_for_delivery"
@@ -83,7 +85,7 @@ function riderFor(order: Order, sellerId: string): SellerRiderView | undefined {
     stage,
     acceptedAt: accepted.acceptedAt,
     pickedUpAt,
-    deliveredAt: order.deliveredAt,
+    deliveredAt,
   };
 }
 
@@ -192,7 +194,7 @@ export async function advanceSellerDelivery(
 
     tx.update(ref, {
       [`sellerDeliveries.${sellerId}`]: delivery,
-      // Starts the 3-day window for the customer to confirm, after which the order closes automatically.
+      // Every seller is done. The 3-day payout window starts later, when the buyer gets the order.
       ...(allResolved && !order.deliveredAt ? { deliveredAt: now } : {}),
       ...(packedTracking
         ? {

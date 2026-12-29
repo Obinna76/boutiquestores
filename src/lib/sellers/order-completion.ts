@@ -4,6 +4,7 @@ import { getAdminDb } from "@/lib/firebase/admin";
 import { payOutOrder } from "@/lib/payouts/payouts";
 import { settleReferralForBuyer } from "@/lib/referrals/referrals";
 import { markOrderDelivered } from "@/lib/tracking/mark-delivered";
+import { receivedAt } from "@/lib/tracking/received-at";
 import type { Order, SellerDeliveryStatus, SellerSettlement } from "@/types/store";
 
 /**
@@ -22,8 +23,17 @@ export function isHandedOver(status: SellerDeliveryStatus | undefined): boolean 
   return status !== undefined && status !== "awaiting_packing" && status !== "packed";
 }
 
-/** Days after every seller has delivered before the order closes without the customer's confirmation. */
+/** Days after the buyer gets the order before it closes, and sellers are paid, without their confirmation. */
 export const AUTO_COMPLETE_DAYS = 3;
+
+/**
+ * When the 3 days start: when the buyer got the order. An order whose sellers were all cancelled is
+ * never delivered and pays nobody, so it counts from when the last one was cancelled.
+ */
+function windowStart(order: Order): string | null {
+  const nothingToDeliver = order.sellerIds?.every((id) => order.sellerDeliveries?.[id]?.status === "cancelled");
+  return receivedAt(order) ?? (nothingToDeliver ? (order.deliveredAt ?? null) : null);
+}
 
 export class OrderCompletionError extends Error {
   constructor(
@@ -60,11 +70,15 @@ async function completeOrder(orderId: string, by: "customer" | "auto", dueBefore
     if (order.paymentStatus !== "paid") {
       throw new OrderCompletionError("Payment must be confirmed before the order can be completed.", 409);
     }
-    const allDelivered = order.sellerIds.every((id) => isResolved(order.sellerDeliveries?.[id]?.status));
-    if (!allDelivered || !order.deliveredAt) {
+    const allHandedOver = order.sellerIds.every((id) => isResolved(order.sellerDeliveries?.[id]?.status));
+    if (!allHandedOver || !order.deliveredAt) {
       throw new OrderCompletionError("Every seller must mark their part delivered first.", 409);
     }
-    if (dueBefore && order.deliveredAt > dueBefore) {
+    const startedAt = windowStart(order);
+    if (!startedAt) {
+      throw new OrderCompletionError("This order has not been delivered yet.", 409);
+    }
+    if (dueBefore && startedAt > dueBefore) {
       throw new OrderCompletionError("The confirmation window has not ended yet.", 409);
     }
 
@@ -139,12 +153,15 @@ export async function confirmReceivedByCustomer(orderCode: string, phone: string
 export async function completeDueOrders(now: Date = new Date()): Promise<number> {
   const cutoffMs = now.getTime() - AUTO_COMPLETE_DAYS * 24 * 60 * 60 * 1000;
   const dueBefore = new Date(cutoffMs).toISOString();
+  // Finds orders the sellers handed over long enough ago. completeOrder then checks the real delivery date.
   const snapshot = await requireDb().collection("orders").where("deliveredAt", "<=", dueBefore).get();
 
   let completed = 0;
   for (const doc of snapshot.docs) {
-    const data = doc.data() as Partial<Order>;
+    const data = { ...(doc.data() as Omit<Order, "id">), id: doc.id } as Order;
     if (data.completedAt || !data.sellerIds?.length) continue;
+    const startedAt = windowStart(data);
+    if (!startedAt || startedAt > dueBefore) continue;
     try {
       await completeOrder(doc.id, "auto", dueBefore);
       completed += 1;
