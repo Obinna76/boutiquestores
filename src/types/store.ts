@@ -62,6 +62,11 @@ export interface Product {
   productType?: ProductType;
   priceKobo: number;
   compareAtPriceKobo?: number;
+  /** Set when the product has a discount. Shown as the "X% off" tag. */
+  /** "default" follows the seller's discount setting; "custom" and "none" are the product's own choice. */
+  discountMode?: "default" | "custom" | "none";
+  discountPercent?: number;
+  discountTagColor?: import("@/lib/utils/discount").DiscountTagColorId;
   images: ProductImage[];
   variants: ProductVariant[];
   featured: boolean;
@@ -362,6 +367,8 @@ export interface BankTransferDetails {
 }
 
 export interface StoreSettings {
+  /** The store's own products' discount. Same shape as a seller's. */
+  discount?: { enabled: boolean; percent: number; tagColor: import("@/lib/utils/discount").DiscountTagColorId };
   storeName: string;
   whatsappNumber: string;
   enuguDeliveryFeeKobo: number;
@@ -411,6 +418,8 @@ export interface Seller {
   status: SellerStatus;
   /** Commission the platform keeps from each sale, as a percentage. */
   commissionPercent: number;
+  /** The seller's discount settings. Missing means discounts are off. */
+  discount?: { enabled: boolean; percent: number; tagColor: import("@/lib/utils/discount").DiscountTagColorId };
   /** The seller agreement version the seller ticked when applying. */
   agreement?: { version: string; acceptedAt: string };
   createdAt: string;

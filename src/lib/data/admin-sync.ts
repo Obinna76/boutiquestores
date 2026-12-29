@@ -12,6 +12,7 @@ import {
 import { getClientAuth, getClientDb } from "@/lib/firebase/client";
 import { STORE_SETTINGS_COLLECTION, STORE_SETTINGS_DOC_ID } from "@/lib/constants/store-status";
 import type { Order, Product, ProductLabels, ProductVariant, StoreSettings } from "@/types/store";
+import { discountPricing } from "@/lib/utils/discount";
 
 export const SETTINGS_DOC_PATH = [STORE_SETTINGS_COLLECTION, STORE_SETTINGS_DOC_ID] as const;
 
@@ -52,11 +53,18 @@ export function subscribeToStoreSettings(
  */
 export async function saveProduct(product: Product): Promise<void> {
   const { id, ...data } = product;
+  // `product.priceKobo` is the normal price. A "custom" discount turns it into the sale price.
+  const discounted = (data.discountMode === "custom" || data.discountMode === "default") && !!data.discountPercent;
+  const pricing = discounted ? discountPricing(data.priceKobo, data.discountPercent ?? null) : { priceKobo: data.priceKobo };
   await setDoc(
     doc(getClientDb(), "products", id),
     {
       ...data,
-      compareAtPriceKobo: data.compareAtPriceKobo ?? deleteField(),
+      priceKobo: pricing.priceKobo,
+      compareAtPriceKobo: "compareAtPriceKobo" in pricing ? pricing.compareAtPriceKobo : deleteField(),
+      discountMode: discounted ? data.discountMode : deleteField(),
+      discountPercent: discounted ? data.discountPercent : deleteField(),
+      discountTagColor: discounted ? (data.discountTagColor ?? deleteField()) : deleteField(),
       productType: data.productType ?? deleteField(),
     },
     { merge: true },

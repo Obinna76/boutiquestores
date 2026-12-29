@@ -17,6 +17,18 @@ import { MAX_PRODUCT_IMAGES, uploadProductImages, type UploadPurpose } from "@/l
 import { nextRandomStock } from "@/lib/products/random-stock";
 import { detectClothColor } from "@/lib/products/detect-color";
 import { formatNaira, nairaToKobo } from "@/lib/utils/currency";
+import { DISCOUNT_TAG_COLORS, DEFAULT_TAG_COLOR, discountedKobo, productDiscount, type DiscountTagColorId } from "@/lib/utils/discount";
+import { DiscountTag } from "@/components/shop/DiscountTag";
+
+/** How a product's discount is chosen in the form. "default" follows the seller's settings. */
+type DiscountChoice = "default" | "custom" | "none";
+
+/** A seller's discount settings, passed in by the seller dashboard. */
+export interface SellerDiscountSetting {
+  enabled: boolean;
+  percent: number;
+  tagColor: DiscountTagColorId;
+}
 import type {
   CategorySlug,
   Product,
@@ -41,6 +53,8 @@ interface AdminProductsPanelProps {
   imagePurpose?: UploadPurpose;
   /** Admin only: approve or reject a seller's product. */
   onReviewProduct?: (productId: string, decision: "approved" | "rejected") => void | Promise<void>;
+  /** Seller dashboard only: the seller's discount settings. Hides the discount choice when off. */
+  sellerDiscount?: SellerDiscountSetting;
 }
 
 /** A size and color with this many or fewer left counts as low stock. */
@@ -72,8 +86,12 @@ interface ProductDraft {
   category: CategorySlug | "";
   audience: ProductAudience | "";
   productType: ProductType | "";
+  /** The normal price, before any discount. */
   priceNaira: string;
-  compareAtNaira: string;
+  discountChoice: DiscountChoice;
+  /** Used when the choice is "custom". */
+  discountPercentInput: string;
+  discountColor: DiscountTagColorId;
   description: string;
   tags: string;
   featured: boolean;
@@ -172,7 +190,9 @@ const EMPTY_DRAFT: ProductDraft = {
   audience: "",
   productType: "",
   priceNaira: "35000",
-  compareAtNaira: "",
+  discountChoice: "none",
+  discountPercentInput: "",
+  discountColor: DEFAULT_TAG_COLOR,
   description: "",
   tags: "",
   featured: true,
@@ -225,18 +245,24 @@ function variantToDraft(variant: ProductVariant): VariantDraft {
   };
 }
 
-function productToDraft(product: Product): ProductDraft {
+function productToDraft(product: Product, sellerMode: boolean): ProductDraft {
   return {
     state: product.state ?? "",
     name: product.name,
     category: product.category,
     audience: productAudience(product) ?? "",
     productType: product.productType ?? "",
-    priceNaira: String(product.priceKobo / 100),
-    compareAtNaira:
-      product.compareAtPriceKobo !== undefined
-        ? String(product.compareAtPriceKobo / 100)
-        : "",
+    // The normal price is kept as the crossed-out price when a discount is on.
+    priceNaira: String((product.compareAtPriceKobo ?? product.priceKobo) / 100),
+    // In the store's form a seller's "default" opens as the same percent, so saving keeps it.
+    discountChoice:
+      product.discountMode === "default" && sellerMode
+        ? "default"
+        : product.discountMode === "default" || product.discountMode === "custom"
+          ? "custom"
+          : "none",
+    discountPercentInput: product.discountPercent ? String(product.discountPercent) : "",
+    discountColor: product.discountTagColor ?? DEFAULT_TAG_COLOR,
     description: product.description,
     tags: product.tags.join(", "),
     featured: product.featured,
@@ -256,7 +282,10 @@ export function AdminProductsPanel({
   sellerMode = false,
   imagePurpose = "product",
   onReviewProduct,
+  sellerDiscount,
 }: AdminProductsPanelProps) {
+  // Sellers see the discount choice only when their discounts are switched on.
+  const showDiscount = sellerMode ? !!sellerDiscount?.enabled : true;
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<CategorySlug | "all">(
     "all",
@@ -301,6 +330,39 @@ export function AdminProductsPanel({
   }, [sellerMode]);
 
   const draftTypes = typesForCategory(draft.category);
+  // A seller's products follow the seller's default. The store's own products follow the store's default.
+  const editingSellerProduct = formState?.mode === "edit" && !!formState.product.sellerId;
+  const offersDefault = !!sellerDiscount?.enabled && (sellerMode || !editingSellerProduct);
+
+  const discountOptions: { id: DiscountChoice; label: string }[] = [
+    ...(offersDefault ? [{ id: "default" as const, label: `Use default (${sellerDiscount?.percent}% off)` }] : []),
+    { id: "custom", label: "Choose my own %" },
+    { id: "none", label: "No discount" },
+  ];
+
+  // Live preview of the discount in the form. Shows nothing until the price and percent are valid.
+  const previewNormal = Math.round(Number(draft.priceNaira) * 100);
+  const previewPercent =
+    draft.discountChoice === "custom"
+      ? Math.floor(Number(draft.discountPercentInput))
+      : draft.discountChoice === "default"
+        ? sellerDiscount?.percent
+        : undefined;
+  const discountPreview =
+    previewPercent !== undefined &&
+    Number.isFinite(previewPercent) &&
+    previewPercent >= 1 &&
+    previewPercent <= 90 &&
+    previewNormal >= 50000
+      ? {
+          percent: previewPercent,
+          normalKobo: previewNormal,
+          saleKobo: discountedKobo(previewNormal, previewPercent),
+          color: DISCOUNT_TAG_COLORS.find(
+            (c) => c.id === (draft.discountChoice === "custom" ? draft.discountColor : (sellerDiscount?.tagColor ?? DEFAULT_TAG_COLOR)),
+          ) ?? DISCOUNT_TAG_COLORS[0],
+        }
+      : null;
   const isFormOpen = formState !== null;
   const isEditing = formState?.mode === "edit";
   const editedProduct = formState?.mode === "edit" ? formState.product : null;
@@ -385,7 +447,12 @@ export function AdminProductsPanel({
     const newest = products
       .filter((p) => !p.sellerId && p.state)
       .reduce<Product | null>((a, b) => (a && a.createdAt > b.createdAt ? a : b), null);
-    setDraft({ ...EMPTY_DRAFT, state: newest?.state ?? "" });
+    setDraft({
+      ...EMPTY_DRAFT,
+      state: newest?.state ?? "",
+      discountChoice: offersDefault ? "default" : "none",
+      discountColor: sellerDiscount?.tagColor ?? DEFAULT_TAG_COLOR,
+    });
     setVariants([]);
     setSizeOptions(SIZE_PRESETS);
     setColorOptions(COLOR_PRESETS);
@@ -404,7 +471,7 @@ export function AdminProductsPanel({
   function openEditForm(product: Product) {
     const sizes = uniqueValues(product.variants.map((v) => v.size));
     const colors = uniqueValues(product.variants.map((v) => v.color));
-    setDraft(productToDraft(product));
+    setDraft(productToDraft(product, sellerMode));
     setVariants(product.variants.map(variantToDraft));
     setSizeOptions(uniqueValues([...SIZE_PRESETS, ...sizes]));
     setColorOptions(buildColorOptions(product.variants));
@@ -565,15 +632,23 @@ export function AdminProductsPanel({
       setSaveError("Price must be at least ₦500.");
       return;
     }
-    const compareNum = draft.compareAtNaira.trim()
-      ? Number(draft.compareAtNaira)
-      : undefined;
-    if (
-      compareNum !== undefined &&
-      (!Number.isFinite(compareNum) || compareNum <= priceNum)
-    ) {
-      setSaveError("Compare-at price must be higher than the price.");
+    // The discount the form asked for. A seller's "default" is worked out on the server from their settings.
+    const choice: DiscountChoice = showDiscount ? draft.discountChoice : "none";
+    const discountApplies = choice === "custom" || (choice === "default" && offersDefault);
+    const customPercent = Math.floor(Number(draft.discountPercentInput));
+    if (choice === "custom" && (!Number.isFinite(customPercent) || customPercent < 1 || customPercent > 90)) {
+      setSaveError("Enter a discount from 1 to 90%.");
       return;
+    }
+    if (discountApplies) {
+      const salePrice = discountedKobo(
+        nairaToKobo(priceNum),
+        choice === "custom" ? customPercent : (sellerDiscount?.percent ?? 0),
+      );
+      if (salePrice < 50000) {
+        setSaveError("With this discount the price would be under ₦500.");
+        return;
+      }
     }
     if (selectedColors.length === 0) {
       setSaveError(
@@ -616,7 +691,8 @@ export function AdminProductsPanel({
         stock: Math.max(0, Math.floor(Number(v.stock) || 0)),
       };
       if (v.imageIndex !== undefined) variant.imageIndex = v.imageIndex;
-      if (v.priceOverrideNaira.trim()) {
+      // A discount covers every size and colour, so size prices are not used with one.
+      if (v.priceOverrideNaira.trim() && !discountApplies) {
         const override = Number(v.priceOverrideNaira);
         if (!Number.isFinite(override) || override < 500) {
           setSaveError(`Price override for ${size} / ${color} must be at least ₦500.`);
@@ -661,7 +737,14 @@ export function AdminProductsPanel({
       audience,
       ...(picksState ? { state: draft.state } : {}),
       ...(draft.productType ? { productType: draft.productType } : {}),
+      // The normal price. The stored price is worked out from the discount when it is saved.
       priceKobo: nairaToKobo(priceNum),
+      discountMode: choice,
+      ...(choice === "custom"
+        ? { discountPercent: customPercent, discountTagColor: draft.discountColor }
+        : choice === "default" && sellerDiscount
+          ? { discountPercent: sellerDiscount.percent, discountTagColor: sellerDiscount.tagColor }
+          : {}),
       images:
         images.length > 0
           ? images
@@ -680,9 +763,6 @@ export function AdminProductsPanel({
       tags: tags.length > 0 ? tags : [category],
       createdAt: original ? original.createdAt : now,
       updatedAt: now,
-      ...(compareNum !== undefined
-        ? { compareAtPriceKobo: nairaToKobo(compareNum) }
-        : {}),
     };
 
     try {
@@ -978,17 +1058,75 @@ export function AdminProductsPanel({
             </div>
             )}
 
-            <div>
-              <label className={labelClass}>Compare-at Price (optional)</label>
-              <input
-                type="number"
-                min={0}
-                value={draft.compareAtNaira}
-                onChange={(e) => patchDraft({ compareAtNaira: e.target.value })}
-                placeholder="Shows as crossed-out price"
-                className={inputClass}
-              />
-            </div>
+            {showDiscount && (
+              <div role="group" aria-label="Discount" className="rounded-xl border border-[#ECE8E1] bg-white p-3 sm:col-span-3">
+                <p className={labelClass}>Discount (optional)</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {discountOptions.map((option) => {
+                    const on = draft.discountChoice === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => patchDraft({ discountChoice: option.id })}
+                        className={`h-10 rounded-full border px-4 text-xs font-semibold transition ${
+                          on ? "border-brand bg-brand text-white" : "border-[#DED9D0] bg-white text-[#111111] hover:border-[#0F7A56]"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {draft.discountChoice === "custom" && (
+                  <div className="mt-3 flex flex-wrap items-end gap-4">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#6E6A63]">Percent off (1 to 90)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={90}
+                        value={draft.discountPercentInput}
+                        onChange={(e) => patchDraft({ discountPercentInput: e.target.value })}
+                        className="mt-1 h-9 w-28 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-2.5 text-xs text-[#111111]"
+                      />
+                    </div>
+                    <div>
+                      <p className="block text-[11px] font-semibold text-[#6E6A63]">Tag colour</p>
+                      <div className="mt-1 flex flex-wrap gap-2">
+                        {DISCOUNT_TAG_COLORS.map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            aria-label={`Tag colour ${c.name}`}
+                            aria-pressed={draft.discountColor === c.id}
+                            onClick={() => patchDraft({ discountColor: c.id })}
+                            className={`h-7 w-7 rounded-full border border-black/15 transition ${
+                              draft.discountColor === c.id ? "ring-2 ring-[#111111] ring-offset-2" : ""
+                            }`}
+                            style={{ backgroundColor: c.bg }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {discountPreview && (
+                  <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#4D4942]">
+                    Shoppers see
+                    <span className="font-bold text-[#0B5A40]">{formatNaira(discountPreview.saleKobo)}</span>
+                    <span className="text-[#9E9990] line-through">{formatNaira(discountPreview.normalKobo)}</span>
+                    <DiscountTag percent={discountPreview.percent} color={discountPreview.color} />
+                  </p>
+                )}
+                <p className="mt-2 text-[11px] text-[#6E6A63]">
+                  A discount covers every size and colour, so size prices are not used with one.
+                </p>
+              </div>
+            )}
 
             <div>
               <label className={labelClass}>Tags (comma separated)</label>
@@ -1406,6 +1544,7 @@ export function AdminProductsPanel({
           const isExpanded = expandedProductId === product.id;
           const totalStock = getProductTotalStock(product);
           const audience = productAudience(product);
+          const listDiscount = productDiscount(product, product.priceKobo);
 
           return (
             <div
@@ -1444,7 +1583,15 @@ export function AdminProductsPanel({
                       )
                     )}
                     <p className="text-xs text-[#6E6A63]">
-                      <span className="font-semibold text-[#111111]">{formatNaira(product.priceKobo)}</span> · {CATEGORY_NAME[product.category] ?? product.category} ·{" "}
+                      <span className="font-semibold text-[#111111]">{formatNaira(product.priceKobo)}</span>
+                      {listDiscount && (
+                        <>
+                          {" "}
+                          <span className="text-[#9E9990] line-through">{formatNaira(listDiscount.originalKobo)}</span>{" "}
+                          <DiscountTag percent={listDiscount.percent} color={listDiscount.color} />
+                        </>
+                      )}{" "}
+                      · {CATEGORY_NAME[product.category] ?? product.category} ·{" "}
                       {audience && !categoryAudience(product.category) && `${AUDIENCE_LABEL[audience]} · `}
                       {product.productType && `${productTypeName(product.productType)} · `}
                       <span className={`font-semibold ${totalStock === 0 ? "text-rose-700" : "text-[#111111]"}`}>

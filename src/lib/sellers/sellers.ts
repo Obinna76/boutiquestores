@@ -2,8 +2,9 @@ import "server-only";
 import { assertSelfieForApproval } from "@/lib/business/selfie-server";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { SELLER_AGREEMENT_VERSION } from "@/lib/sellers/agreement";
-import type { SellerApplicationInput, SellerProfileInput, SellerShopPhotoInput } from "@/lib/sellers/schema";
+import type { SellerApplicationInput, SellerDiscountInput, SellerProfileInput, SellerShopPhotoInput } from "@/lib/sellers/schema";
 import type { Seller, SellerStatus } from "@/types/store";
+import { applyDiscountToProducts } from "@/lib/discounts/apply-discount";
 import { toTitleCase } from "@/lib/utils/account-name";
 import type { SelfieRecord } from "@/lib/business/selfie-schema";
 
@@ -77,6 +78,30 @@ export async function updateSellerProfile(
   const changes = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined));
   await ref.update({ ...changes, updatedAt: new Date().toISOString() });
   return getSellerById(sellerId);
+}
+
+/**
+ * Saves a seller's discount settings and updates their products to match.
+ * - Off: every product goes back to its normal price.
+ * - On: products set to follow the default take the new percent and colour.
+ *   With `applyToAll`, products that have no discount choice of their own
+ *   also join the default. Custom and "no discount" products are left alone.
+ * Approval status is not changed; these updates are price-only.
+ */
+export async function updateSellerDiscount(sellerId: string, input: SellerDiscountInput): Promise<Seller | null> {
+  const db = requireDb();
+  const ref = db.collection(SELLERS_COLLECTION).doc(sellerId);
+  const snapshot = await ref.get();
+  if (!snapshot.exists) return null;
+
+  const now = new Date().toISOString();
+  const setting = { enabled: input.enabled, percent: input.percent, tagColor: input.tagColor };
+  await ref.update({ discount: setting, updatedAt: now });
+
+  const products = await db.collection("products").where("sellerId", "==", sellerId).get();
+  await applyDiscountToProducts(db, products.docs, input);
+
+  return { ...(snapshot.data() as Omit<Seller, "id">), id: sellerId, discount: setting, updatedAt: now };
 }
 
 export async function listSellers(): Promise<Seller[]> {

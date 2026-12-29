@@ -30,6 +30,8 @@ import { formatNaira } from "@/lib/utils/currency";
 import { buildProductWhatsAppUrl } from "@/lib/utils/whatsapp";
 import type { Product } from "@/types/store";
 import { ProductCard } from "@/components/shop/ProductCard";
+import { DiscountTag } from "@/components/shop/DiscountTag";
+import { productDiscount } from "@/lib/utils/discount";
 
 interface ProductDetailClientProps {
   product: Product;
@@ -62,10 +64,7 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
   const variantStock = activeVariant?.stock ?? 0;
   const isAvailable = Boolean(activeVariant && variantStock > 0);
 
-  const discountPercent =
-    product.compareAtPriceKobo && product.compareAtPriceKobo > activePriceKobo
-      ? Math.round((1 - activePriceKobo / product.compareAtPriceKobo) * 100)
-      : 0;
+  const discount = productDiscount(product, activePriceKobo);
 
   const audience = productAudience(product);
   const shopAudience = isShopAudience(audience) ? audience : undefined;
@@ -221,16 +220,14 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
               {product.name}
             </h1>
 
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <span className="text-2xl font-extrabold text-[#0B5A40] sm:text-3xl">{formatNaira(activePriceKobo)}</span>
-              {product.compareAtPriceKobo && (
-                <span className="text-base text-[#6E6A63] line-through">{formatNaira(product.compareAtPriceKobo)}</span>
-              )}
-              {discountPercent > 0 && (
-                <span className="rounded-full bg-lime px-3 py-1 text-xs font-bold text-brand">
-                  {discountPercent}% off
-                </span>
-              )}
+            <div className="mt-3 flex items-start gap-3">
+              <div className="flex flex-col">
+                <span className="text-2xl font-extrabold text-[#0B5A40] sm:text-3xl">{formatNaira(activePriceKobo)}</span>
+                {discount && (
+                  <span className="text-base text-[#6E6A63] line-through">{formatNaira(discount.originalKobo)}</span>
+                )}
+              </div>
+              {discount && <DiscountTag percent={discount.percent} color={discount.color} className="mt-1 text-sm" />}
             </div>
 
             <p className="mt-4 text-base leading-relaxed whitespace-pre-line text-[#5D5952]">{product.description}</p>

@@ -342,6 +342,15 @@ export function AdminDashboardClient() {
           </Link>
         </div>
 
+        {/* My shop: the store's own shop, always at the top of the menu */}
+        <Link
+          href="/admin/shop"
+          className="mt-6 flex items-center justify-between rounded-xl bg-lime px-3 py-2.5 text-xs font-semibold text-brand transition hover:brightness-95"
+        >
+          <span>My shop</span>
+          <ChevronLeft className="h-3.5 w-3.5 rotate-180" aria-hidden />
+        </Link>
+
         {/* Main Menu */}
         {NAV_GROUPS.map((group) => (
         <div key={group.label} className="mt-7">
@@ -583,15 +592,18 @@ export function AdminDashboardClient() {
             {activeTab === "confirm_payment" && <AdminConfirmPaymentPanel orders={orders} />}
 
             {activeTab === "products" && (
-              <AdminProductsPanel
-                products={products}
-                onReviewProduct={saveProductReview}
-                onLabelProduct={saveProductLabels}
-                onUpdateVariantStock={updateVariantStock}
-                onTogglePublished={toggleProductPublished}
-                onAddProduct={addProduct}
-                onUpdateProduct={updateProduct}
-              />
+              <div className="space-y-4">
+                <AdminProductsPanel
+                  products={products}
+                  onReviewProduct={saveProductReview}
+                  onLabelProduct={saveProductLabels}
+                  onUpdateVariantStock={updateVariantStock}
+                  onTogglePublished={toggleProductPublished}
+                  onAddProduct={addProduct}
+                  onUpdateProduct={updateProduct}
+                  sellerDiscount={settings.discount}
+                />
+              </div>
             )}
 
             {activeTab === "sellers" && (

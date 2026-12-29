@@ -11,6 +11,8 @@ import { formatCompactCount } from "@/lib/utils/format-count";
 import { getProductTotalStock, getUniqueColors, productStateId } from "@/lib/utils/catalog";
 import { useAccountStore } from "@/lib/store/account-store";
 import { stateName } from "@/lib/constants/nigeria-states";
+import { productDiscount } from "@/lib/utils/discount";
+import { DiscountTag } from "@/components/shop/DiscountTag";
 
 interface ProductCardProps {
   product: Product;
@@ -43,6 +45,7 @@ export function ProductCard({
     toggleLike(product.id, baseLikeTotal);
   }
 
+  const discount = productDiscount(product, product.priceKobo);
   const uniqueColors = getUniqueColors(product.variants);
   const [selectedColor, setSelectedColor] = useState<string>(
     uniqueColors[0]?.color ?? "",
@@ -161,15 +164,18 @@ export function ProductCard({
             </p>
           )}
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 px-1">
-          <span className="text-sm font-bold text-[#0B5A40]">
-            {formatNaira(product.priceKobo)}
-          </span>
-          {product.compareAtPriceKobo && (
-            <span className="text-xs text-[#9E9990] line-through">
-              {formatNaira(product.compareAtPriceKobo)}
+        <div className="mt-0.5 flex items-start justify-between gap-2 px-1">
+          <div className="flex min-w-0 flex-col">
+            <span className="text-sm font-bold text-[#0B5A40]">
+              {formatNaira(product.priceKobo)}
             </span>
-          )}
+            {discount && (
+              <span className="text-xs text-[#9E9990] line-through">
+                {formatNaira(discount.originalKobo)}
+              </span>
+            )}
+          </div>
+          {discount && <DiscountTag percent={discount.percent} color={discount.color} className="shrink-0" />}
         </div>
         {uniqueColors.length > 0 && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1">

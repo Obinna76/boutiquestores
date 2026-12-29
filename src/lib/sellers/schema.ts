@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isNigerianStateId } from "@/lib/constants/nigeria-states";
 import { normalizeNigerianWhatsApp } from "@/lib/utils/whatsapp";
+import { DISCOUNT_TAG_COLORS, type DiscountTagColorId } from "@/lib/utils/discount";
 import { selfieSubmitSchema } from "@/lib/business/selfie-schema";
 
 const shopFrontImageSchema = z.object({
@@ -52,3 +53,17 @@ export type SellerProfileInput = z.infer<typeof sellerProfileSchema>;
 /** A seller changes only the shop-front photo shown on the landing page. */
 export const sellerShopPhotoSchema = z.object({ shopFrontImage: shopFrontImageSchema });
 export type SellerShopPhotoInput = z.infer<typeof sellerShopPhotoSchema>;
+
+export const discountTagColorSchema = z.custom<DiscountTagColorId>(
+  (value) => DISCOUNT_TAG_COLORS.some((c) => c.id === value),
+  "Choose a tag colour.",
+);
+
+/** A seller's discount settings. `applyToAll` only matters when switching on or changing the default. */
+export const sellerDiscountSchema = z.object({
+  enabled: z.boolean(),
+  percent: z.number().int().min(1, "Discount must be at least 1%.").max(90, "Discount can be at most 90%."),
+  tagColor: discountTagColorSchema,
+  applyToAll: z.boolean().optional(),
+});
+export type SellerDiscountInput = z.infer<typeof sellerDiscountSchema>;

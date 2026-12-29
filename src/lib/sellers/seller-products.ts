@@ -5,6 +5,9 @@ import { categoryAudience, productAudience } from "@/lib/utils/audience";
 import { PRODUCT_TYPE_SLUGS, typesForCategory } from "@/lib/constants/product-types";
 import type { CategorySlug, Product, ProductLabels, ProductType } from "@/types/store";
 import { getSellerById } from "@/lib/sellers/sellers";
+import { discountTagColorSchema } from "@/lib/sellers/schema";
+import { discountedKobo, type DiscountTagColorId } from "@/lib/utils/discount";
+import type { Seller } from "@/types/store";
 
 const PRODUCTS = "products";
 const SELLER_IMAGE_MARKER = "/ogobest/sellers/";
@@ -48,8 +51,12 @@ export const sellerProductSchema = z.object({
   category: z.enum(["womens-wear", "mens-wear", "shoes", "bags", "accessories"]),
   audience: z.enum(["women", "men", "unisex"]).optional(),
   productType: z.enum(PRODUCT_TYPE_SLUGS).optional(),
+  /** The normal price, before any discount. The server works out the sale price. */
   priceKobo: z.number().int().min(50000, "Price must be at least ₦500."),
-  compareAtPriceKobo: z.number().int().min(0).optional(),
+  /** "default" follows the seller's discount settings; "custom" uses the percent here; "none" has no discount. */
+  discountMode: z.enum(["default", "custom", "none"]).optional(),
+  discountPercent: z.number().int().min(1, "Discount must be at least 1%.").max(90, "Discount can be at most 90%.").optional(),
+  discountTagColor: discountTagColorSchema.optional(),
   images: z.array(imageSchema).min(1, "Upload at least one product photo.").max(6),
   variants: z.array(variantSchema).min(1, "Add at least one size and colour.").max(200),
   tags: z.array(z.string().max(40)).max(20),
@@ -89,6 +96,64 @@ function parseInput(input: unknown): SellerProductInput {
   return { ...parsed.data, audience };
 }
 
+type DiscountFields = Partial<Pick<Product, "priceKobo" | "compareAtPriceKobo" | "discountMode" | "discountPercent" | "discountTagColor">> & {
+  variants?: SellerProductInput["variants"];
+};
+
+/**
+ * Works out the stored prices and discount fields from the seller's current settings.
+ * The browser's view of the discount is never trusted.
+ */
+function resolveDiscount(data: SellerProductInput, seller: Seller | null): { discounted: boolean; fields: DiscountFields } {
+  const setting = seller?.discount;
+  const mode = data.discountMode ?? "default";
+  if (!setting?.enabled || mode === "none") {
+    return {
+      discounted: false,
+      fields: { priceKobo: data.priceKobo, ...(mode === "none" ? { discountMode: "none" as const } : {}) },
+    };
+  }
+
+  let percent: number;
+  let color: DiscountTagColorId;
+  let storedMode: "default" | "custom";
+  if (mode === "custom") {
+    if (!data.discountPercent) throw new SellerProductError("Choose a discount percent or pick no discount.", 400);
+    percent = data.discountPercent;
+    color = data.discountTagColor ?? setting.tagColor;
+    storedMode = "custom";
+  } else {
+    percent = setting.percent;
+    color = setting.tagColor;
+    storedMode = "default";
+  }
+
+  const salePrice = discountedKobo(data.priceKobo, percent);
+  if (salePrice < 50000) throw new SellerProductError("With this discount the price would be under ₦500.", 400);
+
+  return {
+    discounted: true,
+    fields: {
+      priceKobo: salePrice,
+      compareAtPriceKobo: data.priceKobo,
+      discountMode: storedMode,
+      discountPercent: percent,
+      discountTagColor: color,
+      // Size and colour prices are not discounted separately, so one discount covers them all.
+      variants: data.variants.map((v) => {
+        const variant = { ...v };
+        delete variant.priceOverrideKobo;
+        return variant;
+      }),
+    },
+  };
+}
+
+/** Removes undefined values, which Firestore refuses to store. */
+function withoutUndefined<T extends object>(value: T): T {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+}
+
 /** Products a seller has posted, newest first. */
 export async function listSellerProducts(sellerId: string): Promise<Product[]> {
   const snapshot = await requireDb().collection(PRODUCTS).where("sellerId", "==", sellerId).get();
@@ -103,8 +168,14 @@ export async function createSellerProduct(sellerId: string, input: unknown): Pro
   if (!data.id.startsWith("prod-")) throw new SellerProductError("Invalid product ID.", 400);
   const seller = await getSellerById(sellerId);
   const now = new Date().toISOString();
-  const product: Product = {
-    ...data,
+  const base: SellerProductInput = { ...data };
+  delete base.discountMode;
+  delete base.discountPercent;
+  delete base.discountTagColor;
+  const pricing = resolveDiscount(data, seller);
+  const product: Product = withoutUndefined({
+    ...base,
+    ...pricing.fields,
     sellerId,
     // Products are sold from the seller's state, so the shop filter can use it.
     ...(seller?.state ? { state: seller.state } : {}),
@@ -115,7 +186,7 @@ export async function createSellerProduct(sellerId: string, input: unknown): Pro
     likeBoost: 0,
     createdAt: now,
     updatedAt: now,
-  };
+  }) as Product;
   try {
     await requireDb().collection(PRODUCTS).doc(data.id).create(product);
   } catch {
@@ -135,21 +206,29 @@ export async function updateSellerProduct(sellerId: string, productId: string, i
   if (!existing || existing.sellerId !== sellerId) throw new SellerProductError("Product not found.", 404);
 
   // The location always follows the seller's profile.
-  const sellerState = (await getSellerById(sellerId))?.state;
-  const { compareAtPriceKobo: _ignored, ...rest } = existing;
-  void _ignored;
-  const product: Product = {
+  const seller = await getSellerById(sellerId);
+  const sellerState = seller?.state;
+  // Drop the old discount fields; the new ones come from `resolveDiscount`.
+  const rest: Product = { ...existing };
+  delete rest.compareAtPriceKobo;
+  delete rest.discountMode;
+  delete rest.discountPercent;
+  delete rest.discountTagColor;
+  const base: SellerProductInput = { ...data };
+  delete base.discountMode;
+  delete base.discountPercent;
+  delete base.discountTagColor;
+  const pricing = resolveDiscount(data, seller);
+  const product: Product = withoutUndefined({
     ...rest,
-    ...data,
+    ...base,
+    ...pricing.fields,
     ...(sellerState ? { state: sellerState } : {}),
-    compareAtPriceKobo: data.compareAtPriceKobo,
     productType: data.productType,
     isPublished: false,
     reviewStatus: "pending",
     updatedAt: new Date().toISOString(),
-  };
-  if (product.compareAtPriceKobo === undefined) delete product.compareAtPriceKobo;
-  if (product.productType === undefined) delete product.productType;
+  }) as Product;
   await ref.set(product);
   return product;
 }

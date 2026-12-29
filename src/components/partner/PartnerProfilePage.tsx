@@ -5,13 +5,14 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Lock } from "lucide-react";
 import { useAccountStore } from "@/lib/store/account-store";
 import { fetchMyRider, updateMyRider } from "@/lib/riders/client";
-import { fetchMySeller, updateMySeller } from "@/lib/sellers/client";
+import { fetchMySeller, updateMyDiscount, updateMySeller } from "@/lib/sellers/client";
 import { fetchMyOfficer, updateMyOfficer } from "@/lib/officers/client";
 import { RIDER_VEHICLES } from "@/lib/riders/schema";
 import { stateName } from "@/lib/constants/nigeria-states";
 import type { CollectionOfficer, PayoutBankAccount, Rider, Seller } from "@/types/store";
 import { PayoutAccountCard, PayoutAccountPrompt } from "@/components/partner/PayoutAccountCard";
 import { PayoutHistory } from "@/components/partner/PayoutHistory";
+import { DiscountSettingsCard } from "@/components/partner/DiscountSettingsCard";
 import { ErrorLine, NoticeLine, PartnerCard, PartnerHeader, StatusBadge, inputClass, labelClass } from "@/components/partner/ui";
 
 export type PartnerRole = "rider" | "seller" | "collection";
@@ -229,6 +230,17 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
 
       {(role === "seller" || role === "rider") && (
         <>
+          {role === "seller" && (
+            <DiscountSettingsCard
+              saved={(record as Seller).discount}
+              subject="your products"
+              saveDiscount={async (input) => {
+                const updated = await updateMyDiscount(input);
+                setRecord(updated);
+                return updated.discount ?? { enabled: input.enabled, percent: input.percent, tagColor: input.tagColor };
+              }}
+            />
+          )}
           <PayoutAccountPrompt bank={(record as Rider | Seller).bank} onSaved={onBankSaved} />
           <PayoutAccountCard bank={(record as Rider | Seller).bank} onSaved={onBankSaved} />
           <PayoutHistory />

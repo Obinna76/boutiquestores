@@ -158,7 +158,7 @@ export function SellerDashboard() {
               {tab === "products" && (
                 <div className="space-y-4">
                   <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">Products</h2>
-                  <SellerProductsTab />
+                  <SellerProductsTab sellerDiscount={seller.discount} />
                 </div>
               )}
               {tab === "orders" && (
@@ -179,7 +179,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return <div className="space-y-6">{children}</div>;
 }
 
-function SellerProductsTab() {
+function SellerProductsTab({ sellerDiscount }: { sellerDiscount: Seller["discount"] }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -218,6 +218,7 @@ function SellerProductsTab() {
         <AdminProductsPanel
           products={products}
           sellerMode
+          sellerDiscount={sellerDiscount}
           imagePurpose="seller-product"
           onAddProduct={async (product) => replaceProduct(await createSellerProductRequest(product))}
           onUpdateProduct={async (product) => replaceProduct(await updateSellerProductRequest(product))}
