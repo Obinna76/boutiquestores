@@ -83,6 +83,18 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
   const openAuth = useAccountStore((state) => state.openAuth);
   const isSignedIn = accountStatus === "signed_in";
   const backTimer = useRef<number | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  // Publish the header's height so content can stick directly below it (see --header-h).
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const publish = () => document.documentElement.style.setProperty("--header-h", `${header.offsetHeight}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
 
   // Clear a pending back navigation if the navbar goes away or the page changes.
   useEffect(() => {
@@ -142,7 +154,7 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
   }
 
   return (
-    <header className="sticky top-0 z-40 bg-surface">
+    <header ref={headerRef} className="sticky top-0 z-40 bg-surface">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
         {/* Left: Mobile Menu (or Back outside the landing page) + Brand Wordmark */}
         <div className="flex items-center gap-3">

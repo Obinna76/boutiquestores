@@ -69,7 +69,8 @@ export function ShopCatalogClient({ products, filters }: { products: Product[]; 
           subtitle={subtitle}
         />
 
-        <div className="mt-4">
+        {/* Sticks just below the navbar while scrolling. */}
+        <div className="sticky top-[var(--header-h,8rem)] z-30 mt-4 bg-surface py-2">
           <AudienceTabs tabs={tabs} active={categoryAudience(filters.category) ?? audience} />
         </div>
         {types.length > 0 && (
