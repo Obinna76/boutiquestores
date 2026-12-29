@@ -116,7 +116,7 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
         })}
 
         {/* Filters and sort share one bordered control */}
-        <div className="inline-flex shrink-0 items-center overflow-hidden rounded-full border border-[#DED9D0] text-sm font-semibold whitespace-nowrap">
+        <div className="hidden shrink-0 items-center overflow-hidden rounded-full border border-[#DED9D0] text-sm font-semibold whitespace-nowrap sm:inline-flex">
           <button
             type="button"
             onClick={() => setFilterOpen((open) => !open)}

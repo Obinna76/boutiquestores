@@ -1,14 +1,16 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { SearchX, X } from "lucide-react";
 import { CATEGORIES } from "@/lib/constants/store";
 import { stateName } from "@/lib/constants/nigeria-states";
-import { filterAndSortProducts, type CatalogSortOption } from "@/lib/utils/catalog";
+import { filterAndSortProducts, getUniqueColors, getUniqueSizes, type CatalogSortOption } from "@/lib/utils/catalog";
 import { audienceTabs, categoryAudience, listingTitle, type ShopAudience } from "@/lib/utils/audience";
 import { typesForCategory } from "@/lib/constants/product-types";
 import type { CategorySlug, Product, ProductType } from "@/types/store";
 import { AudienceTabs } from "@/components/shop/AudienceTabs";
 import { ProductTypeLinks } from "@/components/shop/ProductTypeLinks";
 import { ProductCard } from "@/components/shop/ProductCard";
+import { ShopFilterSort } from "@/components/shop/ShopFilterSort";
 import { DashHero } from "@/components/ui/dashboard-cards";
 
 /** Everything the shop shows comes from the URL, set by the top navigation bar. */
@@ -48,6 +50,9 @@ export function ShopCatalogClient({ products, filters }: { products: Product[]; 
     ...types.map((t) => [t.slug, shopHref({ ...filters, productType: t.slug })]),
   ]);
 
+  const allVariants = products.flatMap((p) => p.variants);
+  const sizes = getUniqueSizes(allVariants);
+  const colors = getUniqueColors(allVariants);
   const category = CATEGORIES.find((c) => c.slug === filters.category);
   const chips = activeChips(filters);
   // Women, men or a type was chosen and nothing else is narrowing the list.
@@ -69,9 +74,12 @@ export function ShopCatalogClient({ products, filters }: { products: Product[]; 
           subtitle={subtitle}
         />
 
-        {/* Sticks just below the navbar while scrolling. */}
-        <div className="sticky top-[var(--header-h,8rem)] z-30 mt-4 bg-surface py-2">
+        {/* Sticks just below the navbar while scrolling. Filters and sort sit beside the tabs on phones. */}
+        <div className="sticky top-[var(--header-h,8rem)] z-30 mt-4 flex flex-wrap items-center gap-2 bg-surface py-2">
           <AudienceTabs tabs={tabs} active={categoryAudience(filters.category) ?? audience} />
+          <Suspense fallback={null}>
+            <ShopFilterSort sizes={sizes} colors={colors} className="sm:hidden" />
+          </Suspense>
         </div>
         {types.length > 0 && (
           <div className="mt-3">
