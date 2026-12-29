@@ -460,7 +460,7 @@ export function SupportChat() {
         onClick={() => setPanelOpen(!open)}
         aria-label={open ? "Close store assistant" : `Open store assistant${unreadCount ? `, ${unreadCount} new message${unreadCount > 1 ? "s" : ""}` : ""}`}
         aria-expanded={open}
-        className="fixed bottom-4 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-ink text-white shadow-lg transition hover:scale-105"
+        className="fixed bottom-4 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-lime shadow-lg ring-4 ring-lime/40 transition hover:scale-105 hover:bg-brand-hover"
       >
         {open ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
         {!open && unreadCount > 0 && (
