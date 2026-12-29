@@ -26,8 +26,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { absolute: title },
     description,
     robots: { index: false },
-    openGraph: { type: "website", title, description, images: ["/images/share-boutique-stores.jpg"] },
-    twitter: { card: "summary_large_image", title, description, images: ["/images/share-boutique-stores.jpg"] },
+    openGraph: { type: "website", title, description, images: ["/images/referral-share-1200x630.png"] },
+    twitter: { card: "summary_large_image", title, description, images: ["/images/referral-share-1200x630.png"] },
   };
 }
 

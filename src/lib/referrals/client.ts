@@ -1,5 +1,6 @@
 "use client";
 
+import { SITE_URL } from "@/lib/constants/site";
 import type { User } from "firebase/auth";
 import { getClientAuth } from "@/lib/firebase/client";
 import { REFERRAL_WINDOW_DAYS, parseReferralCode, type MyReferrals } from "@/lib/referrals/model";
@@ -108,5 +109,6 @@ export async function releaseHeldWallet(): Promise<number> {
 
 /** The short link people share. "www." is dropped because the short address redirects there. */
 export function referralLink(code: string): string {
-  return `${window.location.origin.replace("://www.", "://")}/${code}`;
+  // The www address itself, not the bare domain, which redirects. Link previews need the page to answer directly.
+  return `${SITE_URL}/${code}`;
 }
