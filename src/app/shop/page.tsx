@@ -8,7 +8,7 @@ import type { CategorySlug } from "@/types/store";
 import type { CatalogSortOption } from "@/lib/utils/catalog";
 import { ShopCatalogClient, type ShopFilters } from "@/components/shop/ShopCatalogClient";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export const metadata: Metadata = {
   title: "Shop All Styles",

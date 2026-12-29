@@ -5,7 +5,7 @@ import { SELLERS_COLLECTION } from "@/lib/sellers/sellers";
 import { stateName } from "@/lib/constants/nigeria-states";
 import { assignShopSlugs } from "@/lib/sellers/shop-slug";
 
-const SHOPS_TTL_SECONDS = 300;
+const SHOPS_TTL_SECONDS = 1800;
 
 /** The public face of an approved shop. Contact, bank and identity fields never leave the server. */
 export interface PublicShop {

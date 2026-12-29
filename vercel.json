@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/complete-orders",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/expire-support-chats",
+      "schedule": "0 3 * * *"
     }
   ]
 }

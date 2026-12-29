@@ -5,7 +5,7 @@ import { TrustStrip } from "@/components/home/TrustStrip";
 import { STORE_INFO } from "@/lib/constants/store";
 import { ShopPromoCard } from "@/components/shop/ShopPromoCard";
 
-export const revalidate = 60;
+export const revalidate = 1800;
 
 export default async function HomePage() {
   return (

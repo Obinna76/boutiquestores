@@ -4,7 +4,7 @@ import { CATEGORIES, STORE_INFO } from "@/lib/constants/store";
 import { getPublishedProducts } from "@/lib/data/products";
 import { ShopCatalogClient } from "@/components/shop/ShopCatalogClient";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export function generateStaticParams() {
   return CATEGORIES.map((cat) => ({ category: cat.slug }));
