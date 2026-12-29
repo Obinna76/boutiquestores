@@ -33,7 +33,7 @@ interface Message {
 
 const SEEN_KEY = "9ja-support-seen";
 
-const POLL_MS = 3000;
+const POLL_MS = 15000;
 
 const GREETING: Message = {
   id: "bot-greeting",
@@ -166,8 +166,19 @@ export function SupportChat() {
   // Poll while a live chat is waiting or active.
   useEffect(() => {
     if (!chat || !liveActive) return;
-    const timer = window.setInterval(pollOnce, POLL_MS);
+    const timer = window.setInterval(() => { if (!document.hidden) pollOnce(); }, POLL_MS);
     return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat?.chatId, liveActive]);
+
+  // Check straight away when the tab comes back into view, instead of waiting for the next tick.
+  useEffect(() => {
+    if (!chat || !liveActive) return;
+    function onVisible() {
+      if (!document.hidden) pollOnce();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat?.chatId, liveActive]);
 

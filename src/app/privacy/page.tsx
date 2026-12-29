@@ -16,6 +16,7 @@ export default function PrivacyPage() {
       <PolicySection heading="What we collect">
         <p>When you place an order we collect your full name, phone or WhatsApp number, email address, delivery state, and street address with landmark. We also keep your order history and its payment status.</p>
         <p>If you create an account we keep your sign-in details and any saved delivery address. Your cart and in-progress checkout are kept in your browser for the current tab only.</p>
+        <p>If you chat with our support team, we keep your name, email address and the messages in that chat.</p>
         <p>
           Sellers and riders also give us business or personal details, a bank account for payouts, and a live selfie taken when they register. These are used only to verify their identity and to pay them.
         </p>
@@ -53,6 +54,7 @@ export default function PrivacyPage() {
         <p>
           We keep your information only for as long as we need it to deliver your orders, handle payments, refunds and disputes, run your account, and meet our legal and accounting duties. The same applies to the details and documents that sellers and riders give us. When we no longer need information, we delete it.
         </p>
+        <p>Support chats are deleted automatically 24 hours after the last message in them.</p>
       </PolicySection>
 
       <PolicySection heading="Your choices">

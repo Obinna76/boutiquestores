@@ -10,8 +10,8 @@ import {
 } from "@/lib/support/admin-client";
 import type { SupportMessage } from "@/lib/support/client";
 
-const LIST_MS = 5000;
-const THREAD_MS = 3000;
+const LIST_MS = 30000;
+const THREAD_MS = 15000;
 
 function timeLabel(iso: string) {
   return new Date(iso).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
@@ -70,7 +70,7 @@ export function AdminSupportPanel() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load of the chat list, then polling
     refreshList();
-    const timer = window.setInterval(refreshList, LIST_MS);
+    const timer = window.setInterval(() => { if (!document.hidden) refreshList(); }, LIST_MS);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -81,8 +81,19 @@ export function AdminSupportPanel() {
     setMessages([]);
     setChat(null);
     refreshThread(selectedId);
-    const timer = window.setInterval(() => refreshThread(selectedId), THREAD_MS);
+    const timer = window.setInterval(() => { if (!document.hidden) refreshThread(selectedId); }, THREAD_MS);
     return () => window.clearInterval(timer);
+  }, [selectedId]);
+
+  // Refresh straight away when the tab comes back into view, instead of waiting for the next tick.
+  useEffect(() => {
+    function onVisible() {
+      if (document.hidden) return;
+      refreshList();
+      if (selectedId) refreshThread(selectedId);
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, [selectedId]);
 
   useEffect(() => {

@@ -10,7 +10,7 @@ import { SellerShopHero } from "@/components/sellers/SellerShopHero";
 import { socialImageUrl } from "@/lib/cloudinary/image";
 import { STORE_INFO } from "@/lib/constants/store";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 type Props = { params: Promise<{ slug: string }> };
 

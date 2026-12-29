@@ -9,7 +9,7 @@ import { STORE_INFO } from "@/lib/constants/store";
 import { formatNaira } from "@/lib/utils/currency";
 import { ProductDetailClient } from "@/components/shop/ProductDetailClient";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export async function generateStaticParams() {
   const products = await getPublishedProducts();

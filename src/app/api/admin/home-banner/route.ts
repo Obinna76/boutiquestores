@@ -1,8 +1,8 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/firebase/require-admin";
 import { homeBannerSchema } from "@/lib/home-banner/schema";
-import { readBannerImages, saveBannerImages } from "@/lib/home-banner/server";
+import { BANNER_CACHE_TAG, readBannerImages, saveBannerImages } from "@/lib/home-banner/server";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +28,7 @@ export async function PUT(request: Request) {
   }
   try {
     await saveBannerImages(parsed.data.images);
+    updateTag(BANNER_CACHE_TAG);
     revalidatePath("/");
     return NextResponse.json({ ok: true });
   } catch (error) {
