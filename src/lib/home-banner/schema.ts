@@ -2,10 +2,6 @@ import { z } from "zod";
 
 export const MAX_BANNER_IMAGES = 6;
 
-/** Shown until an admin saves their own pictures. Files in /public. */
-export const DEFAULT_BANNER_IMAGES: string[] = ["/images/banner-outfit-1.webp", "/images/banner-outfit-2.webp"];
-
-/** Pictures for the landing page collection banner, in the order they are shown. */
 export const homeBannerSchema = z.object({
   images: z
     .array(
@@ -14,7 +10,7 @@ export const homeBannerSchema = z.object({
         .trim()
         .max(500)
         .refine(
-          (url) => url.startsWith("https://res.cloudinary.com/") || DEFAULT_BANNER_IMAGES.includes(url),
+          (url) => url.startsWith("https://res.cloudinary.com/"),
           "Use pictures uploaded through this page.",
         ),
     )

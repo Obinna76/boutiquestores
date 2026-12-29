@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { BannerSlides } from "@/components/home/BannerSlides";
-import { DEFAULT_BANNER_IMAGES } from "@/lib/home-banner/schema";
 import { readBannerImages } from "@/lib/home-banner/server";
 
-/** The pictures are chosen on the admin Landing page tab. A failed read shows the defaults instead of breaking the page. */
+/** The pictures are chosen on the admin Landing page tab. A failed read shows no pictures instead of breaking the page. */
 export async function CollectionBanner() {
   const images = await readBannerImages().catch((error) => {
     console.error("[home-banner]", error);
-    return DEFAULT_BANNER_IMAGES;
+    return [] as string[];
   });
 
   return (

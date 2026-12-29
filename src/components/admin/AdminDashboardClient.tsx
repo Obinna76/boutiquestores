@@ -46,13 +46,16 @@ import { AdminSettingsPanel } from "@/components/admin/AdminSettingsPanel";
 import { AdminPayoutsPanel } from "@/components/admin/AdminPayoutsPanel";
 import { AdminLandingPagePanel } from "@/components/admin/AdminLandingPagePanel";
 import { AdminPromotionsPanel } from "@/components/admin/AdminPromotionsPanel";
+import { AdminSupportPanel } from "@/components/admin/AdminSupportPanel";
+import { MessagesSquare } from "lucide-react";
+import { fetchOpenSupportChats } from "@/lib/support/admin-client";
 import { AnimatePresence, motion, LayoutGroup } from "motion/react";
 import { DashLoading, DashMotion, FadeSection } from "@/components/ui/motion";
 
-type AdminTab = "overview" | "orders" | "store_orders" | "riders" | "officers" | "confirm_payment" | "products" | "sellers" | "collection" | "ready_delivery" | "payouts" | "promotions" | "landing" | "customers" | "settings";
+type AdminTab = "overview" | "orders" | "store_orders" | "riders" | "officers" | "confirm_payment" | "products" | "sellers" | "collection" | "ready_delivery" | "payouts" | "promotions" | "landing" | "customers" | "settings" | "support";
 
 const NAV_GROUPS: { label: string; tabs: AdminTab[] }[] = [
-  { label: "Store", tabs: ["overview", "orders", "store_orders", "confirm_payment", "products"] },
+  { label: "Store", tabs: ["overview", "orders", "store_orders", "confirm_payment", "products", "support"] },
   { label: "Delivery", tabs: ["collection", "ready_delivery", "riders", "officers"] },
   { label: "Business", tabs: ["sellers", "payouts", "promotions", "landing", "customers", "settings"] },
 ];
@@ -70,6 +73,26 @@ export function AdminDashboardClient() {
   const isClient = useIsClient();
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get("tab");
+  // Customers waiting for a specialist. Shown as the count on the Live support icon.
+  const [waitingSupportCount, setWaitingSupportCount] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    async function loadWaiting() {
+      try {
+        const chats = await fetchOpenSupportChats();
+        if (!cancelled) setWaitingSupportCount(chats.filter((chat) => chat.status === "waiting").length);
+      } catch {
+        // Not signed in yet, or offline. The count stays at its last value.
+      }
+    }
+    loadWaiting();
+    const timer = window.setInterval(loadWaiting, 5000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
   const [activeTab, setActiveTab] = useState<AdminTab>(
     requestedTab === "collection" || requestedTab === "store_orders" || requestedTab === "riders" || requestedTab === "officers" ||requestedTab === "ready_delivery" || requestedTab === "sellers" || requestedTab === "orders" ? requestedTab : "overview",
   );
@@ -248,6 +271,12 @@ export function AdminDashboardClient() {
       label: "Our Store Orders",
       icon: Store,
       badge: storeOrdersNeedingAction,
+    },
+    {
+      id: "support",
+      label: "Live support",
+      icon: MessagesSquare,
+      badge: waitingSupportCount,
     },
     {
       id: "confirm_payment",
@@ -534,6 +563,7 @@ export function AdminDashboardClient() {
             {activeTab === "riders" && <AdminRidersPanel />}
             {activeTab === "payouts" && <AdminPayoutsPanel />}
             {activeTab === "promotions" && <AdminPromotionsPanel />}
+            {activeTab === "support" && <AdminSupportPanel />}
             {activeTab === "landing" && <AdminLandingPagePanel />}
             {activeTab === "officers" && <AdminOfficersPanel />}
 

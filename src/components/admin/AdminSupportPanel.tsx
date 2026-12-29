@@ -1,0 +1,274 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  deleteSupportChat,
+  fetchAdminSupportChat,
+  fetchOpenSupportChats,
+  runSupportAction,
+  type AdminSupportChat,
+} from "@/lib/support/admin-client";
+import type { SupportMessage } from "@/lib/support/client";
+
+const LIST_MS = 5000;
+const THREAD_MS = 3000;
+
+function timeLabel(iso: string) {
+  return new Date(iso).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
+}
+
+const STATUS_STYLE: Record<AdminSupportChat["status"], string> = {
+  waiting: "bg-amber-100 text-amber-800",
+  live: "bg-emerald-100 text-emerald-800",
+  closed: "bg-gray-100 text-gray-600",
+};
+
+const STATUS_LABEL: Record<AdminSupportChat["status"], string> = {
+  waiting: "Waiting",
+  live: "Live",
+  closed: "Closed",
+};
+
+/** Admin inbox for live support. Waiting chats wait for a specialist to join. Chats are removed 24 hours after their last activity. */
+export function AdminSupportPanel() {
+  const [chats, setChats] = useState<AdminSupportChat[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<SupportMessage[]>([]);
+  const [chat, setChat] = useState<AdminSupportChat | null>(null);
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const lastAtRef = useRef<string | undefined>(undefined);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  async function refreshList() {
+    try {
+      setChats(await fetchOpenSupportChats());
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load chats.");
+    }
+  }
+
+  async function refreshThread(chatId: string) {
+    try {
+      const result = await fetchAdminSupportChat(chatId, lastAtRef.current);
+      if (result.messages.length) {
+        lastAtRef.current = result.messages[result.messages.length - 1].createdAt;
+        setMessages((current) => {
+          const seen = new Set(current.map((m) => m.id));
+          const fresh = result.messages.filter((m) => !seen.has(m.id));
+          return fresh.length ? [...current, ...fresh] : current;
+        });
+      }
+      setChat(result.chat);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load this chat.");
+    }
+  }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load of the chat list, then polling
+    refreshList();
+    const timer = window.setInterval(refreshList, LIST_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    lastAtRef.current = undefined;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the old thread when another chat is selected
+    setMessages([]);
+    setChat(null);
+    refreshThread(selectedId);
+    const timer = window.setInterval(() => refreshThread(selectedId), THREAD_MS);
+    return () => window.clearInterval(timer);
+  }, [selectedId]);
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages]);
+
+  async function removeChat() {
+    if (!selectedId) return;
+    if (!window.confirm("Delete this chat and all its messages? This cannot be undone.")) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteSupportChat(selectedId);
+      setSelectedId(null);
+      await refreshList();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete this chat. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function act(body: Parameters<typeof runSupportAction>[1]) {
+    if (!selectedId) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await runSupportAction(selectedId, body);
+      if (body.action === "reply") setDraft("");
+      lastAtRef.current = undefined;
+      setMessages([]);
+      await refreshThread(selectedId);
+      await refreshList();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That did not work. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const isMine = chat?.status === "live";
+  const isWaiting = chat?.status === "waiting";
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+      <section className="rounded-2xl border border-[#E5E1D8] bg-white">
+        <header className="border-b border-[#E5E1D8] px-4 py-3">
+          <h2 className="text-sm font-semibold text-ink">Support chats</h2>
+          <p className="text-xs text-[#6E6A63]">{chats.length} open</p>
+        </header>
+        {error && <p className="border-b border-red-100 bg-red-50 px-4 py-2 text-xs text-red-700">{error}</p>}
+        {chats.length === 0 && !error && <p className="px-4 py-6 text-sm text-[#6E6A63]">No open chats. New requests appear here.</p>}
+        <ul className="max-h-[70vh] divide-y divide-[#E5E1D8] overflow-y-auto">
+          {chats.map((item) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                onClick={() => setSelectedId(item.id)}
+                className={`w-full px-4 py-3 text-left hover:bg-[#F7F5F2] ${selectedId === item.id ? "bg-[#F7F5F2]" : ""}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-sm font-semibold text-ink">{item.customerName || "Customer"}</span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${STATUS_STYLE[item.status]}`}>
+                    {STATUS_LABEL[item.status]}
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-[#6E6A63]">{item.customerEmail}</p>
+                <p className="mt-0.5 text-[10px] font-medium text-[#9A958C]">
+                  {item.customerIsAccount ? "Signed-in account" : "Guest"} · #{item.id.slice(0, 6).toUpperCase()}
+                </p>
+                <p className="mt-1 truncate text-xs text-[#6E6A63]">{item.lastMessage || "No messages yet"}</p>
+                <p className="mt-1 text-[10px] text-[#9A958C]">{timeLabel(item.updatedAt)}</p>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex min-h-[60vh] flex-col rounded-2xl border border-[#E5E1D8] bg-white">
+        {!selectedId && <p className="m-auto px-6 text-sm text-[#6E6A63]">Select a chat to read it. Join a waiting chat to reply to the customer.</p>}
+
+        {selectedId && (
+          <>
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E1D8] px-4 py-3">
+              <div>
+                <h2 className="text-sm font-semibold text-ink">{chat?.customerName || "Customer"}</h2>
+                <p className="text-xs text-[#6E6A63]">
+                  {chat?.customerEmail && (
+                    <a href={`mailto:${chat.customerEmail}`} className="font-semibold text-ink underline">
+                      {chat.customerEmail}
+                    </a>
+                  )}
+                  {chat?.customerEmail && " · "}
+                  {chat?.customerIsAccount ? "Signed-in account" : "Guest"} · Chat #{selectedId.slice(0, 6).toUpperCase()}
+                </p>
+                <p className="text-xs text-[#6E6A63]">
+                  {isWaiting && "Waiting for a specialist. Join to start replying."}
+                  {isMine && "You are with this customer."}
+                  {chat?.status === "live" && !isMine && "Another specialist is with this customer."}
+                  {chat?.status === "closed" && "This chat is closed."}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                {isWaiting && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => act({ action: "join" })}
+                    className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                  >
+                    Join chat
+                  </button>
+                )}
+                {chat && chat.status !== "closed" && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => act({ action: "close" })}
+                    className="rounded-full border border-[#DED9D0] px-4 py-2 text-xs font-semibold text-ink disabled:opacity-50"
+                  >
+                    Close chat
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={removeChat}
+                  className="rounded-full border border-red-200 px-4 py-2 text-xs font-semibold text-red-700 disabled:opacity-50"
+                >
+                  Delete chat
+                </button>
+              </div>
+            </header>
+
+            {error && <p className="border-b border-red-100 bg-red-50 px-4 py-2 text-xs text-red-700">{error}</p>}
+
+            <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-[#F7F5F2] px-4 py-4 text-sm">
+              {messages.map((message) => {
+                if (message.from === "system") {
+                  return (
+                    <p key={message.id} className="text-center text-[11px] text-[#6E6A63]">
+                      {message.text}
+                    </p>
+                  );
+                }
+                const fromAdmin = message.from === "admin";
+                return (
+                  <div key={message.id} className={fromAdmin ? "flex justify-end" : "flex justify-start"}>
+                    <div className={`max-w-[75%] rounded-2xl px-3 py-2 ${fromAdmin ? "bg-ink text-white" : "bg-white text-ink"}`}>
+                      <p>{message.text}</p>
+                      <p className={`mt-1 text-[10px] ${fromAdmin ? "text-white/60" : "text-[#9A958C]"}`}>
+                        {fromAdmin ? "You" : "Customer"} · {timeLabel(message.createdAt)}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {isMine && (
+              <form
+                className="flex gap-2 border-t border-[#E5E1D8] p-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (draft.trim()) act({ action: "reply", text: draft.trim() });
+                }}
+              >
+                <input
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  placeholder="Reply to the customer"
+                  maxLength={1000}
+                  className="flex-1 rounded-full border border-[#DED9D0] px-4 py-2 text-sm outline-none focus:border-ink"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !draft.trim()}
+                  className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
+                >
+                  Send
+                </button>
+              </form>
+            )}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

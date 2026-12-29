@@ -8,8 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:email": "node --conditions=react-server --import=tsx scripts/test-email.ts",
-    "seed:products": "tsx --env-file=.env scripts/seed-products.ts"
+    "test:email": "node --conditions=react-server --import=tsx scripts/test-email.ts"
   },
   "engines": {
     "node": "22.x"

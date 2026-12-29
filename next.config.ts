@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
     turbopackPluginRuntimeStrategy: "forceWorkerThreads",
   },
   images: {
+    // Cloudinary URLs are already transformed (see src/lib/cloudinary/image.ts) and
+    // catalog files are pre-generated, so Vercel's image optimizer would only re-process
+    // them and burn the free 5,000 transformations quota.
+    unoptimized: true,
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {

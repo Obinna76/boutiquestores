@@ -1,15 +1,26 @@
 import "server-only";
 import { getAdminDb } from "@/lib/firebase/admin";
-import { DEFAULT_BANNER_IMAGES, homeBannerSchema } from "@/lib/home-banner/schema";
+import { MAX_BANNER_IMAGES, homeBannerSchema } from "@/lib/home-banner/schema";
 
 const BANNER_DOC_PATH = "storeSettings/homeBanner";
 
-/** The saved banner pictures, or the defaults when nothing valid is saved. Throws when Firestore cannot be read. */
+/**
+ * The banner pictures saved from the admin dashboard. Entries that are not valid
+ * (for example old /public paths) are skipped, so the rest still show.
+ * Throws when Firestore cannot be read.
+ */
 export async function readBannerImages(): Promise<string[]> {
   const db = getAdminDb();
-  if (!db) return DEFAULT_BANNER_IMAGES;
-  const parsed = homeBannerSchema.safeParse((await db.doc(BANNER_DOC_PATH).get()).data());
-  return parsed.success ? parsed.data.images : DEFAULT_BANNER_IMAGES;
+  if (!db) return [];
+  const data = (await db.doc(BANNER_DOC_PATH).get()).data();
+  const raw: unknown = data?.images;
+  if (!Array.isArray(raw)) return [];
+
+  const valid = raw.filter(
+    (url): url is string => typeof url === "string" && homeBannerSchema.safeParse({ images: [url] }).success,
+  );
+  const unique = [...new Set(valid)].slice(0, MAX_BANNER_IMAGES);
+  return unique;
 }
 
 export async function saveBannerImages(images: string[]): Promise<void> {

@@ -8,6 +8,7 @@ import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { AuthModal } from "@/components/account/AuthModal";
 import { WelcomeModal } from "@/components/account/WelcomeModal";
+import { SupportChat } from "@/components/support/SupportChat";
 import { useAccountStore } from "@/lib/store/account-store";
 
 /**
@@ -55,6 +56,7 @@ export function StorefrontShell({
       <CartDrawer />
       <AuthModal />
       <WelcomeModal />
+      <SupportChat />
     </div>
   );
 }

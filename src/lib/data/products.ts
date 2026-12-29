@@ -1,6 +1,5 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { MOCK_PRODUCTS } from "@/data/mock-catalog";
 import { getAdminDb } from "@/lib/firebase/admin";
 import type { Product } from "@/types/store";
 
@@ -15,7 +14,7 @@ const PRODUCTS_TTL_SECONDS = 1800;
 
 async function fetchPublishedProducts(): Promise<Product[]> {
   const db = getAdminDb();
-  if (!db) return MOCK_PRODUCTS.filter((p) => p.isPublished);
+  if (!db) return [];
 
   const snapshot = await db
     .collection(PRODUCTS_COLLECTION)
@@ -29,7 +28,7 @@ async function fetchPublishedProducts(): Promise<Product[]> {
 
 /**
  * All published products, newest first. Reads from Firestore when Admin
- * credentials are configured; otherwise returns the typed mock catalog.
+ * credentials are configured; otherwise returns an empty list.
  * Cached so every page render does not re-read the whole collection
  * (Firestore free-tier read quota is easy to exhaust in dev).
  */
@@ -43,9 +42,7 @@ async function fetchPublishedProductBySlug(
   slug: string,
 ): Promise<Product | undefined> {
   const db = getAdminDb();
-  if (!db) {
-    return MOCK_PRODUCTS.find((p) => p.isPublished && p.slug === slug);
-  }
+  if (!db) return undefined;
 
   const snapshot = await db
     .collection(PRODUCTS_COLLECTION)
