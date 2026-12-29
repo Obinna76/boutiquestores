@@ -4,6 +4,8 @@ import type { Transaction } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { notifyRefundsOwed } from "@/lib/notifications/events";
 import { isHandedOver, isResolved } from "@/lib/sellers/order-completion";
+import { openWalletForReturn, returnToWallet } from "@/lib/wallet/wallet";
+import { walletStillUsedKobo } from "@/lib/wallet/split";
 import type { Order, OrderItem, OrderRefund, Product, SellerDelivery } from "@/types/store";
 
 /** Hours a seller has, from payment, to hand over items when the buyer is in the seller's state. */
@@ -105,7 +107,11 @@ async function cancelInTransaction(orderId: string, now: Date): Promise<void> {
       productSnaps.filter((s) => s.exists).map((s) => [s.id, { ...(s.data() as Omit<Product, "id">), id: s.id }]),
     );
 
+    const wallet = await openWalletForReturn(db, tx, order);
+
     const nowIso = now.toISOString();
+    let walletLeftKobo = wallet ? walletStillUsedKobo(order) : 0;
+    let toWalletKobo = 0;
     const deliveries: Record<string, SellerDelivery> = { ...order.sellerDeliveries };
     const refunds: OrderRefund[] = [...(order.refunds ?? [])];
 
@@ -122,7 +128,12 @@ async function cancelInTransaction(orderId: string, now: Date): Promise<void> {
       };
 
       const items = order.items.filter((i) => i.sellerId === sellerId);
-      const amountKobo = items.reduce((sum, i) => sum + i.unitPriceKobo * i.quantity, 0);
+      const itemsKobo = items.reduce((sum, i) => sum + i.unitPriceKobo * i.quantity, 0);
+      // Wallet money goes back to the wallet first, so it can never be turned into cash.
+      const walletPart = order.paymentStatus === "paid" ? Math.min(walletLeftKobo, itemsKobo) : 0;
+      walletLeftKobo -= walletPart;
+      toWalletKobo += walletPart;
+      const amountKobo = itemsKobo - walletPart;
       if (order.paymentStatus === "paid" && amountKobo > 0) {
         refunds.push({
           id: randomUUID(),
@@ -146,6 +157,9 @@ async function cancelInTransaction(orderId: string, now: Date): Promise<void> {
     tx.update(orderRef, {
       sellerDeliveries: deliveries,
       refunds,
+      ...(wallet && toWalletKobo > 0
+        ? { walletReturnedKobo: returnToWallet(db, tx, wallet, order, toWalletKobo, "Returned: items not supplied", nowIso) }
+        : {}),
       ...(allResolved && !order.deliveredAt ? { deliveredAt: nowIso } : {}),
       updatedAt: nowIso,
     });

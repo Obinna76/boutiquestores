@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, Briefcase, Heart, Menu, Search, ShoppingBag, ShieldCheck, Store, Truck, User, Warehouse, X, type LucideIcon } from "lucide-react";
 import { selectCartCount, useCartStore } from "@/lib/store/cart-store";
+import { parseReferralCode } from "@/lib/referrals/model";
 import { useAccountStore } from "@/lib/store/account-store";
 import { fetchMySeller } from "@/lib/sellers/client";
 import { fetchMyRider } from "@/lib/riders/client";
@@ -52,6 +53,8 @@ function pageTitleFor(pathname: string): string {
   const match = PAGE_TITLES.find(([prefix]) => pathname.startsWith(prefix));
   if (match) return match[1];
   const first = pathname.split("/").filter(Boolean)[0] ?? "";
+  // A referral link, such as /ADA7K2M.
+  if (first && parseReferralCode(first)) return "Invitation";
   return first ? first.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "";
 }
 

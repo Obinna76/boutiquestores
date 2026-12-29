@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { cancelOverdueSellerItems } from "@/lib/sellers/delivery-deadline";
+import { releaseStaleOrders } from "@/lib/checkout/release-orders";
+import { settleDueReferrals } from "@/lib/referrals/referrals";
 import { retryDuePayouts } from "@/lib/payouts/payouts";
 import { completeDueOrders } from "@/lib/sellers/order-completion";
 import { retryFailedNotifications } from "@/lib/notifications/notify";
@@ -10,6 +12,8 @@ export const dynamic = "force-dynamic";
  * Daily job (scheduled in vercel.json). Vercel sends `Authorization: Bearer <CRON_SECRET>`.
  * 1. Cancels sellers who missed the 48-hour delivery deadline and opens refunds.
  * 2. Closes orders whose 3-day confirmation window has ended.
+ * 3. Cancels card orders that were never paid, returning their stock and wallet money.
+ * 4. Pays referral rewards whose 3-day wait has ended.
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -21,7 +25,9 @@ export async function GET(request: Request) {
   const completed = await completeDueOrders();
   // Sends payouts that were held, waiting for an account, or failed, and checks old transfers still processing.
   const paidOut = await retryDuePayouts();
+  const released = await releaseStaleOrders();
+  const referralsPaid = await settleDueReferrals();
   // Resends emails that failed in the last 24 hours.
   const emailsResent = await retryFailedNotifications();
-  return NextResponse.json({ cancelled, completed, paidOut, emailsResent });
+  return NextResponse.json({ cancelled, completed, paidOut, released, referralsPaid, emailsResent });
 }

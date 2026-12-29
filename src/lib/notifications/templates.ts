@@ -1,4 +1,5 @@
 import "server-only";
+import { SITE_URL } from "@/lib/constants/site";
 import type { EmailMessage } from "@/lib/notifications/send";
 import { formatNaira } from "@/lib/utils/currency";
 
@@ -8,7 +9,6 @@ export interface OrderEmailLine {
   lineKobo: number;
 }
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.boutiquestores.ng";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
@@ -49,14 +49,14 @@ export function orderPaidToCustomer(input: { to: string; orderCode: string; tota
   const html = layout(
     "Payment received",
     `<p style="margin:0 0 12px">Thank you. We have received your payment for order <strong>${escapeHtml(input.orderCode)}</strong>.</p>${linesTable(input.lines)}<p style="margin:14px 0 0"><strong>Total: ${formatNaira(input.totalKobo)}</strong></p>`,
-    `${SITE}/track-order`,
+    `${SITE_URL}/track-order`,
     "Track your order",
   );
   const body = text([
     `We have received your payment for order ${input.orderCode}.`,
     ...input.lines.map((l) => `${l.name} x${l.quantity}: ${formatNaira(l.lineKobo)}`),
     `Total: ${formatNaira(input.totalKobo)}`,
-    `Track your order: ${SITE}/track-order`,
+    `Track your order: ${SITE_URL}/track-order`,
   ]);
   return { category: "orders", to: input.to, subject, html, text: body };
 }
@@ -66,13 +66,13 @@ export function orderPaidToSeller(input: { to: string; businessName: string; ord
   const html = layout(
     "You have a new order",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(input.businessName)}, order <strong>${escapeHtml(input.orderCode)}</strong> is paid. Please prepare these items.</p>${linesTable(input.lines)}`,
-    `${SITE}/business/seller`,
+    `${SITE_URL}/business/seller`,
     "Open your dashboard",
   );
   const body = text([
     `Order ${input.orderCode} is paid. Please prepare these items:`,
     ...input.lines.map((l) => `${l.name} x${l.quantity}`),
-    `Dashboard: ${SITE}/business/seller`,
+    `Dashboard: ${SITE_URL}/business/seller`,
   ]);
   return { category: "orders", to: input.to, subject, html, text: body };
 }
@@ -82,12 +82,12 @@ export function payoutSent(input: { to: string; name: string; amountKobo: number
   const html = layout(
     "Payout sent",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(input.name)}, <strong>${formatNaira(input.amountKobo)}</strong> for order ${escapeHtml(input.orderCode)} has been sent to your bank account.</p>`,
-    `${SITE}/business`,
+    `${SITE_URL}/business`,
     "View payouts",
   );
   const body = text([
     `Hi ${input.name}, ${formatNaira(input.amountKobo)} for order ${input.orderCode} has been sent to your bank account.`,
-    `Details: ${SITE}/business`,
+    `Details: ${SITE_URL}/business`,
   ]);
   return { category: "payouts", to: input.to, subject, html, text: body };
 }
@@ -97,12 +97,12 @@ export function payoutFailed(input: { to: string; name: string; amountKobo: numb
   const html = layout(
     "Payout could not be sent",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(input.name)}, the payout of <strong>${formatNaira(input.amountKobo)}</strong> for order ${escapeHtml(input.orderCode)} could not be sent. We will retry automatically. Check your payout account in Settings if this continues.</p>`,
-    `${SITE}/business`,
+    `${SITE_URL}/business`,
     "Check payout account",
   );
   const body = text([
     `Hi ${input.name}, the payout of ${formatNaira(input.amountKobo)} for order ${input.orderCode} could not be sent.`,
-    `We will retry automatically. Check your payout account: ${SITE}/business`,
+    `We will retry automatically. Check your payout account: ${SITE_URL}/business`,
   ]);
   return { category: "payouts", to: input.to, subject, html, text: body };
 }
@@ -113,12 +113,12 @@ export function riderApproved(input: { to: string; name: string }): EmailMessage
   const html = layout(
     "Your rider application is approved",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(name)}, your rider application has been approved. You can now sign in and open your rider workspace.</p>`,
-    `${SITE}/business/rider`,
+    `${SITE_URL}/business/rider`,
     "Open rider workspace",
   );
   const body = text([
     `Hi ${name}, your rider application has been approved.`,
-    `Open your rider workspace: ${SITE}/business/rider`,
+    `Open your rider workspace: ${SITE_URL}/business/rider`,
   ]);
   return { category: "accounts", to: input.to, subject, html, text: body };
 }
@@ -139,12 +139,12 @@ export function applicationDecision(input: { to: string; name: string; role: App
   const html = layout(
     input.approved ? "Application approved" : "Application update",
     `<p style="margin:0 0 12px">${message}</p>`,
-    input.approved ? `${SITE}${ROLE_PATH[input.role]}` : undefined,
+    input.approved ? `${SITE_URL}${ROLE_PATH[input.role]}` : undefined,
     input.approved ? "Open your workspace" : "Contact support",
   );
   const body = text([
     input.approved
-      ? `Hi ${name}, your ${label} application has been approved. Open your workspace: ${SITE}${ROLE_PATH[input.role]}`
+      ? `Hi ${name}, your ${label} application has been approved. Open your workspace: ${SITE_URL}${ROLE_PATH[input.role]}`
       : `Hi ${name}, we are unable to approve your ${label} application at this time. Contact support at support@boutiquestores.ng.`,
   ]);
   return { category: "accounts", to: input.to, subject, html, text: body };
@@ -166,12 +166,12 @@ export function orderStageToCustomer(input: {
   const html = layout(
     delivered ? "Delivered" : "Out for delivery",
     `<p style="margin:0 0 12px">${message}</p>`,
-    `${SITE}/track-order`,
+    `${SITE_URL}/track-order`,
     "Track your order",
   );
   const body = text([
     delivered
-      ? `Your order ${input.orderCode} has been delivered. Please confirm receipt at ${SITE}/track-order`
+      ? `Your order ${input.orderCode} has been delivered. Please confirm receipt at ${SITE_URL}/track-order`
       : `Your order ${input.orderCode} is out for delivery.`,
   ]);
   return { category: "orders", to: input.to, subject, html, text: body };
@@ -183,12 +183,12 @@ export function adminNewApplication(input: { to: string; role: ApplicantRole; ap
   const html = layout(
     `New ${label} application`,
     `<p style="margin:0 0 12px">${escapeHtml(input.applicantName || "An applicant")} (${escapeHtml(input.email)}) has applied as a ${label}. Review it in the admin dashboard.</p>`,
-    `${SITE}/admin`,
+    `${SITE_URL}/admin`,
     "Open admin dashboard",
   );
   const body = text([
     `${input.applicantName || "An applicant"} (${input.email}) has applied as a ${label}.`,
-    `Review it: ${SITE}/admin`,
+    `Review it: ${SITE_URL}/admin`,
   ]);
   return { category: "accounts", to: input.to, subject, html, text: body };
 }
@@ -226,11 +226,11 @@ export function welcomeCustomer(input: { to: string } & WelcomeDetails): EmailMe
   const html = layout(
     "Welcome to 9ja Boutique Stores",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(name)}, your account is ready. Here are the details you gave us:</p><table style="border-collapse:collapse;margin-top:8px">${table}</table><p style="margin:14px 0 0">If anything is wrong, update it in your account or reply to this email.</p>`,
-    `${SITE}/account`,
+    `${SITE_URL}/account`,
     "Open your account",
   );
   const lines = rows.filter(([, value]) => value && value.trim()).map(([label, value]) => `${label}: ${value}`);
-  const body = text([`Hi ${name}, your account is ready. Here are the details you gave us:`, ...lines, `Account: ${SITE}/account`]);
+  const body = text([`Hi ${name}, your account is ready. Here are the details you gave us:`, ...lines, `Account: ${SITE_URL}/account`]);
   return { category: "accounts", to: input.to, subject, html, text: body };
 }
 
@@ -238,7 +238,7 @@ export function welcomeCustomer(input: { to: string } & WelcomeDetails): EmailMe
 export function applicationReceived(input: { to: string; name: string; role: ApplicantRole }): EmailMessage {
   const name = input.name.trim() || "there";
   const label = ROLE_LABEL[input.role];
-  const workspace = `${SITE}${ROLE_PATH[input.role]}`;
+  const workspace = `${SITE_URL}${ROLE_PATH[input.role]}`;
   const subject = `We received your ${label} application`;
   const html = layout(
     "Your application is under review",
@@ -262,15 +262,18 @@ export function applicationReceived(input: { to: string; name: string; role: App
 }
 
 /** Tells a customer that items from their order were cancelled and a refund is owed. */
-export function refundOwed(input: { to: string; name: string; orderCode: string; amountKobo: number }): EmailMessage {
+export function refundOwed(input: { to: string; name: string; orderCode: string; amountKobo: number; latePayment?: boolean }): EmailMessage {
   const name = input.name.trim() || "there";
   const amount = formatNaira(input.amountKobo);
-  const trackUrl = `${SITE}/track`;
+  const trackUrl = `${SITE_URL}/track`;
+  const reason = input.latePayment
+    ? `Your payment of ${amount} for order ${input.orderCode} arrived after the order had been cancelled, and the items are no longer available. We will refund the full amount to you.`
+    : `Part of order ${input.orderCode} could not be delivered because the seller did not hand it over in time. The cancelled items come to ${amount}, and we will refund that amount to you.`;
   const subject = `Refund of ${amount} for order ${input.orderCode}`;
   const html = layout(
     "A refund is due on your order",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(name)},</p>` +
-      `<p style="margin:0 0 12px">Part of order <strong>${escapeHtml(input.orderCode)}</strong> could not be delivered because the seller did not hand it over in time. The cancelled items come to <strong>${amount}</strong>, and we will refund that amount to you.</p>` +
+      `<p style="margin:0 0 12px">${escapeHtml(reason)}</p>` +
       `<p style="margin:0 0 12px">To receive the refund, add your bank account on the tracking page using your order code and phone number. Nothing else is needed.</p>`,
     trackUrl,
     "Add my bank details",
@@ -278,9 +281,29 @@ export function refundOwed(input: { to: string; name: string; orderCode: string;
   const body = text([
     `Hi ${name},`,
     "",
-    `Part of order ${input.orderCode} could not be delivered because the seller did not hand it over in time. The cancelled items come to ${amount}, and we will refund that amount to you.`,
+    reason,
     "",
     `To receive the refund, add your bank account on the tracking page using your order code and phone number: ${trackUrl}`,
   ]);
   return { category: "orders", to: input.to, subject, html, text: body };
+}
+
+export function referralReward(input: { to: string; name: string; friendName: string; amountKobo: number }): EmailMessage {
+  const name = input.name.trim() || "there";
+  const amount = formatNaira(input.amountKobo);
+  const url = `${SITE_URL}/account?tab=refer`;
+  const message = `${input.friendName} received their order, so we have added ${amount} to your wallet. Use it at checkout on anything in the store.`;
+  const html = layout(
+    `You earned ${amount}`,
+    `<p style="margin:0 0 12px">Hi ${escapeHtml(name)},</p><p style="margin:0">${escapeHtml(message)}</p>`,
+    url,
+    "Open my wallet",
+  );
+  return {
+    category: "accounts",
+    to: input.to,
+    subject: `You earned ${amount} for referring ${input.friendName}`,
+    html,
+    text: text([`Hi ${name},`, "", message, "", `Your wallet: ${url}`]),
+  };
 }

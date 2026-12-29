@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, Heart, LayoutGrid, Lock, LogOut, MapPin, PackageSearch, ShoppingBag, Truck, UserRound } from "lucide-react";
+import { CheckCircle2, Gift, Heart, LayoutGrid, Lock, LogOut, MapPin, PackageSearch, ShoppingBag, Truck, UserRound } from "lucide-react";
 import { CurrentOrderCard, NoOrders, OrderRows } from "@/components/account/AccountOrders";
 import { DashCard, DashHero, DashNav, DashStat, type DashNavItem } from "@/components/ui/dashboard-cards";
+import { ReferEarn } from "@/components/referrals/ReferEarn";
 import { DashMotion, FadeSection, Skeleton, Stagger, StaggerItem } from "@/components/ui/motion";
 import { fetchMyOrders } from "@/lib/tracking/order-lookup";
 import { isOrderFinished } from "@/lib/tracking/order-tone";
@@ -19,11 +20,12 @@ const inputClass =
   "mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none";
 const labelClass = "block text-xs font-semibold text-[#111111]";
 
-type Tab = "overview" | "orders" | "details";
+type Tab = "overview" | "orders" | "refer" | "details";
 
 const NAV: DashNavItem<Tab>[] = [
   { key: "overview", label: "Overview", icon: LayoutGrid },
   { key: "orders", label: "Orders", icon: ShoppingBag },
+  { key: "refer", label: "Refer & Earn", icon: Gift },
   { key: "details", label: "My details", icon: UserRound },
 ];
 
@@ -113,7 +115,10 @@ function SignedInAccount({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>(() =>
+    // Reward emails link straight to /account?tab=refer. This component only renders in the browser, after sign-in.
+    new URLSearchParams(window.location.search).get("tab") === "refer" ? "refer" : "overview",
+  );
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [ordersError, setOrdersError] = useState<string | null>(null);
   const likedCount = useAccountStore((s) => s.likedIds.length);
@@ -257,6 +262,25 @@ function SignedInAccount({
 
                     {currentOrder && <CurrentOrderCard order={currentOrder} />}
 
+                    <button
+                      type="button"
+                      onClick={() => setTab("refer")}
+                      className="relative flex w-full items-center gap-4 overflow-hidden rounded-2xl bg-[#4A3AA7] p-4 text-left text-white transition hover:bg-[#3A2D86] sm:p-5"
+                    >
+                      <svg aria-hidden viewBox="0 0 200 200" className="pointer-events-none absolute -top-10 -right-10 h-36 w-36">
+                        <circle cx="100" cy="100" r="95" fill="#D9480F" />
+                        <circle cx="100" cy="100" r="60" fill="#F5B52E" />
+                        <circle cx="100" cy="100" r="28" fill="#D4F53C" />
+                      </svg>
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-lime text-brand">
+                        <Gift className="h-5 w-5" aria-hidden />
+                      </span>
+                      <span className="relative min-w-0 pr-24">
+                        <span className="block font-sans text-base font-bold">Refer a friend and earn</span>
+                        <span className="mt-0.5 block text-sm text-white/85">Get your code and see your wallet.</span>
+                      </span>
+                    </button>
+
                     <DashCard
                       title="Recent orders"
                       action={orders && orders.length > RECENT_LIMIT ? { label: "See all", onClick: () => setTab("orders") } : undefined}
@@ -282,6 +306,8 @@ function SignedInAccount({
                     </Link>
                   </div>
                 )}
+
+                {tab === "refer" && <ReferEarn />}
 
                 {tab === "details" && (
                   <form onSubmit={save} className="space-y-5">

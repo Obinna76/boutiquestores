@@ -10,6 +10,7 @@ import {
   orderPaidToSeller,
   orderStageToCustomer,
   refundOwed,
+  referralReward,
   welcomeCustomer,
   payoutFailed,
   payoutSent,
@@ -17,6 +18,7 @@ import {
   type ApplicantRole,
   type OrderEmailLine,
 } from "@/lib/notifications/templates";
+import { shortName } from "@/lib/referrals/model";
 import type { Order, Rider } from "@/types/store";
 
 function linesFor(order: Order, sellerId?: string): OrderEmailLine[] {
@@ -189,7 +191,24 @@ export async function notifyRefundsOwed(orderId: string, now: Date = new Date())
   );
   for (const refund of fresh) {
     await notifyOnce(`refund_owed__${refund.id}`, () =>
-      refundOwed({ to: email, name: order.customer.fullName, orderCode: order.orderCode, amountKobo: refund.amountKobo }),
+      refundOwed({ to: email, name: order.customer.fullName, orderCode: order.orderCode, amountKobo: refund.amountKobo, latePayment: refund.sellerId === "" }),
     );
   }
+}
+
+/** Tells the referrer their reward is in their wallet. Sent once per friend. */
+export async function notifyReferralReward(referral: {
+  id: string;
+  referrerId: string;
+  referredName: string;
+  rewardKobo: number;
+}): Promise<void> {
+  const db = getAdminDb();
+  if (!db) return;
+  const user = (await db.collection("users").doc(referral.referrerId).get()).data() as { name?: string; email?: string } | undefined;
+  const email = user?.email?.trim();
+  if (!email) return;
+  await notifyOnce(`referral_reward__${referral.id}`, () =>
+    referralReward({ to: email, name: user?.name ?? "", friendName: shortName(referral.referredName), amountKobo: referral.rewardKobo }),
+  );
 }

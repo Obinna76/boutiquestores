@@ -17,6 +17,7 @@ import {
   ShoppingBag,
   Truck,
   UserRound,
+  Wallet,
 } from "lucide-react";
 import { getClientAuth } from "@/lib/firebase/client";
 import { useAccountStore } from "@/lib/store/account-store";
@@ -27,6 +28,8 @@ import { useBankTransferDetails } from "@/lib/data/bank-transfer-client";
 import { NIGERIAN_STATES, stateName } from "@/lib/constants/nigeria-states";
 import { previewDeliveryFeeKobo, useDeliveryTable } from "@/lib/collection/client";
 import { selectCartSubtotalKobo, useCartStore } from "@/lib/store/cart-store";
+import { fetchWallet, releaseHeldWallet, type WalletSummary } from "@/lib/referrals/client";
+import { walletSplit } from "@/lib/wallet/split";
 import { formatNaira } from "@/lib/utils/currency";
 import { buildTransferProofWhatsAppUrl } from "@/lib/utils/whatsapp";
 import { checkoutFormSchema, type CheckoutFormValues } from "@/lib/validation/checkout";
@@ -273,6 +276,41 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
   );
   const deliveryFeeKobo = previewFeeKobo ?? 0;
   const totalKobo = subtotalKobo + deliveryFeeKobo;
+
+  // Referral wallet. The server works out the same split from the real balance when the order is placed.
+  const [wallet, setWallet] = useState<WalletSummary | null>(null);
+  const [useWallet, setUseWallet] = useState(true);
+  const [releasing, setReleasing] = useState(false);
+  const [walletNote, setWalletNote] = useState<string | null>(null);
+  const isPartner = useAccountStore((s) => s.isPartner);
+  const canUseWallet = isSignedIn && !isPartner;
+  useEffect(() => {
+    if (!canUseWallet) return;
+    let active = true;
+    // Checkout works without the wallet, so a failure just hides it.
+    fetchWallet()
+      .then((result) => active && setWallet(result))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [canUseWallet]);
+  const walletBalanceKobo = canUseWallet ? (wallet?.balanceKobo ?? 0) : 0;
+  const { walletKobo, dueKobo } = walletSplit(totalKobo, useWallet ? walletBalanceKobo : 0);
+
+  async function getHeldMoneyBack() {
+    setReleasing(true);
+    setWalletNote(null);
+    try {
+      const released = await releaseHeldWallet();
+      setWallet(await fetchWallet());
+      if (released === 0) setWalletNote("That payment is still being processed. Try again in a few minutes.");
+    } catch (err) {
+      setWalletNote(err instanceof Error ? err.message : "Could not release your wallet money.");
+    } finally {
+      setReleasing(false);
+    }
+  }
   const deliveryFeeLabel = !deliveryState
     ? "Choose a state"
     : previewFeeKobo === null
@@ -350,6 +388,7 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
         },
         body: JSON.stringify({
           form: parsed.data,
+          useWallet: walletKobo > 0,
           items: items.map((item) => ({
             productId: item.productId,
             sku: item.sku,
@@ -480,7 +519,9 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
                   <div className="flex items-start gap-3.5 rounded-2xl border border-[#F5E0AE] bg-[#FFF9EA] p-5 sm:p-6">
                     <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#7A4B00]" aria-hidden />
                     <div>
-                      <h2 className="font-sans text-lg font-bold text-[#111111]">Your order is saved</h2>
+                      <h2 className="font-sans text-lg font-bold text-[#111111]">
+                        {submittedOrder.paymentStatus === "paid" ? "Paid with your wallet" : "Your order is saved"}
+                      </h2>
                       <p className="mt-1 text-sm leading-relaxed text-[#5D5952]">
                         The total is{" "}
                         <span className="font-bold text-[#111111]">{formatNaira(submittedOrder.totalKobo)}</span>. Open
@@ -550,6 +591,12 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
                         {submittedOrder.deliveryFeeKobo === 0 ? "Free" : formatNaira(submittedOrder.deliveryFeeKobo)}
                       </dd>
                     </div>
+                    {(submittedOrder.walletKobo ?? 0) > 0 && (
+                      <div className="flex justify-between font-medium text-[#0B5A40]">
+                        <dt>Paid from your wallet</dt>
+                        <dd>{formatNaira(submittedOrder.walletKobo ?? 0)}</dd>
+                      </div>
+                    )}
                     <TotalRow label="Total" totalKobo={submittedOrder.totalKobo} />
                   </dl>
                 </div>
@@ -631,7 +678,7 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
                     <span className="hidden group-open:inline">Hide order summary</span>
                     <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
                   </span>
-                  <span className="text-base font-extrabold text-[#0B5A40]">{formatNaira(totalKobo)}</span>
+                  <span className="text-base font-extrabold text-[#0B5A40]">{formatNaira(dueKobo)}</span>
                 </summary>
                 <div className="px-5 pb-5">
                   <OrderSummary
@@ -640,6 +687,7 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
                     deliveryLabel={deliveryLabel}
                     deliveryFeeLabel={deliveryFeeLabel}
                     totalKobo={totalKobo}
+                    walletKobo={walletKobo}
                   />
                 </div>
               </details>
@@ -865,8 +913,60 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
                           </ReviewSection>
                         </div>
 
+                        {canUseWallet && wallet && (walletBalanceKobo > 0 || wallet.heldKobo > 0) && (
+                          <div className="rounded-2xl bg-[#4A3AA7] p-4 text-white sm:p-5">
+                            {walletBalanceKobo > 0 && (
+                              <label className="flex cursor-pointer items-center gap-3.5">
+                                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-lime text-brand">
+                                  <Wallet className="h-5 w-5" aria-hidden />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-sm font-bold">Use my wallet</span>
+                                  <span className="block text-sm text-white/85">
+                                    {walletKobo > 0
+                                      ? `${formatNaira(walletKobo)} off this order`
+                                      : `${formatNaira(walletBalanceKobo)} available`}
+                                  </span>
+                                </span>
+                                <input
+                                  type="checkbox"
+                                  role="switch"
+                                  checked={useWallet}
+                                  disabled={isSubmitting}
+                                  onChange={(e) => setUseWallet(e.target.checked)}
+                                  className="peer sr-only"
+                                />
+                                <span
+                                  aria-hidden
+                                  className="relative h-7 w-12 shrink-0 rounded-full bg-white/30 transition peer-checked:bg-lime peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white after:absolute after:top-1 after:left-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5 peer-checked:after:bg-brand"
+                                />
+                              </label>
+                            )}
+                            {wallet.heldKobo > 0 && (
+                              <div className={`flex flex-wrap items-center gap-3 text-sm ${walletBalanceKobo > 0 ? "mt-4 border-t border-white/25 pt-4" : ""}`}>
+                                <p className="min-w-0 flex-1 basis-52">
+                                  {formatNaira(wallet.heldKobo)} of your wallet is in an order you have not paid for.
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => void getHeldMoneyBack()}
+                                  disabled={releasing || isSubmitting}
+                                  className="h-10 rounded-full bg-white px-4 text-xs font-semibold text-[#3A2D86] transition hover:bg-lime disabled:opacity-60"
+                                >
+                                  {releasing ? "Checking…" : "Cancel it and use the money"}
+                                </button>
+                              </div>
+                            )}
+                            {walletNote && (
+                              <p role="alert" className="mt-3 text-sm">
+                                {walletNote}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
                         <dl>
-                          <TotalRow label="Total to pay" totalKobo={totalKobo} />
+                          <TotalRow label="Total to pay" totalKobo={dueKobo} />
                         </dl>
 
                         {!isStoreOpen && (
@@ -889,10 +989,20 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
 
                         <button type="submit" disabled={isSubmitting || !isStoreOpen} className={primaryButtonClass}>
                           {!isSubmitting && <Lock className="h-4 w-4" aria-hidden />}
-                          {isSubmitting ? "Opening Paystack…" : !isStoreOpen ? "Closed for online orders" : `Pay with Paystack · ${formatNaira(totalKobo)}`}
+                          {isSubmitting
+                            ? dueKobo === 0
+                              ? "Placing your order…"
+                              : "Opening Paystack…"
+                            : !isStoreOpen
+                              ? "Closed for online orders"
+                              : dueKobo === 0
+                                ? "Pay with my wallet"
+                                : `Pay with Paystack · ${formatNaira(dueKobo)}`}
                         </button>
                         <p className="text-center text-xs text-[#6E6A63]">
-                          You will be taken to Paystack&apos;s secure page to pay by card, bank transfer or USSD.
+                          {dueKobo === 0
+                            ? "Your wallet covers this order, so there is nothing else to pay."
+                            : "You will be taken to Paystack's secure page to pay by card, bank transfer or USSD."}
                         </p>
                       </div>
                     )}
@@ -916,6 +1026,7 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
                   deliveryLabel={deliveryLabel}
                   deliveryFeeLabel={deliveryFeeLabel}
                   totalKobo={totalKobo}
+                  walletKobo={walletKobo}
                 />
               </div>
               <TrustPoints />

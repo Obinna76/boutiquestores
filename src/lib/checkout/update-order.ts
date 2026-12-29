@@ -4,6 +4,8 @@ import { getAdminDb } from "@/lib/firebase/admin";
 import { CheckoutError } from "@/lib/checkout/create-order";
 import { applyStage } from "@/lib/tracking/apply-stage";
 import { STAGE_RANK, isSameStateOrder } from "@/lib/tracking/stage-path";
+import { openWalletForReturn, returnToWallet } from "@/lib/wallet/wallet";
+import { walletStillUsedKobo } from "@/lib/wallet/split";
 import type {
   CarrierInfo,
   Order,
@@ -42,10 +44,14 @@ export async function updateOrder(orderId: string, update: OrderUpdate): Promise
     if (!snap.exists) throw new CheckoutError("Order not found.", 404);
 
     const order = { ...(snap.data() as Omit<Order, "id">), id: snap.id } as Order;
+    const wallet = await openWalletForReturn(db, tx, order);
     const now = new Date().toISOString();
     let next: Order;
 
     if (update.type === "payment") {
+      if (update.paymentStatus === "paid" && order.paymentStatus !== "paid" && (order.walletReturnedKobo ?? 0) > 0) {
+        throw new CheckoutError("This order's wallet money was already given back, so the buyer must order again.", 409);
+      }
       next = {
         ...order,
         paymentStatus: update.paymentStatus,
@@ -92,6 +98,13 @@ export async function updateOrder(orderId: string, update: OrderUpdate): Promise
         trackingHistory: [event, ...order.trackingHistory],
         updatedAt: now,
       };
+    }
+
+    // An order that failed, was refunded or was cancelled gives its wallet money back.
+    const ended =
+      next.trackingStatus === "cancelled" || next.paymentStatus === "failed" || next.paymentStatus === "refunded";
+    if (ended && wallet) {
+      next.walletReturnedKobo = returnToWallet(db, tx, wallet, order, walletStillUsedKobo(order), "Returned: order cancelled", now);
     }
 
     // Firestore rejects undefined values, so drop them before writing.

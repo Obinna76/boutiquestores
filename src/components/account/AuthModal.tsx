@@ -15,6 +15,7 @@ import {
   sendPasswordReset,
   signUpWithEmail,
 } from "@/lib/firebase/account";
+import { checkReferralCode, clearReferralCode, saveReferralCode, savedReferralCode } from "@/lib/referrals/client";
 import { useAccountStore, type AuthView } from "@/lib/store/account-store";
 import { NIGERIAN_STATES } from "@/lib/constants/nigeria-states";
 import { EMPTY_ABOUT_YOU, aboutYouPartError } from "@/lib/registration/about-you";
@@ -279,6 +280,8 @@ function SignupView({
   const [address, setAddress] = useState("");
   const [busStop, setBusStop] = useState("");
   const [password, setPassword] = useState("");
+  // Filled in when the visitor came through a friend's link. This form only ever renders in the browser.
+  const [referralCode, setReferralCode] = useState(savedReferralCode);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -345,6 +348,9 @@ function SignupView({
     }
     setBusy(true);
     try {
+      // Saved here and used right after sign-in, the same way as a code from a link.
+      if (referralCode.trim()) saveReferralCode(await checkReferralCode(referralCode));
+      else clearReferralCode();
       const user = await signUpWithEmail({
         name: about.name,
         email: about.email,
@@ -401,16 +407,30 @@ function SignupView({
         )}
 
         {step === 3 && (
-          <Field label="Password (at least 6 characters)">
-            <input
-              type="password"
-              autoComplete="new-password"
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={inputClass}
-            />
-          </Field>
+          <div className="space-y-5">
+            <Field label="Password (at least 6 characters)">
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Referral code (optional)">
+              <input
+                type="text"
+                autoComplete="off"
+                autoCapitalize="characters"
+                value={referralCode}
+                onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                placeholder="e.g. ADA7K2M"
+                className={`${inputClass} font-mono tracking-wider`}
+              />
+              <span className="mt-1 block text-[11px] font-normal text-[#6E6A63]">Did a friend invite you? Enter their code.</span>
+            </Field>
+          </div>
         )}
 
         <ErrorBox message={error} />

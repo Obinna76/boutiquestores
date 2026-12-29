@@ -102,8 +102,10 @@ function RefundForm({
     <form onSubmit={handleSubmit} className="space-y-3 rounded-xl bg-white p-4 text-xs text-[#4D4942]">
       <p className="font-semibold text-[#111111]">Refund of {formatNaira(refund.amountKobo)} is ready</p>
       <p>
-        One of your sellers did not deliver in time, so those items were cancelled. Enter the bank account
-        you want the refund sent to.
+        {refund.sellerId === ""
+          ? "Your payment arrived after this order was cancelled."
+          : "One of your sellers did not deliver in time, so those items were cancelled."}{" "}
+        Enter the bank account you want the refund sent to.
       </p>
       <label className="block font-semibold text-[#111111]">
         Bank

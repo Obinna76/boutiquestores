@@ -12,6 +12,8 @@ import { STORE_CLOSED_MESSAGE, STORE_SETTINGS_COLLECTION, STORE_SETTINGS_DOC_ID 
 import { productStateId } from "@/lib/utils/catalog";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { getIntegrationReadiness } from "@/lib/utils/env";
+import { walletSplit } from "@/lib/wallet/split";
+import { openWallet, postEntry } from "@/lib/wallet/wallet";
 import type { CheckoutFormValues } from "@/lib/validation/checkout";
 import type {
   Order,
@@ -32,6 +34,8 @@ export interface CheckoutRequest {
   items: CheckoutLine[];
   /** Set only when the buyer sent a valid signed-in token. */
   userId?: string;
+  /** Take what the wallet can cover off the amount to pay. Needs `userId`. */
+  useWallet?: boolean;
 }
 
 export class CheckoutError extends Error {
@@ -112,6 +116,12 @@ export async function createOrder(request: CheckoutRequest): Promise<Order> {
         ]);
         if (settingsSnap.data()?.isStoreOpen === false) throw new CheckoutError(STORE_CLOSED_MESSAGE, 409);
         if (existing.exists) throw new Error(CODE_COLLISION);
+
+        // Only card orders use the wallet: other methods are settled by hand for the full total.
+        const wallet =
+          request.useWallet && request.userId && form.paymentMethod === "paystack"
+            ? await openWallet(db, tx, request.userId)
+            : null;
 
         const productRefs = productIds.map((id) => db.collection("products").doc(id));
         const snapshots = await Promise.all(productRefs.map((ref) => tx.get(ref)));
@@ -199,6 +209,7 @@ export async function createOrder(request: CheckoutRequest): Promise<Order> {
               defaults,
             });
         const totalKobo = subtotalKobo + deliveryFeeKobo;
+        const walletKobo = wallet ? walletSplit(totalKobo, wallet.balanceKobo).walletKobo : 0;
         // Pay on Delivery is only for same-state deliveries.
         if (!isPickup && !sameState && form.paymentMethod === "pay_on_delivery") {
           throw new CheckoutError("Pay on Delivery is only available when the order is delivered within its state.", 400);
@@ -243,6 +254,7 @@ export async function createOrder(request: CheckoutRequest): Promise<Order> {
           subtotalKobo,
           deliveryFeeKobo,
           totalKobo,
+          walletKobo: walletKobo > 0 ? walletKobo : undefined,
           paymentMethod: form.paymentMethod,
           paymentStatus,
           trackingStatus: "order_placed",
@@ -276,6 +288,15 @@ export async function createOrder(request: CheckoutRequest): Promise<Order> {
             variants,
             updatedAt: now,
           });
+        }
+        if (wallet && walletKobo > 0) {
+          postEntry(
+            db,
+            tx,
+            wallet,
+            { id: `spend__${orderId}`, type: "spend", amountKobo: -walletKobo, note: "Used on an order", orderCode },
+            now,
+          );
         }
         tx.create(orderRef, order);
         return order;

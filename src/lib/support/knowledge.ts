@@ -1,5 +1,6 @@
 import { CATEGORIES, STORE_INFO } from "@/lib/constants/store";
 import { FALLBACK_DEFAULTS } from "@/lib/collection/fees";
+import { DEFAULT_MIN_ORDER_KOBO, DEFAULT_REWARD_KOBO } from "@/lib/referrals/model";
 
 const naira = (kobo: number) => `₦${(kobo / 100).toLocaleString("en-NG")}`;
 
@@ -161,6 +162,13 @@ export const SUPPORT_ENTRIES: SupportEntry[] = [
     answer: () =>
       "You can see current offers and deals on the Offers page. For a discount or promo code that isn't listed there, WhatsApp us and we'll check for you.",
     links: [{ label: "View offers", href: "/offers" }, WHATSAPP_LINK],
+  },
+  {
+    id: "referrals",
+    keywords: ["refer", "referral", "referrals", "refer a friend", "referral code", "invite", "invite a friend", "wallet", "wallet balance", "earn", "reward"],
+    answer: () =>
+      `Open Refer & Earn on your account page to get your code and link. When a new friend joins with it and receives an order worth ${naira(DEFAULT_MIN_ORDER_KOBO)} or more, you earn ${naira(DEFAULT_REWARD_KOBO)} in your wallet. You can use your wallet at checkout, but it cannot be withdrawn.`,
+    links: [{ label: "Refer & Earn", href: "/account?tab=refer" }],
   },
   {
     id: "sellers",

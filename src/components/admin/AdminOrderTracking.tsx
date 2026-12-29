@@ -158,6 +158,7 @@ export function AdminOrderTracking({
           <p className="mt-1 text-xs text-[#5D5952]">
             {order.customer.fullName} · {order.customer.phone} ·{" "}
             {formatNaira(order.totalKobo)}
+            {(order.walletKobo ?? 0) > 0 && ` (${formatNaira(order.walletKobo ?? 0)} from wallet)`}
           </p>
           <p className="mt-1 text-xs text-[#6E6A63]">
             {expectedStage && <>Next stage: {TRACKING_STAGE_LABELS[expectedStage]}</>}

@@ -1,15 +1,13 @@
 import { NextResponse } from "next/server";
 import { getOrder, markOrderPaid, releaseUnpaidOrder } from "@/lib/checkout/payments";
+import { SITE_URL } from "@/lib/constants/site";
 import { verifyTransaction } from "@/lib/paystack/client";
+import { amountDueKobo } from "@/lib/wallet/split";
 
 export const dynamic = "force-dynamic";
 
-function siteBase(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "http://ogobestboutique.com.ng").replace(/\/$/, "");
-}
-
 function redirectTo(path: string): NextResponse {
-  return NextResponse.redirect(`${siteBase()}${path}`, 303);
+  return NextResponse.redirect(`${SITE_URL}${path}`, 303);
 }
 
 /**
@@ -31,7 +29,7 @@ export async function GET(request: Request) {
     const transaction = await verifyTransaction(reference);
     const verified =
       transaction.status === "success" &&
-      transaction.amount === order.totalKobo &&
+      transaction.amount === amountDueKobo(order) &&
       transaction.currency === "NGN";
 
     if (!verified) {
@@ -41,7 +39,10 @@ export async function GET(request: Request) {
       return redirectTo(`/checkout/payment-complete?code=${encodeURIComponent(order.orderCode)}&status=failed`);
     }
 
-    await markOrderPaid(order.id, reference);
+    const paid = await markOrderPaid(order.id, reference);
+    if (paid.paymentStatus !== "paid") {
+      return redirectTo(`/checkout/payment-complete?code=${encodeURIComponent(order.orderCode)}&status=refund`);
+    }
     return redirectTo(`/checkout/payment-complete?code=${encodeURIComponent(order.orderCode)}`);
   } catch (error) {
     console.error("[paystack-callback]", error);

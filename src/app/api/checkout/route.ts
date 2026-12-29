@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { CheckoutError, createOrder } from "@/lib/checkout/create-order";
-import { releaseUnpaidOrder } from "@/lib/checkout/payments";
+import { markOrderPaid, releaseUnpaidOrder } from "@/lib/checkout/payments";
+import { SITE_URL } from "@/lib/constants/site";
 import { verifyUserRequest } from "@/lib/firebase/require-user";
 import { initializeTransaction } from "@/lib/paystack/client";
+import { amountDueKobo } from "@/lib/wallet/split";
 import { checkoutFormSchema } from "@/lib/validation/checkout";
 
 export const dynamic = "force-dynamic";
@@ -20,11 +22,9 @@ const checkoutRequestSchema = z.object({
     )
     .min(1)
     .max(50),
+  /** Pay with referral wallet money first. Signed-in buyers only; the server decides the amount. */
+  useWallet: z.boolean().optional(),
 });
-
-function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "http://ogobestboutique.com.ng").replace(/\/$/, "");
-}
 
 /**
  * Places an order. Prices and stock are checked on the server; the client's
@@ -53,9 +53,14 @@ export async function POST(request: Request) {
     if (order.paymentMethod !== "paystack") {
       return NextResponse.json({ order }, { status: 201 });
     }
+    // The wallet covered everything, so there is nothing to charge.
+    if (amountDueKobo(order) === 0) {
+      const paid = await markOrderPaid(order.id, `wallet_${order.id}`);
+      return NextResponse.json({ order: paid }, { status: 201 });
+    }
 
     try {
-      const transaction = await initializeTransaction(order, siteUrl());
+      const transaction = await initializeTransaction(order, SITE_URL);
       return NextResponse.json(
         { order, approveUrl: transaction.authorizationUrl },
         { status: 201 },

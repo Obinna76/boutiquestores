@@ -1,10 +1,9 @@
 import type { MetadataRoute } from "next";
 import { CATEGORIES } from "@/lib/constants/store";
+import { SITE_URL } from "@/lib/constants/site";
 import { getPublishedProducts } from "@/lib/data/products";
 import { listApprovedShops } from "@/lib/sellers/shops";
 import { listLivePromotions } from "@/lib/promotions/promotions";
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ogobestboutique.com.ng";
 
 export const revalidate = 3600;
 
@@ -12,11 +11,11 @@ export const revalidate = 3600;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const staticPages = ["", "/shop", "/offers", "/visit-us", "/privacy", "/terms", "/returns"].map((path) => ({
-    url: `${siteUrl}${path}`,
+    url: `${SITE_URL}${path}`,
     lastModified: now,
   }));
 
-  const categoryPages = CATEGORIES.map((c) => ({ url: `${siteUrl}/shop?category=${c.slug}`, lastModified: now }));
+  const categoryPages = CATEGORIES.map((c) => ({ url: `${SITE_URL}/shop?category=${c.slug}`, lastModified: now }));
 
   const [products, shops, offers] = await Promise.all([
     getPublishedProducts().catch(() => []),
@@ -28,10 +27,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...staticPages,
     ...categoryPages,
     ...products.map((p) => ({
-      url: `${siteUrl}/shop/product/${p.slug}`,
+      url: `${SITE_URL}/shop/product/${p.slug}`,
       lastModified: new Date(p.updatedAt || p.createdAt),
     })),
-    ...shops.map((s) => ({ url: `${siteUrl}/seller/${s.slug}`, lastModified: now })),
-    ...offers.map((o) => ({ url: `${siteUrl}/offers/${o.id}`, lastModified: new Date(o.banner.startsAt ?? now) })),
+    ...shops.map((s) => ({ url: `${SITE_URL}/seller/${s.slug}`, lastModified: now })),
+    ...offers.map((o) => ({ url: `${SITE_URL}/offers/${o.id}`, lastModified: new Date(o.banner.startsAt ?? now) })),
   ];
 }

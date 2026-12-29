@@ -1,3 +1,5 @@
+import { parseReferralCode } from "@/lib/referrals/model";
+
 /** Staff and partner areas. These are not shop visits, and their addresses hold order and seller ids. */
 const NOT_COUNTED = /^\/(admin|business|rider)(\/|$)|^\/seller\/orders(\/|$)/;
 
@@ -16,6 +18,8 @@ export function analyticsUrl(raw: string): string | null {
   if (NOT_COUNTED.test(url.pathname)) return null;
 
   url.pathname = url.pathname.replace(/^\/orders\/[^/]+/, "/orders/order");
+  // Referral links (/ADA7K2) carry a person's name.
+  if (parseReferralCode(url.pathname) && url.pathname.lastIndexOf("/") === 0) url.pathname = "/invite";
   for (const key of [...url.searchParams.keys()]) {
     if (!key.startsWith("utm_")) url.searchParams.delete(key);
   }

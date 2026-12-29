@@ -5,6 +5,7 @@ import { ACCOUNT_TYPE_CLAIM, ACCOUNT_TYPE_PARTNER } from "@/lib/partner/account-
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { collection, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import { getClientAuth, getClientDb, isFirebaseClientConfigured } from "@/lib/firebase/client";
+import { claimSavedReferral } from "@/lib/referrals/client";
 import {
   ensureProfile,
   getProfile,
@@ -132,6 +133,9 @@ export const useAccountStore = create<AccountState>()((set, get) => {
       isAdmin: token.claims.admin === true,
       isPartner: token.claims[ACCOUNT_TYPE_CLAIM] === ACCOUNT_TYPE_PARTNER,
     });
+
+    // A friend's link opened before signing up. Runs in the background; it never delays sign-in.
+    if (token.claims[ACCOUNT_TYPE_CLAIM] !== ACCOUNT_TYPE_PARTNER) void claimSavedReferral(user);
 
     const pending = get().pendingLikeId;
     if (pending) {

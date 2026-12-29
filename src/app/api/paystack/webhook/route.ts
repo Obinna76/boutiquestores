@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getOrder, markOrderPaid } from "@/lib/checkout/payments";
 import { isValidWebhookSignature, verifyTransaction } from "@/lib/paystack/client";
 import { settlePayoutByReference } from "@/lib/payouts/payouts";
+import { amountDueKobo } from "@/lib/wallet/split";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
     const transaction = await verifyTransaction(reference);
     if (
       transaction.status === "success" &&
-      transaction.amount === order.totalKobo &&
+      transaction.amount === amountDueKobo(order) &&
       transaction.currency === "NGN"
     ) {
       await markOrderPaid(order.id, reference);

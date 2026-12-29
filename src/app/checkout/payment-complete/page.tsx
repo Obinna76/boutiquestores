@@ -13,5 +13,5 @@ export default async function PaymentCompletePage({
   const resolved = await searchParams;
   const code = typeof resolved.code === "string" ? resolved.code : "";
   const failed = resolved.status === "failed";
-  return <PaymentCompleteClient orderCode={code} failed={failed} />;
+  return <PaymentCompleteClient orderCode={code} failed={failed} refundDue={resolved.status === "refund"} />;
 }

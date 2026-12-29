@@ -1,7 +1,7 @@
 import "server-only";
+import { SITE_URL } from "@/lib/constants/site";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.ogobestboutique.com.ng";
 
 function secret(): string | null {
   return process.env.UNSUBSCRIBE_SECRET || process.env.CRON_SECRET || null;
@@ -26,11 +26,11 @@ export function verifyUnsubscribeToken(uid: string, token: string): boolean {
 export function unsubscribeUrl(uid: string): string | null {
   const token = unsubscribeToken(uid);
   if (!token) return null;
-  return `${SITE}/unsubscribe?u=${encodeURIComponent(uid)}&t=${token}`;
+  return `${SITE_URL}/unsubscribe?u=${encodeURIComponent(uid)}&t=${token}`;
 }
 
 export function oneClickUnsubscribeEndpoint(uid: string): string | null {
   const token = unsubscribeToken(uid);
   if (!token) return null;
-  return `${SITE}/api/unsubscribe?u=${encodeURIComponent(uid)}&t=${token}`;
+  return `${SITE_URL}/api/unsubscribe?u=${encodeURIComponent(uid)}&t=${token}`;
 }

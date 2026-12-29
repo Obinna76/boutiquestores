@@ -24,7 +24,7 @@ import { Truck,
   Store,
   Users,
   X,
-Bike, ClipboardCheck, Wallet, Megaphone } from "lucide-react";
+Bike, ClipboardCheck, Gift, Wallet, Megaphone } from "lucide-react";
 import { STORE_INFO } from "@/lib/constants/store";
 import { useAdminStore } from "@/lib/store/admin-store";
 import { formatNaira } from "@/lib/utils/currency";
@@ -46,18 +46,19 @@ import { AdminSettingsPanel } from "@/components/admin/AdminSettingsPanel";
 import { AdminPayoutsPanel } from "@/components/admin/AdminPayoutsPanel";
 import { AdminLandingPagePanel } from "@/components/admin/AdminLandingPagePanel";
 import { AdminPromotionsPanel } from "@/components/admin/AdminPromotionsPanel";
+import { AdminReferralsPanel } from "@/components/admin/AdminReferralsPanel";
 import { AdminSupportPanel } from "@/components/admin/AdminSupportPanel";
 import { MessagesSquare } from "lucide-react";
 import { fetchOpenSupportChats } from "@/lib/support/admin-client";
 import { AnimatePresence, motion, LayoutGroup } from "motion/react";
 import { DashLoading, DashMotion, FadeSection } from "@/components/ui/motion";
 
-type AdminTab = "overview" | "orders" | "store_orders" | "riders" | "officers" | "confirm_payment" | "products" | "sellers" | "collection" | "ready_delivery" | "payouts" | "promotions" | "landing" | "customers" | "settings" | "support";
+type AdminTab = "overview" | "orders" | "store_orders" | "riders" | "officers" | "confirm_payment" | "products" | "sellers" | "collection" | "ready_delivery" | "payouts" | "promotions" | "referrals" | "landing" | "customers" | "settings" | "support";
 
 const NAV_GROUPS: { label: string; tabs: AdminTab[] }[] = [
   { label: "Store", tabs: ["overview", "orders", "store_orders", "confirm_payment", "products", "support"] },
   { label: "Delivery", tabs: ["collection", "ready_delivery", "riders", "officers"] },
-  { label: "Business", tabs: ["sellers", "payouts", "promotions", "landing", "customers", "settings"] },
+  { label: "Business", tabs: ["sellers", "payouts", "promotions", "referrals", "landing", "customers", "settings"] },
 ];
 
 const emptySubscribe = () => () => {};
@@ -306,6 +307,7 @@ export function AdminDashboardClient() {
     },
     { id: "payouts", label: "Payouts", icon: Wallet },
     { id: "promotions", label: "Promotions", icon: Megaphone },
+    { id: "referrals", label: "Referrals", icon: Gift },
     { id: "landing", label: "Landing page", icon: ImageIcon },
     { id: "customers", label: "Customers", icon: Users },
     { id: "settings", label: "Settings", icon: Settings },
@@ -563,6 +565,7 @@ export function AdminDashboardClient() {
             {activeTab === "riders" && <AdminRidersPanel />}
             {activeTab === "payouts" && <AdminPayoutsPanel />}
             {activeTab === "promotions" && <AdminPromotionsPanel />}
+            {activeTab === "referrals" && <AdminReferralsPanel />}
             {activeTab === "support" && <AdminSupportPanel />}
             {activeTab === "landing" && <AdminLandingPagePanel />}
             {activeTab === "officers" && <AdminOfficersPanel />}

@@ -245,6 +245,12 @@ export interface Order {
   subtotalKobo: number;
   deliveryFeeKobo: number;
   totalKobo: number;
+  /** Part of the total paid with the buyer's referral wallet. The rest is charged by Paystack. */
+  walletKobo?: number;
+  /** How much of `walletKobo` has gone back to the wallet (payment not finished, or items cancelled). */
+  walletReturnedKobo?: number;
+  /** Set when the order was cancelled for non-payment, but the buyer's payment then arrived and is owed back. */
+  latePaymentAt?: string;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   paystackReference?: string;
@@ -324,6 +330,7 @@ export type OrderRefundStatus =
 
 export interface OrderRefund {
   id: string;
+  /** Empty when the refund is for a payment that arrived after the order was cancelled. */
   sellerId: string;
   /** Value of the cancelled items, in kobo. */
   amountKobo: number;

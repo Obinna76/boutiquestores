@@ -70,7 +70,7 @@ export function AdminRefundsPanel({ orders }: { orders: Order[] }) {
         <div key={refund.id} className="flex flex-col gap-3 rounded-xl border border-[#ECE8E1] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1 text-xs text-[#4D4942]">
             <p className="font-semibold text-[#111111]">
-              {formatNaira(refund.amountKobo)} · order {order.orderCode} · {sellers[refund.sellerId] ?? "Seller"}
+              {formatNaira(refund.amountKobo)} · order {order.orderCode} · {refund.sellerId === "" ? "Paid after cancellation" : (sellers[refund.sellerId] ?? "Seller")}
             </p>
             <p className={`w-fit rounded-full px-2.5 py-1 text-[11px] font-semibold ${STATUS_CLASS[refund.status]}`}>{STATUS_LABEL[refund.status]}</p>
             {refund.customerBank && (

@@ -1,6 +1,6 @@
+import { SITE_URL } from "@/lib/constants/site";
 import type { Promotion } from "@/lib/promotions/types";
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.ogobestboutique.com.ng";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
@@ -63,7 +63,7 @@ ${button}
     promotion.ctaLabel && promotion.ctaUrl && isSafeLinkUrl(promotion.ctaUrl) ? `${promotion.ctaLabel}: ${promotion.ctaUrl}` : "",
     "",
     `Unsubscribe from promotional emails: ${unsubscribeUrl}`,
-    `9ja Boutique Stores: ${SITE}`,
+    `9ja Boutique Stores: ${SITE_URL}`,
   ]
     .filter((line, i, all) => !(line === "" && all[i - 1] === ""))
     .join("\n");

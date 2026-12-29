@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { amountDueKobo } from "@/lib/wallet/split";
 import type { Order } from "@/types/store";
 
 const API_BASE = "https://api.paystack.co";
@@ -8,6 +9,15 @@ function secretKey(): string {
   const key = process.env.PAYSTACK_SECRET_KEY;
   if (!key) throw new Error("PAYSTACK_SECRET_KEY is not set.");
   return key;
+}
+
+export class PaystackError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
 }
 
 async function paystackFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -22,7 +32,7 @@ async function paystackFetch<T>(path: string, init: RequestInit = {}): Promise<T
   });
   const data = (await response.json()) as { status?: boolean; message?: string; data?: T };
   if (!response.ok || !data.status || !data.data) {
-    throw new Error(`Paystack ${path} failed (${response.status}): ${data.message ?? ""}`);
+    throw new PaystackError(`Paystack ${path} failed (${response.status}): ${data.message ?? ""}`, response.status);
   }
   return data.data;
 }
@@ -44,7 +54,7 @@ export async function initializeTransaction(order: Order, siteUrl: string): Prom
       method: "POST",
       body: JSON.stringify({
         email: order.customer.email,
-        amount: order.totalKobo,
+        amount: amountDueKobo(order),
         currency: "NGN",
         reference: order.id,
         callback_url: `${siteUrl}/api/paystack/callback`,

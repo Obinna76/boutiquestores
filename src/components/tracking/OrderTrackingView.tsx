@@ -30,6 +30,7 @@ import {
   buildTransferProofWhatsAppUrl,
   buildWhatsAppUrl,
 } from "@/lib/utils/whatsapp";
+import { amountDueKobo } from "@/lib/wallet/split";
 import type { Order, PaymentStatus } from "@/types/store";
 
 interface OrderTrackingViewProps {
@@ -562,6 +563,18 @@ export function OrderTrackingView({ order, view = "summary" }: OrderTrackingView
               <span>Total</span>
               <span>{formatNaira(order.totalKobo)}</span>
             </div>
+            {(order.walletKobo ?? 0) > 0 && (
+              <>
+                <div className="flex justify-between pt-1.5 text-[#0B5A40]">
+                  <span>From wallet</span>
+                  <span>−{formatNaira(order.walletKobo ?? 0)}</span>
+                </div>
+                <div className="flex justify-between font-semibold text-[#111111]">
+                  <span>Paid by Paystack</span>
+                  <span>{formatNaira(amountDueKobo(order))}</span>
+                </div>
+              </>
+            )}
           </div>
 
           <a

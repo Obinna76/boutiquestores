@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { STORE_INFO } from "@/lib/constants/store";
+import { SITE_URL } from "@/lib/constants/site";
 import { SiteAnalytics } from "@/components/layout/SiteAnalytics";
 import { StorefrontShell } from "@/components/layout/StorefrontShell";
 import { PartnerRedirect } from "@/components/partner/PartnerRedirect";
@@ -22,10 +23,8 @@ const inter = Inter({
   weight: ["400", "500", "600"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://ogobestboutique.com.ng";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: `${STORE_INFO.name} | Fashion, Shoes, Bags & Accessories across Nigeria`,
     template: `%s | ${STORE_INFO.name}`,
@@ -34,7 +33,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_NG",
-    url: siteUrl,
+    url: SITE_URL,
     siteName: STORE_INFO.name,
     title: `${STORE_INFO.name} — Nigerian Fashion Boutique`,
     description: STORE_INFO.description,
@@ -71,7 +70,7 @@ export default async function RootLayout({
     name: STORE_INFO.name,
     description: STORE_INFO.description,
     telephone: STORE_INFO.phoneDisplay,
-    url: siteUrl,
+    url: SITE_URL,
     address: {
       "@type": "PostalAddress",
       streetAddress: STORE_INFO.address.street,

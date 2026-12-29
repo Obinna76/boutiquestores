@@ -2,6 +2,7 @@ import "server-only";
 import { findOrderByCodeAndPhone } from "@/lib/checkout/lookup-order";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { payOutOrder } from "@/lib/payouts/payouts";
+import { settleReferralForBuyer } from "@/lib/referrals/referrals";
 import { markOrderDelivered } from "@/lib/tracking/mark-delivered";
 import type { Order, SellerDeliveryStatus, SellerSettlement } from "@/types/store";
 
@@ -129,6 +130,8 @@ export async function confirmReceivedByCustomer(orderCode: string, phone: string
   }
   const completed = await completeOrder(order.id, "customer");
   await startPayouts(order.id);
+  // Pays the person who referred this buyer. A problem here is retried by the daily job.
+  await settleReferralForBuyer(completed.userId).catch((error) => console.error("[referral-reward]", order.id, error));
   return completed;
 }
 

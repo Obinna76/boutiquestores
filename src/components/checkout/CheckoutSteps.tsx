@@ -99,12 +99,15 @@ export function OrderSummary({
   deliveryLabel,
   deliveryFeeLabel,
   totalKobo,
+  walletKobo = 0,
 }: {
   items: CartItem[];
   subtotalKobo: number;
   deliveryLabel: string;
   deliveryFeeLabel: string;
+  /** Before the wallet. */
   totalKobo: number;
+  walletKobo?: number;
 }) {
   return (
     <div>
@@ -147,7 +150,13 @@ export function OrderSummary({
           <dt className="min-w-0 truncate">{deliveryLabel}</dt>
           <dd className="shrink-0 font-medium text-[#111111]">{deliveryFeeLabel}</dd>
         </div>
-        <TotalRow label="Total" totalKobo={totalKobo} />
+        {walletKobo > 0 && (
+          <div className="flex justify-between font-medium text-[#0B5A40]">
+            <dt>From your wallet</dt>
+            <dd>−{formatNaira(walletKobo)}</dd>
+          </div>
+        )}
+        <TotalRow label={walletKobo > 0 ? "Left to pay" : "Total"} totalKobo={totalKobo - walletKobo} />
       </dl>
     </div>
   );
