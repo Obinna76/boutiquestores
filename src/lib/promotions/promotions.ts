@@ -57,7 +57,10 @@ export async function updatePromotion(id: string, input: PromotionInput): Promis
     const current = toPromotion(snap.id, snap.data() ?? {});
     // Email promotions lock once sending starts. Posts stay editable; their live state follows publish/unpublish.
     if (current.channel === "email" && current.status !== "draft") {
-      throw new PromotionLockedError("This promotion has already started sending and can no longer be edited.");
+      // Sent emails keep their content. Only the storefront banner can still be switched on or off.
+      const bannerOnly = { banner: input.banner, updatedAt: new Date().toISOString() };
+      tx.update(ref, bannerOnly);
+      return { ...current, ...bannerOnly };
     }
     const now = new Date().toISOString();
     const banner = current.channel === "post_only" ? { ...input.banner, enabled: current.banner.enabled } : input.banner;

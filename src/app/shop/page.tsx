@@ -7,6 +7,7 @@ import { parseProductType } from "@/lib/constants/product-types";
 import type { CategorySlug } from "@/types/store";
 import type { CatalogSortOption } from "@/lib/utils/catalog";
 import { ShopCatalogClient, type ShopFilters } from "@/components/shop/ShopCatalogClient";
+import { ShopsStrip } from "@/components/home/ShopsStrip";
 
 export const revalidate = 1800;
 
@@ -54,5 +55,10 @@ export default async function ShopPage({
 
   const products = await getPublishedProducts();
 
-  return <ShopCatalogClient products={products} filters={filters} />;
+  return (
+    <>
+      <ShopsStrip />
+      <ShopCatalogClient products={products} filters={filters} />
+    </>
+  );
 }

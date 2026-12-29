@@ -5,7 +5,6 @@ import { STORE_INFO } from "@/lib/constants/store";
 import { SiteAnalytics } from "@/components/layout/SiteAnalytics";
 import { StorefrontShell } from "@/components/layout/StorefrontShell";
 import { PartnerRedirect } from "@/components/partner/PartnerRedirect";
-import { ShopsStrip } from "@/components/home/ShopsStrip";
 import { CategoryStrip } from "@/components/home/CategoryStrip";
 import { getPublishedProducts } from "@/lib/data/products";
 import { getUniqueColors, getUniqueSizes } from "@/lib/utils/catalog";
@@ -104,7 +103,6 @@ export default async function RootLayout({
         />
         <PartnerRedirect />
         <StorefrontShell
-          belowHeader={<ShopsStrip />}
           topStrip={
             <Suspense fallback={null}>
               <CategoryStrip sizes={sizes} colors={colors} />
