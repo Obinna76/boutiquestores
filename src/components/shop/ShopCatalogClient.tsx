@@ -57,7 +57,7 @@ export function ShopCatalogClient({ products, filters }: { products: Product[]; 
   // The category's own description lists other types, so it is left out once one is chosen.
   const subtitle = productType
     ? undefined
-    : (category?.description ?? "Clothes, shoes, bags and accessories from boutiques across Nigeria.");
+    : (category?.description ?? "Boutiques across Nigeria.");
 
   return (
     <main className="bg-surface">
