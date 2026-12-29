@@ -24,7 +24,7 @@ import { Truck,
   Store,
   Users,
   X,
-Bike, ClipboardCheck, Gift, Wallet, Megaphone } from "lucide-react";
+Bike, ClipboardCheck, Gift, Wallet, Megaphone, AlertTriangle } from "lucide-react";
 import { STORE_INFO } from "@/lib/constants/store";
 import { useAdminStore } from "@/lib/store/admin-store";
 import { formatNaira } from "@/lib/utils/currency";
@@ -36,6 +36,7 @@ import { saveProductLabels, saveProductReview } from "@/lib/data/admin-sync";
 import { AdminSellersPanel } from "@/components/admin/AdminSellersPanel";
 import { AdminCollectionCentresPanel } from "@/components/admin/AdminCollectionCentresPanel";
 import { AdminReadyForDeliveryPanel } from "@/components/admin/AdminReadyForDeliveryPanel";
+import { AdminStuckOrdersPanel } from "@/components/admin/AdminStuckOrdersPanel";
 import { AdminRidersPanel } from "@/components/admin/AdminRidersPanel";
 import { fetchAdminRiders } from "@/lib/riders/client";
 import { fetchAdminOfficers } from "@/lib/officers/client";
@@ -53,11 +54,11 @@ import { fetchOpenSupportChats } from "@/lib/support/admin-client";
 import { AnimatePresence, motion, LayoutGroup } from "motion/react";
 import { DashLoading, DashMotion, FadeSection } from "@/components/ui/motion";
 
-type AdminTab = "overview" | "orders" | "store_orders" | "riders" | "officers" | "confirm_payment" | "products" | "sellers" | "collection" | "ready_delivery" | "payouts" | "promotions" | "referrals" | "landing" | "customers" | "settings" | "support";
+type AdminTab = "overview" | "orders" | "store_orders" | "riders" | "officers" | "confirm_payment" | "products" | "sellers" | "collection" | "ready_delivery" | "stuck" | "payouts" | "promotions" | "referrals" | "landing" | "customers" | "settings" | "support";
 
 const NAV_GROUPS: { label: string; tabs: AdminTab[] }[] = [
   { label: "Store", tabs: ["overview", "orders", "store_orders", "confirm_payment", "products", "support"] },
-  { label: "Delivery", tabs: ["collection", "ready_delivery", "riders", "officers"] },
+  { label: "Delivery", tabs: ["collection", "ready_delivery", "stuck", "riders", "officers"] },
   { label: "Business", tabs: ["sellers", "payouts", "promotions", "referrals", "landing", "customers", "settings"] },
 ];
 
@@ -95,7 +96,7 @@ export function AdminDashboardClient() {
   }, []);
 
   const [activeTab, setActiveTab] = useState<AdminTab>(
-    requestedTab === "collection" || requestedTab === "store_orders" || requestedTab === "riders" || requestedTab === "officers" ||requestedTab === "ready_delivery" || requestedTab === "sellers" || requestedTab === "orders" ? requestedTab : "overview",
+    requestedTab === "collection" || requestedTab === "store_orders" || requestedTab === "riders" || requestedTab === "officers" ||requestedTab === "ready_delivery" || requestedTab === "stuck" || requestedTab === "sellers" || requestedTab === "orders" ? requestedTab : "overview",
   );
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const router = useRouter();
@@ -305,6 +306,7 @@ export function AdminDashboardClient() {
       icon: Truck,
       badge: readyForDeliveryCount,
     },
+    { id: "stuck", label: "Stuck orders", icon: AlertTriangle },
     { id: "payouts", label: "Payouts", icon: Wallet },
     { id: "promotions", label: "Promotions", icon: Megaphone },
     { id: "referrals", label: "Referrals", icon: Gift },
@@ -602,6 +604,8 @@ export function AdminDashboardClient() {
             {activeTab === "collection" && <AdminCollectionCentresPanel orders={orders} />}
 
             {activeTab === "ready_delivery" && <AdminReadyForDeliveryPanel orders={orders} />}
+
+            {activeTab === "stuck" && <AdminStuckOrdersPanel orders={orders} />}
 
             {activeTab === "customers" && (
               <div className="rounded-2xl border border-[#ECE8E1] bg-surface p-6">
