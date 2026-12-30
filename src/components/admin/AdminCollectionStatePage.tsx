@@ -1,7 +1,7 @@
 "use client";
 
 import { DashLoading } from "@/components/ui/motion";
-import { DashBackLink, DashHero } from "@/components/ui/dashboard-cards";
+import { PageHead } from "@/components/partner/workspace";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { subscribeToAdminOrders } from "@/lib/data/admin-sync";
@@ -142,13 +142,13 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
     }
   }
 
-  if (loading) return <div className="mx-auto max-w-4xl p-8"><DashLoading label="Loading collection centre" /></div>;
+  if (loading) return <DashLoading label="Loading collection centre" />;
 
   if (notFound || !center) {
     return (
-      <div className="p-8">
+      <div className="rounded-2xl border border-[#E9E5DC] bg-white p-6">
         <p className="text-sm text-[#111111]">{error ?? "This state does not have a collection centre."}</p>
-        <Link href="/admin?tab=collection" className="mt-4 inline-block text-xs font-semibold underline">
+        <Link href="/admin?tab=collection" className="mt-4 inline-block text-sm font-semibold text-[#0F6A4B] underline underline-offset-4">
           Back to Collection Centres
         </Link>
       </div>
@@ -176,19 +176,17 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
   ];
 
   return (
-    <main className="mx-auto max-w-4xl space-y-5 px-4 py-8 sm:px-6">
-      <DashHero
-        as="h1"
-        eyebrow="Collection centre"
+    <div className="space-y-5">
+      <PageHead
         title={`${center.stateName} centre`}
         subtitle={`${awaiting.length} to confirm · ${outstanding.length} yet to submit · ${readyForBucket} ready for the bus`}
-        action={<DashBackLink href="/admin?tab=collection" label="All centres" />}
+        back={{ href: "/admin?tab=collection", label: "All centres" }}
       />
 
-      <div className="space-y-3 rounded-2xl border border-[#ECE8E1] bg-white p-4">
+      <div className="space-y-3 rounded-2xl border border-[#E9E5DC] bg-white p-4 shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
         <div>
           <h2 className="text-sm font-bold text-[#111111]">Delivery days from Lagos</h2>
-          <p className="mt-0.5 text-xs text-[#6E6A63]">Choose exactly two.</p>
+          <p className="mt-0.5 text-sm text-[#6E6A63]">Choose exactly two.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {WEEKDAY_NAMES.map((name, index) => {
@@ -203,8 +201,8 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
                   const next = selected ? current.filter((d) => d !== index) : [...current, index];
                   setDayDraft(next.length <= 2 ? next : current);
                 }}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                  selected ? "bg-brand text-white" : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
+                className={`inline-flex items-center justify-center rounded-full px-4 h-10 text-sm font-semibold transition ${
+                  selected ? "bg-brand text-white" : "bg-white text-[#111111] ring-1 ring-[#DED9D0] ring-inset hover:ring-brand"
                 }`}
               >
                 {name.slice(0, 3)}
@@ -215,17 +213,17 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
             type="button"
             onClick={saveDeliveryDays}
             disabled={busyId === "days" || dayDraft === null}
-            className="rounded-full border border-brand px-4 py-1.5 text-xs font-semibold text-[#111111] transition hover:bg-brand hover:text-white disabled:opacity-40"
+            className="inline-flex items-center justify-center rounded-full border border-brand px-4 h-10 text-sm font-semibold text-[#111111] transition hover:bg-brand hover:text-white disabled:opacity-40"
           >
             {busyId === "days" ? "Saving…" : "Save days"}
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#ECE8E1] bg-white p-4">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E9E5DC] bg-white p-4 shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
         <div className="mr-auto min-w-0">
           <h2 className="text-sm font-bold text-[#111111]">Other-state fee (₦)</h2>
-          <p className="mt-0.5 text-xs text-[#6E6A63]">Leave blank to use the default of ₦{koboToNairaInput(defaults.otherStateKobo)}.</p>
+          <p className="mt-0.5 text-sm text-[#6E6A63]">Leave blank to use the default of ₦{koboToNairaInput(defaults.otherStateKobo)}.</p>
         </div>
         <input
           type="number"
@@ -235,13 +233,13 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
           placeholder={koboToNairaInput(defaults.otherStateKobo)}
           aria-label={`Other-state delivery fee for ${center.stateName} in naira, blank for default`}
           onChange={(e) => setDraft(e.target.value)}
-          className="h-9 w-32 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-3 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
+          className="h-11 w-32 rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3.5 text-base sm:text-sm text-[#111111] focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15 focus:outline-none"
         />
         <button
           type="button"
           onClick={saveFee}
           disabled={busyId === "fee" || !changed}
-          className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-hover disabled:opacity-40"
+          className="inline-flex items-center justify-center rounded-full bg-brand px-4 h-10 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-40"
         >
           {busyId === "fee" ? "Saving…" : savedFee ? "Saved" : "Save"}
         </button>
@@ -255,8 +253,8 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-              tab === t.id ? "bg-brand text-white" : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
+            className={`inline-flex items-center justify-center rounded-full px-4 h-10 text-sm font-semibold transition ${
+              tab === t.id ? "bg-brand text-white" : "bg-white text-[#111111] ring-1 ring-[#DED9D0] ring-inset hover:ring-brand"
             }`}
           >
             {t.label} ({t.count})
@@ -274,25 +272,25 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
         <div className="space-y-2">
           {orders === null && <DashLoading label="Loading goods" />}
           {orders !== null && awaiting.length === 0 && (
-            <p className="rounded-2xl bg-[#EFFAF5] px-4 py-8 text-center text-sm text-[#5D5952]">
+            <p className="rounded-2xl border border-[#E9E5DC] bg-white px-4 py-10 text-center text-sm text-[#6E6A63]">
               No goods waiting at this collection centre.
             </p>
           )}
           {awaiting.map((goods) => {
             const key = `${goods.orderId}:${goods.sellerId}`;
             return (
-              <div key={key} className="flex flex-wrap items-start gap-3 rounded-2xl border border-[#ECE8E1] bg-white px-4 py-3">
+              <div key={key} className="flex flex-wrap items-start gap-3 rounded-2xl border border-[#E9E5DC] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-[#111111]">
-                    {goods.sellerName} · <span className="font-mono">{goods.orderCode}</span>
+                  <p className="text-sm font-semibold text-[#111111]">
+                    {goods.sellerName} · <span className="tabular-nums">{goods.orderCode}</span>
                   </p>
-                  <ul className="mt-1 space-y-0.5 text-[11px] text-[#4D4942]">
+                  <ul className="mt-1 space-y-0.5 text-xs text-[#4D4942]">
                     {goods.items.map((line) => (
                       <li key={line}>{line}</li>
                     ))}
                   </ul>
                   {goods.sellerNote && (
-                    <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900">
+                    <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
                       <span className="font-semibold">Seller note:</span> {goods.sellerNote}
                     </p>
                   )}
@@ -301,7 +299,7 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
                   type="button"
                   onClick={() => confirmCollected(goods)}
                   disabled={busyId === key}
-                  className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
+                  className="inline-flex items-center justify-center rounded-full bg-brand px-4 h-10 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
                 >
                   {busyId === key ? "Confirming…" : "Collected"}
                 </button>
@@ -319,7 +317,7 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
         <div className="space-y-2">
           {orders === null && <DashLoading label="Loading orders" />}
           {orders !== null && outstanding.length === 0 && (
-            <p className="rounded-2xl bg-[#EFFAF5] px-4 py-8 text-center text-sm text-[#5D5952]">
+            <p className="rounded-2xl border border-[#E9E5DC] bg-white px-4 py-10 text-center text-sm text-[#6E6A63]">
               No sellers in this state have orders still to submit.
             </p>
           )}
@@ -335,16 +333,16 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
             return (
               <div
                 key={`${order.orderId}:${order.sellerId}`}
-                className="flex flex-wrap items-start gap-3 rounded-2xl border border-[#ECE8E1] bg-white px-4 py-3"
+                className="flex flex-wrap items-start gap-3 rounded-2xl border border-[#E9E5DC] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(17,17,17,0.04)]"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-[#111111]">
-                    {order.sellerName} · <span className="font-mono">{order.orderCode}</span>
+                  <p className="text-sm font-semibold text-[#111111]">
+                    {order.sellerName} · <span className="tabular-nums">{order.orderCode}</span>
                   </p>
-                  <span className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.style}`}>
+                  <span className={`mt-1 inline-block rounded-full border px-2.5 py-1 text-xs font-semibold ${badge.style}`}>
                     {badge.label}
                   </span>
-                  <ul className="mt-1.5 space-y-0.5 text-[11px] text-[#4D4942]">
+                  <ul className="mt-1.5 space-y-0.5 text-xs text-[#4D4942]">
                     {order.items.map((line) => (
                       <li key={line}>{line}</li>
                     ))}
@@ -356,6 +354,6 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
           })}
         </div>
       )}
-    </main>
+    </div>
   );
 }

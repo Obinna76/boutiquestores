@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { STORE_INFO } from "@/lib/constants/store";
-import { AdminAuthGate } from "@/components/admin/AdminAuthGate";
 import { AdminOrderPage } from "@/components/admin/AdminOrderPage";
 
 export const metadata: Metadata = {
@@ -9,9 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminOrderRoute() {
-  return (
-    <AdminAuthGate>
-      <AdminOrderPage />
-    </AdminAuthGate>
-  );
+  return <AdminOrderPage />;
 }

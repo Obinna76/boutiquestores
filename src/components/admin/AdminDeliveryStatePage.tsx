@@ -1,7 +1,7 @@
 "use client";
 
 import { DashLoading } from "@/components/ui/motion";
-import { DashBackLink, DashHero } from "@/components/ui/dashboard-cards";
+import { PageHead } from "@/components/partner/workspace";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
@@ -180,13 +180,13 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
     }
   }
 
-  if (loading) return <div className="mx-auto max-w-4xl p-8"><DashLoading label="Loading delivery" /></div>;
+  if (loading) return <DashLoading label="Loading delivery" />;
 
   if (!center) {
     return (
-      <div className="p-8">
+      <div className="rounded-2xl border border-[#E9E5DC] bg-white p-6">
         <p className="text-sm text-[#111111]">{error ?? "This state does not have a collection centre."}</p>
-        <Link href="/admin?tab=ready_delivery" className="mt-4 inline-block text-xs font-semibold underline">
+        <Link href="/admin?tab=ready_delivery" className="mt-4 inline-block text-sm font-semibold text-[#0F6A4B] underline underline-offset-4">
           Back to Ready for Delivery
         </Link>
       </div>
@@ -202,13 +202,11 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
   ];
 
   return (
-    <main className="mx-auto max-w-4xl space-y-5 px-4 py-8 sm:px-6">
-      <DashHero
-        as="h1"
-        eyebrow="Ready for delivery"
+    <div className="space-y-5">
+      <PageHead
         title={`${center.stateName} delivery`}
         subtitle={`Delivery days from Lagos: ${dayLabel}`}
-        action={<DashBackLink href="/admin?tab=ready_delivery" label="All states" />}
+        back={{ href: "/admin?tab=ready_delivery", label: "All states" }}
       />
 
       {error && (
@@ -236,11 +234,11 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-              tab === t.id ? "bg-brand text-white" : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
+            className={`inline-flex items-center justify-center rounded-full px-4 h-10 text-sm font-semibold transition ${
+              tab === t.id ? "bg-brand text-white" : "bg-white text-[#111111] ring-1 ring-[#DED9D0] ring-inset hover:ring-brand"
             }`}
           >
-            {t.label} <span className="opacity-70">({t.count})</span>
+            {t.label} ({t.count})
           </button>
         ))}
       </div>
@@ -248,7 +246,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
       {tab === "buckets" && (
         <div className="space-y-4">
           {buckets.length === 0 && (
-            <p className="rounded-2xl bg-[#EFFAF5] px-4 py-8 text-center text-sm text-[#5D5952]">
+            <p className="rounded-2xl border border-[#E9E5DC] bg-white px-4 py-10 text-center text-sm text-[#6E6A63]">
               No packages are waiting or in transit for {center.stateName}.
             </p>
           )}
@@ -260,25 +258,25 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
               timeZone: "UTC",
             });
             return (
-              <section key={bucket.date} className="rounded-2xl border border-[#ECE8E1] bg-white">
-                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE8E1] px-4 py-3">
+              <section key={bucket.date} className="rounded-2xl border border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
+                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9E5DC] px-4 py-3">
                   <div>
                     <h2 className="text-sm font-bold text-[#111111]">
                       {label}
-                      {bucket.date === today && <span className="ml-2 text-[11px] font-semibold text-emerald-700">Today</span>}
+                      {bucket.date === today && <span className="ml-2 text-xs font-semibold text-emerald-700">Today</span>}
                     </h2>
-                    <p className="text-[11px] text-[#6E6A63]">
+                    <p className="text-xs text-[#6E6A63]">
                       {bucket.packages.length} package{bucket.packages.length === 1 ? "" : "s"}
                     </p>
                   </div>
 
                 </header>
-                <ul className="divide-y divide-[#ECE8E1]">
+                <ul className="divide-y divide-[#E9E5DC]">
                   {bucket.packages.map((pkg) => (
                     <li key={`${pkg.orderId}:${pkg.sellerId}`} className="flex items-center gap-3 pr-4">
                       <Link
                         href={`/admin/delivery/${stateId}/${pkg.orderId}/${pkg.sellerId}`}
-                        className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-[#111111] transition hover:bg-[#EFFAF5]"
+                        className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-[#111111] transition hover:bg-[#F6FAF8]"
                       >
                         <span className="truncate">
                           {pkg.orderCode} • {pkg.sellerName} • {pkg.buyerName}
@@ -286,7 +284,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
                         <ChevronRight className="h-4 w-4 shrink-0 text-[#6E6A63]" />
                       </Link>
                       {pkg.status === "handed" && (
-                        <span className="shrink-0 rounded-full bg-[#DDEBFB] px-3 py-1.5 text-[11px] font-semibold text-[#184F90]">
+                        <span className="shrink-0 rounded-full bg-[#DDEBFB] px-3 py-1.5 text-xs font-semibold text-[#184F90]">
                           Awaiting pickup{pkg.riderName ? ` by ${pkg.riderName}` : ""}
                         </span>
                       )}
@@ -300,7 +298,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
       )}
 
       {tab === "out" && (
-        <div className="divide-y divide-[#ECE8E1] rounded-2xl border border-[#ECE8E1] bg-white">
+        <div className="divide-y divide-[#E9E5DC] rounded-2xl border border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
           {inTransitPackages.length === 0 && (
             <p className="px-4 py-8 text-center text-sm text-[#6E6A63]">No packages are in transit.</p>
           )}
@@ -308,7 +306,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
             <div key={`${pkg.orderId}:${pkg.sellerId}`} className="flex items-center gap-3 pr-4">
               <Link
                 href={`/admin/delivery/${stateId}/${pkg.orderId}/${pkg.sellerId}`}
-                className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 transition hover:bg-[#EFFAF5]"
+                className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 transition hover:bg-[#F6FAF8]"
               >
                 <span className="flex-1 truncate text-sm font-semibold text-[#111111]">
                   {pkg.orderCode} • {pkg.sellerName} • {pkg.buyerName}
@@ -319,7 +317,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
                 type="button"
                 onClick={() => runPackageAction(pkg, "out-for-delivery", `out:${pkg.orderId}:${pkg.sellerId}`, "is out for delivery")}
                 disabled={busyKey !== null}
-                className="shrink-0 rounded-full border border-brand px-3 py-1.5 text-[11px] font-semibold text-[#111111] transition hover:bg-brand hover:text-white disabled:opacity-40"
+                className="inline-flex items-center justify-center shrink-0 rounded-full border border-brand px-4 h-10 text-sm font-semibold text-[#111111] transition hover:bg-brand hover:text-white disabled:opacity-40"
               >
                 {busyKey === `out:${pkg.orderId}:${pkg.sellerId}` ? "Saving…" : "Out for delivery"}
               </button>
@@ -329,7 +327,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
       )}
 
       {tab === "done" && (
-        <div className="divide-y divide-[#ECE8E1] rounded-2xl border border-[#ECE8E1] bg-white">
+        <div className="divide-y divide-[#E9E5DC] rounded-2xl border border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
           {deliveredTabPackages.length === 0 && (
             <p className="px-4 py-8 text-center text-sm text-[#6E6A63]">No packages are out for delivery or delivered yet.</p>
           )}
@@ -337,12 +335,12 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
             <div key={`${pkg.orderId}:${pkg.sellerId}`} className="flex items-center gap-3 pr-4">
               <Link
                 href={`/admin/delivery/${stateId}/${pkg.orderId}/${pkg.sellerId}`}
-                className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 transition hover:bg-[#EFFAF5]"
+                className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 transition hover:bg-[#F6FAF8]"
               >
                 <span className="flex-1 truncate text-sm font-semibold text-[#111111]">
                   {pkg.orderCode} • {pkg.sellerName} • {pkg.buyerName}
                 </span>
-                <span className="shrink-0 text-[11px] text-[#6E6A63]">
+                <span className="shrink-0 text-xs text-[#6E6A63]">
                   {(pkg.status === "delivered" ? pkg.deliveredAt : pkg.outAt)
                     ? new Date((pkg.status === "delivered" ? pkg.deliveredAt : pkg.outAt) as string).toLocaleDateString("en-GB", {
                         day: "numeric",
@@ -353,7 +351,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
                 <ChevronRight className="h-4 w-4 text-[#6E6A63]" />
               </Link>
               {pkg.status === "delivered" ? (
-                <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700">
+                <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
                   Delivered
                 </span>
               ) : (
@@ -363,7 +361,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
                     runPackageAction(pkg, "delivered", `delivered:${pkg.orderId}:${pkg.sellerId}`, "is delivered. The buyer can now confirm receipt")
                   }
                   disabled={busyKey !== null}
-                  className="shrink-0 rounded-full bg-emerald-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-40"
+                  className="inline-flex items-center justify-center shrink-0 rounded-full bg-emerald-700 px-4 h-10 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-40"
                 >
                   {busyKey === `delivered:${pkg.orderId}:${pkg.sellerId}` ? "Saving…" : "Delivered"}
                 </button>
@@ -372,6 +370,6 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
           ))}
         </div>
       )}
-    </main>
+    </div>
   );
 }

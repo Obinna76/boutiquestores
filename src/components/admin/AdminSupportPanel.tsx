@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import {
   deleteSupportChat,
   fetchAdminSupportChat,
@@ -8,6 +9,7 @@ import {
   runSupportAction,
   type AdminSupportChat,
 } from "@/lib/support/admin-client";
+import { PageHead } from "@/components/partner/workspace";
 import type { SupportMessage } from "@/lib/support/client";
 
 const LIST_MS = 30000;
@@ -138,15 +140,17 @@ export function AdminSupportPanel() {
   const isWaiting = chat?.status === "waiting";
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-      <section className="rounded-2xl border border-[#E5E1D8] bg-white">
-        <header className="border-b border-[#E5E1D8] px-4 py-3">
+    <div className="space-y-6">
+      <PageHead title="Live support" subtitle="Join a waiting chat to reply to the customer." />
+      <div className="grid items-start gap-4 lg:grid-cols-[320px_1fr]">
+      <section className={`${selectedId ? "hidden lg:block" : ""} rounded-2xl border border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]`}>
+        <header className="border-b border-[#E9E5DC] px-4 py-3">
           <h2 className="text-sm font-semibold text-ink">Support chats</h2>
-          <p className="text-xs text-[#6E6A63]">{chats.length} open</p>
+          <p className="text-sm text-[#6E6A63]">{chats.length} open</p>
         </header>
-        {error && <p className="border-b border-red-100 bg-red-50 px-4 py-2 text-xs text-red-700">{error}</p>}
+        {error && <p className="border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
         {chats.length === 0 && !error && <p className="px-4 py-6 text-sm text-[#6E6A63]">No open chats. New requests appear here.</p>}
-        <ul className="max-h-[70vh] divide-y divide-[#E5E1D8] overflow-y-auto">
+        <ul className="max-h-[70vh] divide-y divide-[#E9E5DC] overflow-y-auto">
           {chats.map((item) => (
             <li key={item.id}>
               <button
@@ -156,31 +160,35 @@ export function AdminSupportPanel() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-sm font-semibold text-ink">{item.customerName || "Customer"}</span>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${STATUS_STYLE[item.status]}`}>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[item.status]}`}>
                     {STATUS_LABEL[item.status]}
                   </span>
                 </div>
-                <p className="mt-0.5 truncate text-xs text-[#6E6A63]">{item.customerEmail}</p>
-                <p className="mt-0.5 text-[10px] font-medium text-[#9A958C]">
+                <p className="mt-0.5 truncate text-sm text-[#6E6A63]">{item.customerEmail}</p>
+                <p className="mt-0.5 text-xs font-medium text-[#9A958C]">
                   {item.customerIsAccount ? "Signed-in account" : "Guest"} · #{item.id.slice(0, 6).toUpperCase()}
                 </p>
-                <p className="mt-1 truncate text-xs text-[#6E6A63]">{item.lastMessage || "No messages yet"}</p>
-                <p className="mt-1 text-[10px] text-[#9A958C]">{timeLabel(item.updatedAt)}</p>
+                <p className="mt-1 truncate text-sm text-[#6E6A63]">{item.lastMessage || "No messages yet"}</p>
+                <p className="mt-1 text-xs text-[#9A958C]">{timeLabel(item.updatedAt)}</p>
               </button>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="flex min-h-[60vh] flex-col rounded-2xl border border-[#E5E1D8] bg-white">
+      <section className={`${selectedId ? "flex" : "hidden lg:flex"} min-h-[60vh] flex-col overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]`}>
         {!selectedId && <p className="m-auto px-6 text-sm text-[#6E6A63]">Select a chat to read it. Join a waiting chat to reply to the customer.</p>}
 
         {selectedId && (
           <>
-            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E1D8] px-4 py-3">
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9E5DC] px-4 py-3">
               <div>
+                <button type="button" onClick={() => setSelectedId(null)} className="-ml-2 mb-1 inline-flex h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-[#4D4942] hover:text-brand lg:hidden">
+                  <ArrowLeft className="h-4 w-4" aria-hidden />
+                  All chats
+                </button>
                 <h2 className="text-sm font-semibold text-ink">{chat?.customerName || "Customer"}</h2>
-                <p className="text-xs text-[#6E6A63]">
+                <p className="text-sm text-[#6E6A63]">
                   {chat?.customerEmail && (
                     <a href={`mailto:${chat.customerEmail}`} className="font-semibold text-ink underline">
                       {chat.customerEmail}
@@ -189,20 +197,20 @@ export function AdminSupportPanel() {
                   {chat?.customerEmail && " · "}
                   {chat?.customerIsAccount ? "Signed-in account" : "Guest"} · Chat #{selectedId.slice(0, 6).toUpperCase()}
                 </p>
-                <p className="text-xs text-[#6E6A63]">
+                <p className="text-sm text-[#6E6A63]">
                   {isWaiting && "Waiting for a specialist. Join to start replying."}
                   {isMine && "You are with this customer."}
                   {chat?.status === "live" && !isMine && "Another specialist is with this customer."}
                   {chat?.status === "closed" && "This chat is closed."}
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2 [&>button]:whitespace-nowrap">
                 {isWaiting && (
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => act({ action: "join" })}
-                    className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                    className="inline-flex items-center justify-center rounded-full bg-brand px-4 h-10 text-sm font-semibold text-white disabled:opacity-50"
                   >
                     Join chat
                   </button>
@@ -212,7 +220,7 @@ export function AdminSupportPanel() {
                     type="button"
                     disabled={busy}
                     onClick={() => act({ action: "close" })}
-                    className="rounded-full border border-[#DED9D0] px-4 py-2 text-xs font-semibold text-ink disabled:opacity-50"
+                    className="inline-flex items-center justify-center rounded-full border border-[#DED9D0] px-4 h-10 text-sm font-semibold text-ink disabled:opacity-50"
                   >
                     Close chat
                   </button>
@@ -221,20 +229,20 @@ export function AdminSupportPanel() {
                   type="button"
                   disabled={busy}
                   onClick={removeChat}
-                  className="rounded-full border border-red-200 px-4 py-2 text-xs font-semibold text-red-700 disabled:opacity-50"
+                  className="inline-flex items-center justify-center rounded-full border border-red-200 px-4 h-10 text-sm font-semibold text-red-700 disabled:opacity-50"
                 >
                   Delete chat
                 </button>
               </div>
             </header>
 
-            {error && <p className="border-b border-red-100 bg-red-50 px-4 py-2 text-xs text-red-700">{error}</p>}
+            {error && <p className="border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
 
             <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-[#F7F5F2] px-4 py-4 text-sm">
               {messages.map((message) => {
                 if (message.from === "system") {
                   return (
-                    <p key={message.id} className="text-center text-[11px] text-[#6E6A63]">
+                    <p key={message.id} className="text-center text-xs text-[#6E6A63]">
                       {message.text}
                     </p>
                   );
@@ -242,9 +250,9 @@ export function AdminSupportPanel() {
                 const fromAdmin = message.from === "admin";
                 return (
                   <div key={message.id} className={fromAdmin ? "flex justify-end" : "flex justify-start"}>
-                    <div className={`max-w-[75%] rounded-2xl px-3 py-2 ${fromAdmin ? "bg-ink text-white" : "bg-white text-ink"}`}>
+                    <div className={`max-w-[75%] rounded-2xl px-3 py-2 ${fromAdmin ? "bg-brand text-white" : "bg-white text-ink"}`}>
                       <p>{message.text}</p>
-                      <p className={`mt-1 text-[10px] ${fromAdmin ? "text-white/60" : "text-[#9A958C]"}`}>
+                      <p className={`mt-1 text-xs ${fromAdmin ? "text-white/60" : "text-[#9A958C]"}`}>
                         {fromAdmin ? "You" : "Customer"} · {timeLabel(message.createdAt)}
                       </p>
                     </div>
@@ -255,7 +263,7 @@ export function AdminSupportPanel() {
 
             {isMine && (
               <form
-                className="flex gap-2 border-t border-[#E5E1D8] p-3"
+                className="flex gap-2 border-t border-[#E9E5DC] p-3"
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (draft.trim()) act({ action: "reply", text: draft.trim() });
@@ -266,12 +274,12 @@ export function AdminSupportPanel() {
                   onChange={(event) => setDraft(event.target.value)}
                   placeholder="Reply to the customer"
                   maxLength={1000}
-                  className="flex-1 rounded-full border border-[#DED9D0] px-4 py-2 text-sm outline-none focus:border-ink"
+                  className="h-11 min-w-0 flex-1 rounded-full border border-[#DED9D0] px-4 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 sm:text-sm"
                 />
                 <button
                   type="submit"
                   disabled={busy || !draft.trim()}
-                  className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
+                  className="inline-flex items-center justify-center rounded-full bg-brand px-4 h-10 text-sm font-semibold text-white disabled:opacity-40"
                 >
                   Send
                 </button>
@@ -280,6 +288,7 @@ export function AdminSupportPanel() {
           </>
         )}
       </section>
+      </div>
     </div>
   );
 }

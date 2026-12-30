@@ -1,41 +1,27 @@
 "use client";
 
 import { Bike, Clock, XCircle } from "lucide-react";
+import { PageHead } from "@/components/partner/workspace";
 import { DashStat } from "@/components/ui/dashboard-cards";
 import { DashLoading, Stagger, StaggerItem } from "@/components/ui/motion";
-import { SelfieReview } from "@/components/admin/SelfieReview";
+import { PeopleGroup, PersonRow } from "@/components/admin/AdminProfile";
 import { useEffect, useMemo, useState } from "react";
-import { deleteRiderAdmin, fetchAdminRiders, setRiderStatusAdmin } from "@/lib/riders/client";
+import { fetchAdminRiders } from "@/lib/riders/client";
+import { stateName } from "@/lib/constants/nigeria-states";
 import type { Rider } from "@/types/store";
 
 /** Admin: rider applications waiting for approval, and the riders already approved. */
-export function AdminRidersPanel({ onChanged }: { onChanged?: (riders: Rider[]) => void }) {
+export function AdminRidersPanel() {
   const [riders, setRiders] = useState<Rider[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  async function reload(): Promise<void> {
-    try {
-      const list = await fetchAdminRiders();
-      setRiders(list);
-      onChanged?.(list);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load riders.");
-    } finally {
-      setLoading(false);
-    }
-  }
 
   // Load once on mount. Reading the list is a network call, not a synchronous state change.
   useEffect(() => {
     let active = true;
     fetchAdminRiders()
       .then((list) => {
-        if (!active) return;
-        setRiders(list);
-        onChanged?.(list);
+        if (active) setRiders(list);
       })
       .catch((err: unknown) => {
         if (active) setError(err instanceof Error ? err.message : "Could not load riders.");
@@ -46,36 +32,7 @@ export function AdminRidersPanel({ onChanged }: { onChanged?: (riders: Rider[]) 
     return () => {
       active = false;
     };
-    // onChanged is only used to pass data up; the list loads once on mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  async function decide(rider: Rider, status: "approved" | "rejected") {
-    setBusy(rider.id);
-    setError(null);
-    try {
-      await setRiderStatusAdmin(rider.id, status);
-      await reload();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update this rider.");
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function remove(rider: Rider) {
-    if (!window.confirm(`Delete ${rider.name || "this rider"}? Their rider access is removed. This cannot be undone.`)) return;
-    setBusy(rider.id);
-    setError(null);
-    try {
-      await deleteRiderAdmin(rider.id);
-      await reload();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete this rider.");
-    } finally {
-      setBusy(null);
-    }
-  }
 
   const pending = useMemo(() => riders.filter((r) => r.status === "pending"), [riders]);
   const approved = useMemo(() => riders.filter((r) => (r.status ?? "approved") === "approved"), [riders]);
@@ -83,19 +40,16 @@ export function AdminRidersPanel({ onChanged }: { onChanged?: (riders: Rider[]) 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-sans text-xl font-extrabold text-[#111111]">Riders</h2>
-        <p className="mt-1 text-xs text-[#6E6A63]">Approve applications from people who want to deliver orders. Only approved riders can be handed a bucket.</p>
-      </div>
+      <PageHead title="Riders" subtitle="Approve applications from people who want to deliver orders. Only approved riders can be handed a bucket." />
       <Stagger className="grid grid-cols-3 gap-3">
         <StaggerItem className="h-full">
-          <DashStat label="Pending" value={loading ? "—" : pending.length} hint="Waiting for you" icon={Clock} tone="amber" compact />
+          <DashStat label="Pending" value={loading ? "—" : pending.length} hint="Waiting for you" icon={Clock} tone="attention" compact />
         </StaggerItem>
         <StaggerItem className="h-full">
-          <DashStat label="Approved" value={loading ? "—" : approved.length} hint="Can deliver orders" icon={Bike} tone="green" compact />
+          <DashStat label="Approved" value={loading ? "—" : approved.length} hint="Can deliver orders" icon={Bike} tone="plain" compact />
         </StaggerItem>
         <StaggerItem className="h-full">
-          <DashStat label="Rejected" value={loading ? "—" : rejected.length} hint="Not accepted" icon={XCircle} tone="violet" compact />
+          <DashStat label="Rejected" value={loading ? "—" : rejected.length} hint="Not accepted" icon={XCircle} tone="plain" compact />
         </StaggerItem>
       </Stagger>
 
@@ -106,110 +60,35 @@ export function AdminRidersPanel({ onChanged }: { onChanged?: (riders: Rider[]) 
       )}
       {loading && <DashLoading label="Loading riders" />}
 
-      {!loading && <>
-      <Group title={`Pending (${pending.length})`} empty="No applications waiting.">
-        {pending.map((r) => (
-          <RiderRow key={r.id} rider={r} onDelete={() => remove(r)} deleting={busy === r.id} disabled={busy !== null}>
-            <button
-              type="button"
-              onClick={() => decide(r, "approved")}
-              disabled={busy !== null}
-              className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
-            >
-              {busy === r.id ? "Saving…" : "Approve"}
-            </button>
-            <button
-              type="button"
-              onClick={() => decide(r, "rejected")}
-              disabled={busy !== null}
-              className="rounded-full border border-red-200 px-4 py-1.5 text-xs font-semibold text-red-700 disabled:opacity-40"
-            >
-              Reject
-            </button>
-          </RiderRow>
-        ))}
-      </Group>
-
-      <Group title={`Approved (${approved.length})`} empty="No approved riders yet.">
-        {approved.map((r) => (
-          <RiderRow key={r.id} rider={r} onDelete={() => remove(r)} deleting={busy === r.id} disabled={busy !== null} />
-        ))}
-      </Group>
-
-      {rejected.length > 0 && (
-        <Group title={`Rejected (${rejected.length})`} empty="">
-          {rejected.map((r) => (
-            <RiderRow key={r.id} rider={r} onDelete={() => remove(r)} deleting={busy === r.id} disabled={busy !== null} />
-          ))}
-        </Group>
+      {!loading && !error && (
+        <>
+          <PeopleGroup title="Pending" count={pending.length} empty="No applications waiting.">
+            {pending.map(row)}
+          </PeopleGroup>
+          <PeopleGroup title="Approved" count={approved.length} empty="No approved riders yet.">
+            {approved.map(row)}
+          </PeopleGroup>
+          {rejected.length > 0 && (
+            <PeopleGroup title="Rejected" count={rejected.length} empty="">
+              {rejected.map(row)}
+            </PeopleGroup>
+          )}
+        </>
       )}
-      </>}
     </div>
   );
 }
 
-function Group({ title, empty, children }: { title: string; empty: string; children: React.ReactNode }) {
-  const hasChildren = Array.isArray(children) ? children.length > 0 : !!children;
+function row(rider: Rider) {
+  const vehicle = [rider.vehicleType && rider.vehicleType[0].toUpperCase() + rider.vehicleType.slice(1), rider.plateNumber];
   return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-bold text-[#111111]">{title}</h3>
-      <div className="divide-y divide-[#ECE8E1] rounded-2xl border border-[#ECE8E1] bg-white">
-        {hasChildren ? children : empty && <p className="px-4 py-4 text-center text-xs text-[#6E6A63]">{empty}</p>}
-      </div>
-    </section>
-  );
-}
-
-function RiderRow({
-  rider,
-  children,
-  onDelete,
-  deleting,
-  disabled,
-}: {
-  rider: Rider;
-  children?: React.ReactNode;
-  onDelete: () => void;
-  deleting: boolean;
-  disabled: boolean;
-}) {
-  const [showSelfie, setShowSelfie] = useState(false);
-  return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#111111]">{rider.name || "Name not set yet"}</p>
-          <p className="text-xs break-words text-[#6E6A63]">
-            {rider.whatsappNumber ?? rider.phone} · {rider.email}
-            {rider.state ? ` · ${rider.state}` : ""}
-            {rider.vehicleType ? ` · ${rider.vehicleType}` : ""}
-            {rider.plateNumber ? ` · ${rider.plateNumber}` : ""}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowSelfie((v) => !v)}
-            className="rounded-full border border-[#DED9D0] px-4 py-1.5 text-xs font-semibold text-[#111111] hover:border-[#0F7A56]"
-          >
-            {showSelfie ? "Hide selfie" : "Selfie"}
-          </button>
-          {children}
-          <button
-            type="button"
-            onClick={onDelete}
-            disabled={disabled}
-            className="rounded-full border border-red-200 px-4 py-1.5 text-xs font-semibold text-red-700 disabled:opacity-40"
-          >
-            {deleting ? "Deleting…" : "Delete"}
-          </button>
-        </div>
-      </div>
-      {showSelfie && (
-        <div className="px-4 pb-4">
-          <SelfieReview selfie={rider.selfie} />
-        </div>
-      )}
-    </div>
+    <PersonRow
+      key={rider.id}
+      href={`/admin/riders/${encodeURIComponent(rider.id)}`}
+      name={rider.name || "Name not set yet"}
+      line={[stateName(rider.state) || rider.state, ...vehicle].filter(Boolean).join(" · ") || "No vehicle details"}
+      detail={[rider.whatsappNumber ?? rider.phone, rider.email].filter(Boolean).join(" · ")}
+      status={rider.status ?? "approved"}
+    />
   );
 }

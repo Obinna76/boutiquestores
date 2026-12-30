@@ -1,7 +1,7 @@
 "use client";
 
 import { DashLoading } from "@/components/ui/motion";
-import { DashBackLink, DashHero } from "@/components/ui/dashboard-cards";
+import { PageHead } from "@/components/partner/workspace";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Phone } from "lucide-react";
@@ -42,16 +42,16 @@ export function AdminDeliveryDetailPage({
   const order = useMemo(() => orders?.find((o) => o.id === orderId) ?? null, [orders, orderId]);
   const seller = useMemo(() => sellers?.find((s) => s.id === sellerId) ?? null, [sellers, sellerId]);
 
-  if (error) return <p className="p-8 text-sm text-red-700">{error}</p>;
-  if (!orders || !sellers) return <div className="mx-auto max-w-4xl p-8"><DashLoading label="Loading delivery" /></div>;
+  if (error) return <p role="alert" className="rounded-2xl bg-rose-50 p-4 text-sm text-rose-800">{error}</p>;
+  if (!orders || !sellers) return <DashLoading label="Loading delivery" />;
 
   const backHref = `/admin/delivery/${stateId}`;
 
   if (!order) {
     return (
-      <div className="p-8">
+      <div className="rounded-2xl border border-[#E9E5DC] bg-white p-6">
         <p className="text-sm text-[#111111]">This delivery could not be found.</p>
-        <Link href={backHref} className="mt-4 inline-block text-xs font-semibold underline">
+        <Link href={backHref} className="mt-4 inline-block text-sm font-semibold text-[#0F6A4B] underline underline-offset-4">
           Back to delivery buckets
         </Link>
       </div>
@@ -66,33 +66,31 @@ export function AdminDeliveryDetailPage({
   const buyerState = stateName(order.deliveryState ?? stateId);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-8">
-      <DashHero
-        as="h1"
-        eyebrow="Delivery"
+    <div className="space-y-6">
+      <PageHead
         title={order.orderCode}
         subtitle={`${sellerName} → ${order.customer.fullName}`}
-        action={<DashBackLink href={backHref} label="All deliveries" />}
+        back={{ href: backHref, label: "All deliveries" }}
       />
 
-      <section className="space-y-3 rounded-2xl border border-[#ECE8E1] bg-white p-5">
+      <section className="space-y-3 rounded-2xl border border-[#E9E5DC] bg-white p-5 shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
         <h2 className="text-sm font-bold text-[#111111]">Seller</h2>
         <p className="text-sm font-semibold text-[#111111]">{sellerName}</p>
-        <p className="text-xs text-[#6E6A63]">
+        <p className="text-sm text-[#6E6A63]">
           {seller?.businessAddress || "No business address on file"}
           {seller?.state ? `, ${stateName(seller.state)}` : ""}
         </p>
         <ContactRow phone={sellerPhone} waHref={sellerWa ? buildSellerWhatsAppUrl({ sellerWhatsApp: sellerPhone, sellerName, orderCode: order.orderCode }) : null} />
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-[#ECE8E1] bg-white p-5">
+      <section className="space-y-3 rounded-2xl border border-[#E9E5DC] bg-white p-5 shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
         <h2 className="text-sm font-bold text-[#111111]">Buyer</h2>
         <p className="text-sm font-semibold text-[#111111]">{order.customer.fullName}</p>
-        <p className="text-xs text-[#6E6A63]">
+        <p className="text-sm text-[#6E6A63]">
           {order.deliveryAddress || "No delivery address"}, {buyerState}
         </p>
-        {order.deliveryNote && <p className="text-xs font-semibold text-[#111111]">Note for rider: {order.deliveryNote}</p>}
-        {order.customer.email && <p className="text-xs text-[#6E6A63]">{order.customer.email}</p>}
+        {order.deliveryNote && <p className="text-sm font-semibold text-[#111111]">Note for rider: {order.deliveryNote}</p>}
+        {order.customer.email && <p className="text-sm text-[#6E6A63]">{order.customer.email}</p>}
         <ContactRow
           phone={order.customer.phone}
           waHref={
@@ -106,9 +104,9 @@ export function AdminDeliveryDetailPage({
         />
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-[#ECE8E1] bg-white p-5">
+      <section className="space-y-3 rounded-2xl border border-[#E9E5DC] bg-white p-5 shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
         <h2 className="text-sm font-bold text-[#111111]">Items from this seller</h2>
-        <ul className="divide-y divide-[#ECE8E1]">
+        <ul className="divide-y divide-[#E9E5DC]">
           {items.map((item, index) => (
             <li key={`${item.productId}:${index}`} className="py-2 text-sm text-[#111111]">
               {item.quantity} × {item.name} {item.size ? <span className="text-[#6E6A63]">({item.size})</span> : null}
@@ -125,11 +123,11 @@ function ContactRow({ phone, waHref }: { phone: string; waHref: string | null })
   return (
     <div className="flex flex-wrap items-center gap-2">
       {phone ? (
-        <a href={`tel:${phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1.5 rounded-full border border-[#DED9D0] px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#EFFAF5]">
+        <a href={`tel:${phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1.5 rounded-full border border-[#DED9D0] px-4 h-10 text-sm font-semibold text-[#111111] hover:bg-[#F6FAF8]">
           <Phone className="h-3.5 w-3.5" /> {phone}
         </a>
       ) : (
-        <span className="text-xs text-[#6E6A63]">No phone number</span>
+        <span className="text-sm text-[#6E6A63]">No phone number</span>
       )}
       <WhatsAppLink href={waHref} />
     </div>

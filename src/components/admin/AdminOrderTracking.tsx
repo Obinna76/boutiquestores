@@ -138,29 +138,26 @@ export function AdminOrderTracking({
   }
 
   return (
-    <div className="rounded-2xl border border-[#ECE8E1] bg-surface p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#ECE8E1] pb-4">
+    <div className="rounded-2xl border border-[#E9E5DC] bg-white p-6 shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E9E5DC] pb-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-base font-extrabold text-[#111111]">
-              {order.orderCode}
-            </span>
             <OrderStatusPill order={order} />
             <Link
               href={`/orders/${order.id}`}
               target="_blank"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#6E6A63] hover:text-[#111111]"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#6E6A63] hover:text-[#111111]"
             >
-              Customer View
+              Customer view
               <ExternalLink className="h-3 w-3" />
             </Link>
           </div>
-          <p className="mt-1 text-xs text-[#5D5952]">
+          <p className="mt-1 text-sm text-[#5D5952]">
             {order.customer.fullName} · {order.customer.phone} ·{" "}
             {formatNaira(order.totalKobo)}
             {(order.walletKobo ?? 0) > 0 && ` (${formatNaira(order.walletKobo ?? 0)} from wallet)`}
           </p>
-          <p className="mt-1 text-xs text-[#6E6A63]">
+          <p className="mt-1 text-sm text-[#6E6A63]">
             {expectedStage && <>Next stage: {TRACKING_STAGE_LABELS[expectedStage]}</>}
           </p>
         </div>
@@ -170,29 +167,29 @@ export function AdminOrderTracking({
             <button
               type="button"
               onClick={() => onUpdatePaymentStatus(order.id, "paid")}
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-800"
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 h-10 text-sm font-semibold text-white transition hover:bg-brand-hover"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Confirm Payment
+              Confirm payment
             </button>
           )}
         </div>
       </div>
 
       {showHandover && (
-        <div className="mt-5 space-y-3 rounded-xl border border-[#ECE8E1] bg-[#F7F5F2] p-4">
-          <p className="text-xs font-bold text-[#111111]">Handed to transport</p>
-          <p className="text-[11px] text-[#5D5952]">
+        <div className="mt-5 space-y-3 rounded-xl border border-[#E9E5DC] bg-[#F7F5F2] p-4">
+          <p className="text-sm font-bold text-[#111111]">Handed to transport</p>
+          <p className="text-xs text-[#5D5952]">
             Packed and ready to leave the boutique for another state. Add the transport
             details, then confirm. This records Dispatched and In Transit for the customer.
           </p>
           <div>
-            <label className="block text-[11px] font-semibold text-[#6E6A63]">Where the goods are now</label>
+            <label className="block text-xs font-semibold text-[#6E6A63]">Where the goods are now</label>
             <input
               type="text"
               value={inTransitLocation}
               onChange={(e) => setInTransitLocation(e.target.value)}
-              className="mt-1 h-9 w-full rounded-lg border border-[#DED9D0] bg-white px-3 text-xs text-[#111111]"
+              className="mt-1 h-11 w-full rounded-xl border border-[#DED9D0] bg-white px-3.5 text-base sm:text-sm text-[#111111] focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
           </div>
           {handoverError && (
@@ -203,7 +200,7 @@ export function AdminOrderTracking({
           <button
             type="button"
             onClick={handleHandover}
-            className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2 text-xs font-semibold text-white transition hover:bg-brand-hover"
+            className="inline-flex items-center gap-2 rounded-full bg-brand px-5 h-10 text-sm font-semibold text-white transition hover:bg-brand-hover"
           >
             <Truck className="h-3.5 w-3.5" />
             Handed to transport
@@ -222,13 +219,13 @@ export function AdminOrderTracking({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-semibold text-[#111111]">
-              Tracking Stage
+            <label className="block text-sm font-semibold text-[#111111]">
+              Tracking stage
             </label>
             <select
               value={nextStatus}
               onChange={(e) => handleStageChange(e.target.value as TrackingStatus)}
-              className="mt-1.5 h-10 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 text-xs font-semibold text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3.5 text-base sm:text-sm font-semibold text-[#111111] focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15 focus:outline-none"
             >
               {TRACKING_OPTIONS.map((status) => (
                 <option key={status} value={status}>
@@ -239,22 +236,22 @@ export function AdminOrderTracking({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#111111]">
-              Estimated Arrival (ETA)
+            <label className="block text-sm font-semibold text-[#111111]">
+              Estimated arrival
             </label>
             <input
               type="text"
               value={nextEta}
               onChange={(e) => setNextEta(e.target.value)}
               placeholder="e.g. Today · 3:00 PM"
-              className="mt-1.5 h-10 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3.5 text-base sm:text-sm text-[#111111] focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#111111]">
-            Current Location (Shown live to customer)
+          <label className="block text-sm font-semibold text-[#111111]">
+            Current location (the customer sees this)
           </label>
           <div className="relative mt-1.5">
             <MapPin className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6E6A63]" />
@@ -264,7 +261,7 @@ export function AdminOrderTracking({
               value={nextLocation}
               onChange={(e) => setNextLocation(e.target.value)}
               placeholder="e.g. Approaching Ikeja, Lagos"
-              className="h-10 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-9 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
+              className="h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-9 text-base sm:text-sm text-[#111111] focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -273,7 +270,7 @@ export function AdminOrderTracking({
                 key={preset}
                 type="button"
                 onClick={() => setNextLocation(preset)}
-                className="rounded-full border border-[#ECE8E1] bg-[#F7F5F2] px-2.5 py-1 text-[10px] font-medium text-[#5D5952] hover:border-[#0F7A56] hover:text-[#111111]"
+                className="rounded-full border border-[#E9E5DC] bg-[#F7F5F2] px-2.5 py-1 text-xs font-medium text-[#5D5952] hover:border-brand hover:text-[#111111]"
               >
                 {preset}
               </button>
@@ -281,80 +278,80 @@ export function AdminOrderTracking({
           </div>
         </div>
 
-        <div className="grid gap-3 rounded-xl border border-[#ECE8E1] bg-[#F7F5F2] p-4 sm:grid-cols-2">
+        <div className="grid gap-3 rounded-xl border border-[#E9E5DC] bg-[#F7F5F2] p-4 sm:grid-cols-2">
           <div>
-            <label className="block text-[11px] font-semibold text-[#6E6A63]">
-              Rider / Dispatch Person
+            <label className="block text-xs font-semibold text-[#6E6A63]">
+              Rider or dispatch person
             </label>
             <input
               type="text"
               value={riderName}
               onChange={(e) => setRiderName(e.target.value)}
               placeholder="e.g. Chukwudi Eze"
-              className="mt-1 h-9 w-full rounded-lg border border-[#DED9D0] bg-white px-3 text-xs text-[#111111]"
+              className="mt-1 h-11 w-full rounded-xl border border-[#DED9D0] bg-white px-3.5 text-base sm:text-sm text-[#111111] focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#6E6A63]">
-              Rider Phone
+            <label className="block text-xs font-semibold text-[#6E6A63]">
+              Rider phone
             </label>
             <input
               type="text"
               value={riderPhone}
               onChange={(e) => setRiderPhone(e.target.value)}
               placeholder="+234 806..."
-              className="mt-1 h-9 w-full rounded-lg border border-[#DED9D0] bg-white px-3 text-xs text-[#111111]"
+              className="mt-1 h-11 w-full rounded-xl border border-[#DED9D0] bg-white px-3.5 text-base sm:text-sm text-[#111111] focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#6E6A63]">
-              Courier / Transport Park
+            <label className="block text-xs font-semibold text-[#6E6A63]">
+              Courier or transport park
             </label>
             <input
               type="text"
               value={courierName}
               onChange={(e) => setCourierName(e.target.value)}
               placeholder="e.g. Peace Mass Transit"
-              className="mt-1 h-9 w-full rounded-lg border border-[#DED9D0] bg-white px-3 text-xs text-[#111111]"
+              className="mt-1 h-11 w-full rounded-xl border border-[#DED9D0] bg-white px-3.5 text-base sm:text-sm text-[#111111] focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#6E6A63]">
-              Waybill Number
+            <label className="block text-xs font-semibold text-[#6E6A63]">
+              Waybill number
             </label>
             <input
               type="text"
               value={waybillNumber}
               onChange={(e) => setWaybillNumber(e.target.value)}
               placeholder="e.g. PMT-EN-88412"
-              className="mt-1 h-9 w-full rounded-lg border border-[#DED9D0] bg-white px-3 text-xs text-[#111111]"
+              className="mt-1 h-11 w-full rounded-xl border border-[#DED9D0] bg-white px-3.5 text-base sm:text-sm text-[#111111] focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#111111]">
-            Checkpoint Note (Optional)
+          <label className="block text-sm font-semibold text-[#111111]">
+            Note (optional)
           </label>
           <input
             type="text"
             value={nextNote}
             onChange={(e) => setNextNote(e.target.value)}
             placeholder="e.g. Rider called customer, arriving in 15 mins"
-            className="mt-1.5 h-10 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
+            className="mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3.5 text-base sm:text-sm text-[#111111] focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15 focus:outline-none"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-brand-hover"
+            className="inline-flex items-center gap-2 rounded-full bg-brand px-6 h-10 text-sm font-semibold text-white transition hover:bg-brand-hover"
           >
             <Send className="h-3.5 w-3.5" />
             Update tracking
           </button>
           {savedNotice && (
-            <span className="text-xs font-semibold text-emerald-700">
+            <span className="text-sm font-semibold text-emerald-700">
               Tracking updated. The customer can see it now.
             </span>
           )}
@@ -362,11 +359,11 @@ export function AdminOrderTracking({
       </form>
 
       {/* Checkpoint log */}
-      <div className="mt-6 border-t border-[#ECE8E1] pt-5">
+      <div className="mt-6 border-t border-[#E9E5DC] pt-5">
         <p className="text-sm font-bold text-[#111111]">
           Tracking history ({order.trackingHistory.length})
         </p>
-        <ul className="mt-3 space-y-2.5 text-xs">
+        <ul className="mt-3 space-y-2.5 text-sm">
           {order.trackingHistory.map((ev, idx) => (
             <li
               key={`${ev.timestamp}-${idx}`}
@@ -376,14 +373,14 @@ export function AdminOrderTracking({
                 <p className="font-semibold text-[#111111]">
                   {ev.title}
                   {ev.automatic && (
-                    <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#6E6A63]">
+                    <span className="ml-2 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#6E6A63]">
                       Automatic
                     </span>
                   )}
                 </p>
                 <p className="text-[#5D5952]">{ev.location}</p>
               </div>
-              <span className="shrink-0 text-[11px] text-[#6E6A63]">
+              <span className="shrink-0 text-xs text-[#6E6A63]">
                 {formatTrackingDate(ev.timestamp)}
               </span>
             </li>

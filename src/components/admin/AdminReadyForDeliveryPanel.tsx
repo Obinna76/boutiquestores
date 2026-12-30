@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Bike, Boxes, ChevronRight, Truck } from "lucide-react";
+import { PageHead } from "@/components/partner/workspace";
 import { CountPills, DashStat } from "@/components/ui/dashboard-cards";
 import { DashLoading, Stagger, StaggerItem } from "@/components/ui/motion";
 import type { CollectionCenterView, DeliveryTableView } from "@/lib/collection/centers";
@@ -47,22 +48,17 @@ export function AdminReadyForDeliveryPanel({ orders }: { orders: Order[] }) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="font-sans text-xl font-extrabold text-[#111111]">Ready for Delivery</h2>
-        <p className="mt-1 text-xs text-[#6E6A63]">
-          Packages collected from collection centres, sent to transport by delivery day. Open a state to manage its buckets.
-        </p>
-      </div>
+      <PageHead title="Ready for delivery" subtitle="Packages collected from collection centres, sent to transport by delivery day. Open a state to manage its buckets." />
 
       <Stagger className="grid grid-cols-3 gap-3">
         <StaggerItem className="h-full">
-          <DashStat label="Waiting" value={totals.waiting} hint="For a delivery day" icon={Boxes} tone="amber" compact />
+          <DashStat label="Waiting" value={totals.waiting} hint="For a delivery day" icon={Boxes} tone="attention" compact />
         </StaggerItem>
         <StaggerItem className="h-full">
-          <DashStat label="In transit" value={totals.inTransit} hint="With transport" icon={Truck} tone="blue" compact />
+          <DashStat label="In transit" value={totals.inTransit} hint="With transport" icon={Truck} tone="plain" compact />
         </StaggerItem>
         <StaggerItem className="h-full">
-          <DashStat label="Out for delivery" value={totals.out} hint="With a rider" icon={Bike} tone="green" compact />
+          <DashStat label="Out for delivery" value={totals.out} hint="With a rider" icon={Bike} tone="plain" compact />
         </StaggerItem>
       </Stagger>
 
@@ -72,7 +68,7 @@ export function AdminReadyForDeliveryPanel({ orders }: { orders: Order[] }) {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search state"
         aria-label="Search state"
-        className="h-10 w-full max-w-xs rounded-xl border border-[#DED9D0] bg-white px-3.5 text-sm text-[#111111] focus:border-[#0F7A56] focus:outline-none"
+        className="h-11 w-full sm:max-w-xs rounded-xl border border-[#DED9D0] bg-white px-3.5 text-base sm:text-sm text-[#111111] focus:border-brand focus:outline-none"
       />
 
       {error && (
@@ -82,7 +78,7 @@ export function AdminReadyForDeliveryPanel({ orders }: { orders: Order[] }) {
       )}
       {loading && <DashLoading label="Loading states" />}
 
-      <div className="divide-y divide-[#ECE8E1] rounded-2xl border border-[#ECE8E1] bg-white">
+      <div className="divide-y divide-[#E9E5DC] rounded-2xl border border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
         {visible.map((center) => {
           const inTransitCount = deliveryByState.get(center.stateId)?.inTransit ?? 0;
           const outCount = deliveryByState.get(center.stateId)?.outForDelivery ?? 0;
@@ -91,7 +87,7 @@ export function AdminReadyForDeliveryPanel({ orders }: { orders: Order[] }) {
             <Link
               key={center.stateId}
               href={`/admin/delivery/${center.stateId}`}
-              className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#EFFAF5]"
+              className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#F6FAF8]"
             >
               <span className="flex-1 text-sm font-semibold text-[#111111]">{center.stateName}</span>
               <CountPills

@@ -3,47 +3,51 @@
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import {
+  AlertTriangle,
+  Bike,
   Boxes,
-  CheckCircle2,
-  ChevronLeft,
   ChevronRight,
-  Clock,
+  ClipboardCheck,
+  ClipboardList,
+  CreditCard,
+  MessagesSquare,
   Package,
+  Plus,
   Search,
+  Truck,
+  type LucideIcon,
 } from "lucide-react";
-import { formatNaira } from "@/lib/utils/currency";
+import { useAdminCounts } from "@/components/admin/admin-counts";
+import { AdminOrderList } from "@/components/admin/AdminOrderList";
+import { adminHref, type AdminTab } from "@/components/admin/AdminNav";
+import { SectionLink } from "@/components/partner/WorkspaceNav";
+import { Card, Empty, Metric, PageHead, Pill, greeting, primaryButton } from "@/components/partner/workspace";
+import { AnimatedNumber, SegmentBar, TrendChart, formatNairaCompact, type Segment } from "@/components/ui/dashboard-charts";
+import { Skeleton } from "@/components/ui/motion";
+import { STORE_INFO } from "@/lib/constants/store";
+import { findStuckOrders } from "@/lib/tracking/stuck-orders";
 import { getProductTotalStock } from "@/lib/utils/catalog";
-import { formatTrackingDate } from "@/lib/tracking/tracking-service";
-import { motion } from "motion/react";
-import { DashStat } from "@/components/ui/dashboard-cards";
-import {
-  AnimatedNumber,
-  CHART_COLORS,
-  SegmentBar,
-  TrendChart,
-  formatNairaCompact,
-  type Segment,
-} from "@/components/ui/dashboard-charts";
-import { Skeleton, Stagger, StaggerItem } from "@/components/ui/motion";
-import type { Order, PaymentMethod, Product } from "@/types/store";
+import { formatNaira } from "@/lib/utils/currency";
+import type { Order, Product } from "@/types/store";
 
 interface AdminOverviewProps {
   products: Product[];
   orders: Order[];
   /** False until the first orders snapshot arrives. Order-based figures show placeholders until then. */
   ordersLoaded: boolean;
-  onManageOrder: (orderId: string) => void;
-  onGoToOrders: () => void;
 }
 
 type Period = "today" | "7d" | "30d" | "12m";
 
 const PERIODS: { id: Period; label: string; title: string }[] = [
-  { id: "today", label: "Today", title: "Today" },
-  { id: "7d", label: "7 days", title: "Last 7 days" },
-  { id: "30d", label: "30 days", title: "Last 30 days" },
-  { id: "12m", label: "12 months", title: "Last 12 months" },
+  { id: "today", label: "Today", title: "Sales today" },
+  { id: "7d", label: "7 days", title: "Sales, last 7 days" },
+  { id: "30d", label: "30 days", title: "Sales, last 30 days" },
+  { id: "12m", label: "12 months", title: "Sales, last 12 months" },
 ];
+
+const RECENT = 6;
+const FEATURED = 8;
 
 interface SalesBucket {
   label: string;
@@ -87,6 +91,9 @@ function buildSalesBuckets(orders: Order[], period: Period): SalesBucket[] {
   return buckets;
 }
 
+/** Order stages from new to finished. New is amber because it is waiting; the rest darken as they progress. */
+const STAGE_COLORS = ["#E0A526", "#8CCBB2", "#2F9C76", "#0B3D2E"] as const;
+
 /** Counts orders by where they are now. Cancelled orders are left out. */
 function buildPipeline(orders: Order[]): Segment[] {
   const counts = { placed: 0, preparing: 0, moving: 0, done: 0 };
@@ -98,346 +105,231 @@ function buildPipeline(orders: Order[]): Segment[] {
     else counts.moving += 1;
   }
   return [
-    { label: "New", value: counts.placed, color: CHART_COLORS[0] },
-    { label: "Preparing", value: counts.preparing, color: CHART_COLORS[1] },
-    { label: "On the way or ready for pickup", value: counts.moving, color: CHART_COLORS[2] },
-    { label: "Completed", value: counts.done, color: CHART_COLORS[3] },
+    { label: "New", value: counts.placed, color: STAGE_COLORS[0] },
+    { label: "Preparing", value: counts.preparing, color: STAGE_COLORS[1] },
+    { label: "On the way or ready", value: counts.moving, color: STAGE_COLORS[2] },
+    { label: "Completed", value: counts.done, color: STAGE_COLORS[3] },
   ];
 }
 
-const CHANNEL_BADGE: Record<PaymentMethod, { label: string; style: string }> = {
-  paystack: {
-    label: "Paystack",
-    style: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  },
-  bank_transfer: {
-    label: "Transfer",
-    style: "bg-amber-50 text-amber-700 border-amber-200",
-  },
-  pay_on_delivery: {
-    label: "On Delivery",
-    style: "bg-sky-50 text-sky-700 border-sky-200",
-  },
-  pay_on_pickup: {
-    label: "Pickup",
-    style: "bg-[#F7F5F2] text-[#111111] border-[#DED9D0]",
-  },
-};
-
-export function AdminOverview({
-  products,
-  orders,
-  ordersLoaded,
-  onManageOrder,
-  onGoToOrders,
-}: AdminOverviewProps) {
-  const [timeframe, setTimeframe] = useState<Period>("30d");
-  const [txSearch, setTxSearch] = useState("");
-  const [spotlightIndex, setSpotlightIndex] = useState(0);
-
-  const totalStockUnits = useMemo(
-    () => products.reduce((sum, p) => sum + getProductTotalStock(p), 0),
-    [products],
+/** Decisions only the admin can make, one row each. */
+function ReviewRow({ tab, icon: Icon, label, count }: { tab: AdminTab; icon: LucideIcon; label: string; count: number }) {
+  return (
+    <li>
+      <SectionLink
+        href={adminHref(tab)}
+        className="flex min-h-12 items-center gap-3 rounded-xl px-2 py-2 text-sm font-semibold transition-colors hover:bg-[#FAF8F5] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+      >
+        <Icon className={`h-[18px] w-[18px] shrink-0 ${count > 0 ? "text-[#B26A00]" : "text-[#0F7A56]"}`} aria-hidden />
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        {count > 0 ? <Pill tone="todo">{count}</Pill> : <span className="text-xs font-medium text-[#6E6A63]">None</span>}
+        <ChevronRight className="h-4 w-4 shrink-0 text-[#9E9990]" aria-hidden />
+      </SectionLink>
+    </li>
   );
+}
 
-  const paidOrders = useMemo(
-    () => orders.filter((o) => o.paymentStatus === "paid"),
+/** Admin home: what is waiting first, then sales, then orders and stock. */
+export function AdminOverview({ products, orders, ordersLoaded }: AdminOverviewProps) {
+  const counts = useAdminCounts();
+  const [period, setPeriod] = useState<Period>("30d");
+  const [search, setSearch] = useState("");
+  const [now] = useState(() => Date.now());
+
+  const totalStockUnits = useMemo(() => products.reduce((sum, p) => sum + getProductTotalStock(p), 0), [products]);
+  const paidCount = useMemo(() => orders.filter((o) => o.paymentStatus === "paid").length, [orders]);
+  const unpaidCount = useMemo(
+    () => orders.filter((o) => ["awaiting_transfer", "pending", "pay_on_pickup", "pay_on_delivery"].includes(o.paymentStatus)).length,
     [orders],
   );
+  const stuckCount = useMemo(() => findStuckOrders(orders, now).length, [orders, now]);
 
-  const pendingOrders = useMemo(
-    () =>
-      orders.filter(
-        (o) =>
-          o.paymentStatus === "awaiting_transfer" ||
-          o.paymentStatus === "pending" ||
-          o.paymentStatus === "pay_on_pickup" ||
-          o.paymentStatus === "pay_on_delivery",
-      ),
-    [orders],
-  );
-
-  const buckets = useMemo(() => buildSalesBuckets(orders, timeframe), [orders, timeframe]);
+  const buckets = useMemo(() => buildSalesBuckets(orders, period), [orders, period]);
   const periodKobo = buckets.reduce((sum, b) => sum + b.kobo, 0);
   const periodPaidKobo = buckets.reduce((sum, b) => sum + b.paidKobo, 0);
   const periodOrders = buckets.reduce((sum, b) => sum + b.orders, 0);
   const pipeline = useMemo(() => buildPipeline(orders), [orders]);
 
-  const filteredOrders = useMemo(() => {
-    const q = txSearch.trim().toLowerCase();
-    if (!q) return orders.slice(0, 6);
-    return orders
-      .filter(
-        (o) =>
-          o.orderCode.toLowerCase().includes(q) ||
-          o.customer.fullName.toLowerCase().includes(q) ||
-          o.items.some((item) => item.name.toLowerCase().includes(q)),
-      )
-      .slice(0, 6);
-  }, [orders, txSearch]);
+  const recent = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const matches = q
+      ? orders.filter((o) => [o.orderCode, o.customer.fullName, ...o.items.map((item) => item.name)].some((text) => text.toLowerCase().includes(q)))
+      : orders;
+    return matches.slice(0, RECENT);
+  }, [orders, search]);
 
-  const featuredProducts = useMemo(
-    () => products.filter((p) => p.featured || p.isNewArrival),
-    [products],
-  );
-  const spotlightList = featuredProducts.length > 0 ? featuredProducts : products;
-  const currentSpotlight =
-    spotlightList[spotlightIndex % Math.max(1, spotlightList.length)];
+  const featured = useMemo(() => {
+    const picked = products.filter((p) => p.featured || p.isNewArrival);
+    return (picked.length > 0 ? picked : products).slice(0, FEATURED);
+  }, [products]);
+
+  /** A waiting count, or a dash until the orders have loaded. */
+  const waiting = (count: number | undefined) => (ordersLoaded ? (count ?? 0) : "—");
 
   return (
-    <div className="space-y-6">
-      <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StaggerItem className="h-full">
-          <DashStat label="Paid orders" value={ordersLoaded ? paidOrders.length : "—"} hint="Payment confirmed" icon={CheckCircle2} tone="green" />
-        </StaggerItem>
-        <StaggerItem className="h-full">
-          <DashStat
-            label="Not paid yet"
-            value={ordersLoaded ? pendingOrders.length : "—"}
-            hint="Includes pay on delivery and pickup"
-            icon={Clock}
-            tone="amber"
-            onClick={onGoToOrders}
-          />
-        </StaggerItem>
-        <StaggerItem className="h-full">
-          <DashStat label="Products" value={products.length} hint="In the catalog" icon={Package} tone="blue" />
-        </StaggerItem>
-        <StaggerItem className="h-full">
-          <DashStat label="Units in stock" value={totalStockUnits} hint="All sizes and colours" icon={Boxes} tone="violet" />
-        </StaggerItem>
-      </Stagger>
+    <div className="space-y-5 sm:space-y-6">
+      <PageHead
+        eyebrow={greeting()}
+        title={STORE_INFO.name}
+        action={
+          <SectionLink href="/admin?tab=products&add=1" className={primaryButton}>
+            <Plus className="h-4 w-4" aria-hidden />
+            Add product
+          </SectionLink>
+        }
+      />
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <section className="min-w-0 rounded-2xl border border-[#ECE8E1] bg-surface p-5 sm:p-6 lg:col-span-8">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h2 className="font-sans text-base font-bold text-[#111111]">Sales</h2>
-              <p className="mt-0.5 text-xs text-[#6E6A63]">
-                {PERIODS.find((p) => p.id === timeframe)?.title}, cancelled orders excluded
-              </p>
-            </div>
-            <div role="group" aria-label="Sales period" className="flex rounded-xl bg-[#F4F1EC] p-1">
-              {PERIODS.map((period) => {
-                const active = timeframe === period.id;
-                return (
-                  <button
-                    key={period.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setTimeframe(period.id)}
-                    className={`relative rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${active ? "text-white" : "text-[#5D5952] hover:text-[#111111]"}`}
-                  >
-                    {active && <motion.span layoutId="sales-period-pill" aria-hidden className="absolute inset-0 rounded-lg bg-brand" />}
-                    <span className="relative">{period.label}</span>
-                  </button>
-                );
-              })}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <Metric label="Payments" value={waiting(counts.confirm_payment)} hint={counts.confirm_payment ? "To confirm" : "All confirmed"} icon={CreditCard} href={adminHref("confirm_payment")} attention={!!counts.confirm_payment} />
+        <Metric label="At a centre" value={waiting(counts.collection)} hint={counts.collection ? "Goods to confirm" : "Nothing to confirm"} icon={Boxes} href={adminHref("collection")} attention={!!counts.collection} />
+        <Metric label="For delivery" value={waiting(counts.ready_delivery)} hint={counts.ready_delivery ? "Packages waiting" : "Nothing waiting"} icon={Truck} href={adminHref("ready_delivery")} attention={!!counts.ready_delivery} />
+        <Metric label="Live support" value={counts.support ?? 0} hint={counts.support ? "Customers waiting" : "Nobody waiting"} icon={MessagesSquare} href={adminHref("support")} attention={!!counts.support} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section className="flex flex-col justify-between gap-8 rounded-2xl bg-brand p-5 text-white sm:p-6">
+          <div>
+            <h2 className="text-sm font-medium tracking-normal text-white/80">{PERIODS.find((p) => p.id === period)?.title}</h2>
+            <p className="mt-1 font-sans text-4xl font-extrabold tracking-tight break-words">
+              {ordersLoaded ? <AnimatedNumber value={periodKobo} format={formatNaira} /> : "—"}
+            </p>
+            <p className="mt-1 text-sm text-white/75">Cancelled orders are left out</p>
+          </div>
+          <dl className="space-y-2.5 border-t border-white/15 pt-4 text-sm">
+            {[
+              ["Orders", periodOrders],
+              ["Paid", formatNaira(periodPaidKobo)],
+              ["Not paid yet", formatNaira(periodKobo - periodPaidKobo)],
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-3">
+                <dt className="text-white/75">{label}</dt>
+                <dd className="font-semibold tabular-nums">{ordersLoaded ? value : "—"}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <Card className="lg:col-span-2">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-sans text-base font-bold">Sales over time</h2>
+            <div role="group" aria-label="Sales period" className="flex rounded-full bg-[#F4F1EC] p-1">
+              {PERIODS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={period === id}
+                  onClick={() => setPeriod(id)}
+                  className={`h-9 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-brand sm:px-3.5 ${
+                    period === id ? "bg-brand text-white" : "text-[#5D5952] hover:text-[#111111]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
-
           {ordersLoaded ? (
-            <>
-              <p className="mt-5 font-sans text-3xl font-extrabold tracking-tight text-[#111111] sm:text-4xl">
-                <AnimatedNumber value={periodKobo} format={formatNaira} />
-              </p>
-              <p className="mt-1 mb-6 text-xs text-[#5D5952]">
-                {periodOrders} {periodOrders === 1 ? "order" : "orders"} · <span className="font-semibold text-emerald-700">{formatNaira(periodPaidKobo)} paid</span>
-              </p>
-              <TrendChart
-                key={timeframe}
-                points={buckets.map((b) => ({ label: b.label, value: b.kobo, detail: `${b.orders} ${b.orders === 1 ? "order" : "orders"}` }))}
-                ariaLabel="Sales over time"
-                formatValue={formatNaira}
-                formatTick={formatNairaCompact}
-              />
-            </>
+            <TrendChart
+              key={period}
+              points={buckets.map((b) => ({ label: b.label, value: b.kobo, detail: `${b.orders} ${b.orders === 1 ? "order" : "orders"}` }))}
+              ariaLabel="Sales over time"
+              formatValue={formatNaira}
+              formatTick={formatNairaCompact}
+            />
           ) : (
-            <div className="mt-5 space-y-4" aria-label="Loading sales">
-              <Skeleton className="h-10 w-48" />
+            <div role="status" aria-label="Loading sales">
               <Skeleton className="h-52 w-full" />
             </div>
           )}
-        </section>
-
-        <section className="min-w-0 rounded-2xl border border-[#ECE8E1] bg-surface p-5 sm:p-6 lg:col-span-4">
-          <h2 className="font-sans text-base font-bold text-[#111111]">Order progress</h2>
-          <p className="mt-0.5 mb-5 text-xs text-[#6E6A63]">Where all orders are now</p>
-          {ordersLoaded ? <SegmentBar segments={pipeline} emptyText="No orders yet." /> : <Skeleton className="h-44 w-full" />}
-        </section>
+        </Card>
       </div>
 
-      {/* Bottom Row: Recent Orders Table + Top Product Spotlight Card */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Recent Orders */}
-        <div className="min-w-0 rounded-2xl border border-[#ECE8E1] bg-surface p-6 lg:col-span-8">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <h2 className="font-sans text-base font-bold text-[#111111]">
-              Recent orders
-            </h2>
-
-            <div className="flex items-center gap-2">
-              <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6A63]" />
-                <input
-                  type="search"
-                  value={txSearch}
-                  onChange={(e) => setTxSearch(e.target.value)}
-                  placeholder="Search order..."
-                  className="h-9 w-44 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-8 text-xs text-[#111111] placeholder:text-[#6E6A63] focus:border-[#0F7A56] focus:bg-white focus:outline-none"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={onGoToOrders}
-                className="h-9 rounded-lg border border-[#DED9D0] px-3 text-xs font-semibold text-[#111111] transition hover:border-[#0F7A56]"
-              >
-                View All
-              </button>
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <h2 className="font-sans text-base font-bold">Recent orders</h2>
+            <SectionLink href={adminHref("orders")} className="-my-2 inline-flex h-10 items-center gap-0.5 rounded-full text-sm font-semibold text-[#0F6A4B] hover:text-brand focus-visible:outline-2 focus-visible:outline-brand sm:order-last">
+              All orders
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </SectionLink>
+            <div className="relative w-full sm:ml-auto sm:w-60">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6E6A63]" aria-hidden />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Code, name or item"
+                aria-label="Find an order"
+                className="h-10 w-full rounded-full border border-[#DED9D0] bg-white pr-3 pl-10 text-base focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none sm:text-sm"
+              />
             </div>
           </div>
+          {!ordersLoaded ? (
+            <div className="space-y-3" role="status" aria-label="Loading orders">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </div>
+          ) : recent.length > 0 ? (
+            <AdminOrderList orders={recent} />
+          ) : orders.length === 0 ? (
+            <Empty icon={ClipboardList} title="No orders yet" text="New orders appear here as soon as they are placed." />
+          ) : (
+            <Empty icon={Search} title="No matching orders" text="Try another code, name or item." />
+          )}
+        </Card>
 
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[540px] text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#ECE8E1] text-[#6E6A63]">
-                  <th className="py-2.5 font-medium">Order ID</th>
-                  <th className="py-2.5 font-medium">Customer / Item</th>
-                  <th className="py-2.5 font-medium">Date</th>
-                  <th className="py-2.5 font-medium">Total</th>
-                  <th className="py-2.5 font-medium">Method</th>
-                  <th className="py-2.5 text-right font-medium">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ECE8E1]">
-                {!ordersLoaded && (
-                  <tr>
-                    <td colSpan={6} className="py-4">
-                      <div className="space-y-3" aria-label="Loading orders">
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-3/4" />
-                      </div>
-                    </td>
-                  </tr>
-                )}
-                {ordersLoaded && filteredOrders.map((order) => {
-                  const badge = CHANNEL_BADGE[order.paymentMethod];
-                  return (
-                    <tr
-                      key={order.id}
-                      className="transition hover:bg-[#F7F5F2]/70"
-                    >
-                      <td className="py-3 font-mono font-semibold text-[#111111]">
-                        {order.orderCode}
-                      </td>
-                      <td className="py-3">
-                        <p className="font-semibold text-[#111111]">
-                          {order.customer.fullName}
-                        </p>
-                        <p className="truncate text-[11px] text-[#6E6A63]">
-                          {order.items[0]?.name}
-                          {order.items.length > 1
-                            ? ` +${order.items.length - 1} more`
-                            : ""}
-                        </p>
-                      </td>
-                      <td className="py-3 text-[#6E6A63]">
-                        {formatTrackingDate(order.createdAt)}
-                      </td>
-                      <td className="py-3 font-semibold text-[#111111]">
-                        {formatNaira(order.totalKobo)}
-                      </td>
-                      <td className="py-3">
-                        <span
-                          className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badge.style}`}
-                        >
-                          {badge.label}
-                        </span>
-                      </td>
-                      <td className="py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => onManageOrder(order.id)}
-                          className="font-semibold text-[#111111] underline-offset-4 hover:underline"
-                        >
-                          Track / Edit
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        <div className="grid gap-4">
+          <Card title="To review">
+            <ul className="-mx-2">
+              <ReviewRow tab="products" icon={Package} label="Seller products" count={counts.products ?? 0} />
+              <ReviewRow tab="riders" icon={Bike} label="Rider applications" count={counts.riders ?? 0} />
+              <ReviewRow tab="officers" icon={ClipboardCheck} label="Officer applications" count={counts.officers ?? 0} />
+              <ReviewRow tab="stuck" icon={AlertTriangle} label="Stuck orders" count={stuckCount} />
+            </ul>
+          </Card>
+
+          <Card title="Order progress">
+            {ordersLoaded ? (
+              <>
+                <SegmentBar segments={pipeline} emptyText="No orders yet." />
+                <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[#F0EDE7] pt-4 text-sm">
+                  <div>
+                    <dt className="text-[#6E6A63]">Paid orders</dt>
+                    <dd className="mt-0.5 font-bold tabular-nums">{paidCount}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#6E6A63]">Not paid yet</dt>
+                    <dd className="mt-0.5 font-bold tabular-nums">{unpaidCount}</dd>
+                  </div>
+                </dl>
+              </>
+            ) : (
+              <Skeleton className="h-44 w-full" />
+            )}
+          </Card>
         </div>
-
-        {/* Featured product */}
-        {currentSpotlight && (
-          <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#CBE9DD] bg-[#EFFAF5] p-6 lg:col-span-4">
-            <div>
-              <h3 className="mt-1 font-sans text-lg font-extrabold text-[#111111]">
-                Featured products
-              </h3>
-              <p className="mt-1 text-xs text-[#5D5952]">
-                {getProductTotalStock(currentSpotlight)} units across{" "}
-                {currentSpotlight.variants.length} Size × Color variants
-              </p>
-            </div>
-
-            <div className="relative my-5 flex items-center justify-center">
-              <button
-                type="button"
-                onClick={() =>
-                  setSpotlightIndex(
-                    (i) =>
-                      (i - 1 + spotlightList.length) % spotlightList.length,
-                  )
-                }
-                aria-label="Previous featured product"
-                className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] bg-white text-[#111111] shadow-xs transition hover:border-[#0F7A56]"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-
-              <div className="mx-3 w-44 overflow-hidden rounded-xl border border-[#ECE8E1] bg-white p-2.5 shadow-sm">
-                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-lg bg-[#EFEDE8]">
-                  <Image
-                    src={
-                      currentSpotlight.images[0]?.url ||
-                      "/images/placeholder-product.svg"
-                    }
-                    alt={currentSpotlight.name}
-                    fill
-                    sizes="180px"
-                    className="object-cover"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setSpotlightIndex((i) => (i + 1) % spotlightList.length)
-                }
-                aria-label="Next featured product"
-                className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] bg-white text-[#111111] shadow-xs transition hover:border-[#0F7A56]"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="text-center">
-              <p className="text-sm font-bold text-[#111111]">
-                {currentSpotlight.name}
-              </p>
-              <p className="mt-0.5 text-xs font-semibold text-[#6E6A63]">
-                {formatNaira(currentSpotlight.priceKobo)}
-              </p>
-            </div>
-          </div>
-        )}
       </div>
+
+      {featured.length > 0 && (
+        <Card title="Featured products" link={{ href: adminHref("products"), label: "All products" }}>
+          <p className="-mt-2 mb-4 text-sm text-[#6E6A63]">
+            {products.length} {products.length === 1 ? "product" : "products"} in the catalogue, {totalStockUnits.toLocaleString("en-NG")} units in stock
+          </p>
+          <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-5 sm:px-5">
+            {featured.map((product) => (
+              <li key={product.id} className="w-36 shrink-0 snap-start scroll-ml-4 sm:w-40">
+                <span className="relative block aspect-[4/5] overflow-hidden rounded-xl bg-[#EFEDE8]">
+                  <Image src={product.images[0]?.url || "/images/placeholder-product.svg"} alt="" fill sizes="160px" className="object-cover" />
+                </span>
+                <span className="mt-2 block truncate text-sm font-semibold">{product.name}</span>
+                <span className="block text-sm text-[#5D5952] tabular-nums">{formatNaira(product.priceKobo)}</span>
+                <span className="block text-xs text-[#6E6A63]">{getProductTotalStock(product)} in stock</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </div>
   );
 }

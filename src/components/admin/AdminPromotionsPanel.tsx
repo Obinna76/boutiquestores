@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Copy, ImagePlus, Megaphone, Monitor, Pause, Play, Plus, Send, Smartphone, Trash2, X } from "lucide-react";
+import { PageHead } from "@/components/partner/workspace";
 import { DashLoading } from "@/components/ui/motion";
 import { uploadProductImages } from "@/lib/cloudinary/upload";
 import {
@@ -111,7 +112,7 @@ function toInput(d: Draft): PromotionInput {
 }
 
 const inputClass =
-  "mt-1.5 w-full rounded-xl border border-[#DED9D0] bg-white px-3.5 py-2.5 text-sm text-ink focus:border-[#0F7A56] focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none disabled:bg-[#F7F5F2] disabled:text-ink-muted";
+  "mt-1.5 w-full rounded-xl border border-[#DED9D0] bg-white px-3.5 py-2.5 text-base text-ink sm:text-sm focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none disabled:bg-[#F7F5F2] disabled:text-ink-muted";
 
 /** Copyable link to a promotion's own page. Pasting it on social media shows the promotion's preview. */
 function ShareLink({ path }: { path: string }) {
@@ -129,11 +130,11 @@ function ShareLink({ path }: { path: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <code className="min-w-0 flex-1 truncate rounded-xl border border-[#E6E1D8] bg-[#F7F5F2] px-3 py-2 text-xs text-ink">{path}</code>
+      <code className="min-w-0 flex-1 truncate rounded-xl border border-[#E9E5DC] bg-[#F7F5F2] px-3 py-2 text-sm text-ink">{path}</code>
       <button type="button" onClick={copy} className="h-10 rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">
         {copied ? "Copied" : "Copy link"}
       </button>
-      <a href={path} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#EFFAF5]">
+      <a href={path} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#F6FAF8]">
         Open
       </a>
     </div>
@@ -142,9 +143,9 @@ function ShareLink({ path }: { path: string }) {
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-[#E6E1D8] bg-white p-5">
-      <h3 className="text-sm font-semibold text-ink">{title}</h3>
-      {hint && <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>}
+    <section className="rounded-2xl border border-[#E9E5DC] bg-white p-5 shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
+      <h2 className="font-sans text-base font-bold text-ink">{title}</h2>
+      {hint && <p className="mt-0.5 text-sm text-ink-muted">{hint}</p>}
       <div className="mt-4 space-y-4">{children}</div>
     </section>
   );
@@ -153,7 +154,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 function Field({ label, count, max, children }: { label: string; count?: number; max?: number; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="flex items-center justify-between text-xs font-semibold text-ink">
+      <span className="flex items-center justify-between text-sm font-semibold text-ink">
         {label}
         {max !== undefined && <span className="font-normal text-ink-muted">{(count ?? 0)}/{max}</span>}
       </span>
@@ -404,20 +405,20 @@ export function AdminPromotionsPanel() {
   if (!draft) {
     return (
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-sans text-xl font-extrabold text-ink">Promotions</h2>
-            <p className="mt-1 text-sm text-ink-muted">Write an email with images and a button, preview it, and send it to your customers.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => openNew("post_only")} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#EFFAF5]">
+        <PageHead
+          title="Promotions"
+          subtitle="Write an email with images and a button, preview it, and send it to your customers."
+          action={
+            <>
+            <button type="button" onClick={() => openNew("post_only")} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#F6FAF8]">
               <Plus className="h-4 w-4" /> New post
             </button>
             <button type="button" onClick={() => openNew("email")} className="inline-flex h-10 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">
               <Plus className="h-4 w-4" /> New promotion
             </button>
-          </div>
-        </div>
+            </>
+          }
+        />
 
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
@@ -438,7 +439,7 @@ export function AdminPromotionsPanel() {
                 key={p.id}
                 type="button"
                 onClick={() => openExisting(p)}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-[#E6E1D8] bg-white text-left transition hover:border-[#9FD4BF] hover:shadow-md"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white text-left transition hover:border-[#9FD4BF] hover:shadow-md"
               >
                 <div className="aspect-[16/9] w-full bg-[#EFFAF5]">
                   {p.heroImageUrl ? (
@@ -453,10 +454,10 @@ export function AdminPromotionsPanel() {
                 <div className="w-full p-4">
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate font-semibold text-ink">{p.name}</p>
-                    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_CLASS[p.status]}`}>{STATUS_LABEL[p.status]}</span>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_CLASS[p.status]}`}>{STATUS_LABEL[p.status]}</span>
                   </div>
                   <p className="mt-1 truncate text-sm text-ink-muted">{p.channel === "post_only" ? `Post, no email · ${p.headline}` : p.subject}</p>
-                  <div className="mt-3 flex flex-wrap gap-3 text-xs text-ink-muted">
+                  <div className="mt-3 flex flex-wrap gap-3 text-sm text-ink-muted">
                     {p.status !== "draft" && <span>{p.stats.sent} sent</span>}
                     {p.stats.failed > 0 && <span className="text-red-700">{p.stats.failed} failed</span>}
                     {p.banner.enabled && <span className="font-semibold text-emerald-700">Banner on</span>}
@@ -474,14 +475,14 @@ export function AdminPromotionsPanel() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => setDraft(null)} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#DED9D0] bg-white hover:bg-[#EFFAF5]" aria-label="Back to promotions">
+          <button type="button" onClick={() => setDraft(null)} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] bg-white hover:bg-[#F6FAF8]" aria-label="Back to promotions">
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div>
-            <h2 className="font-sans text-xl font-bold text-ink">{draft.name || "New promotion"}</h2>
-            <p className="text-xs text-ink-muted">{dirty && !locked ? "Unsaved changes" : locked ? "Sent. Read only." : "All changes saved"}</p>
+            <h1 className="font-sans text-xl font-extrabold tracking-tight text-ink sm:text-2xl">{draft.name || "New promotion"}</h1>
+            <p className="text-sm text-ink-muted">{dirty && !locked ? "Unsaved changes" : locked ? "Sent. Read only." : "All changes saved"}</p>
           </div>
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_CLASS[status]}`}>{STATUS_LABEL[status]}</span>
+          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_CLASS[status]}`}>{STATUS_LABEL[status]}</span>
         </div>
         {!locked && (
           <div className="flex flex-wrap gap-2">
@@ -490,13 +491,13 @@ export function AdminPromotionsPanel() {
                 <Trash2 className="h-4 w-4" /> Delete
               </button>
             )}
-            <button type="button" onClick={save} disabled={saving || !dirty} className="h-10 rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#EFFAF5] disabled:opacity-50">
+            <button type="button" onClick={save} disabled={saving || !dirty} className="h-10 rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#F6FAF8] disabled:opacity-50">
               {saving ? "Saving..." : "Save draft"}
             </button>
           </div>
         )}
         {locked && (
-          <button type="button" onClick={duplicate} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#DED9D0] bg-white px-4 text-sm font-semibold text-ink hover:bg-[#EFFAF5]">
+          <button type="button" onClick={duplicate} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#DED9D0] bg-white px-4 text-sm font-semibold text-ink hover:bg-[#F6FAF8]">
             <Copy className="h-4 w-4" /> Duplicate
           </button>
         )}
@@ -530,23 +531,23 @@ export function AdminPromotionsPanel() {
 
           <Section title="Image" hint="Email: about 1200 × 675 px. Shop page advert: 1200 × 400 px (3:1). Keep text away from the edges. Share previews are padded to 1200 × 630 so the whole poster shows.">
             {draft.heroImageUrl ? (
-              <div className="relative overflow-hidden rounded-xl border border-[#E6E1D8]">
+              <div className="relative overflow-hidden rounded-xl border border-[#E9E5DC]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={draft.heroImageUrl} alt="" className="aspect-[16/9] w-full object-cover" />
                 {!locked && (
                   <div className="absolute right-3 top-3 flex gap-2">
-                    <label className="cursor-pointer rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow hover:bg-[#EFFAF5]">
+                    <label className="inline-flex items-center justify-center cursor-pointer rounded-full bg-white px-4 h-10 text-sm font-semibold text-ink shadow hover:bg-[#F6FAF8]">
                       Replace
                       <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImage(e.target.files?.[0])} />
                     </label>
-                    <button type="button" onClick={() => update("heroImageUrl", "")} className="rounded-full bg-white p-1.5 text-ink shadow hover:bg-[#EFFAF5]" aria-label="Remove image">
+                    <button type="button" onClick={() => update("heroImageUrl", "")} className="rounded-full bg-white p-1.5 text-ink shadow hover:bg-[#F6FAF8]" aria-label="Remove image">
                       <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 )}
               </div>
             ) : (
-              <label className={`flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#DED9D0] bg-[#FBFAF7] text-sm text-ink-muted ${locked ? "" : "cursor-pointer hover:border-[#0F7A56]"}`}>
+              <label className={`flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#DED9D0] bg-[#FBFAF7] text-sm text-ink-muted ${locked ? "" : "cursor-pointer hover:border-brand"}`}>
                 <ImagePlus className="h-6 w-6" />
                 {uploading ? "Uploading..." : "Choose an image"}
                 {!locked && <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => handleImage(e.target.files?.[0])} />}
@@ -566,7 +567,7 @@ export function AdminPromotionsPanel() {
           </Section>
 
           <Section title="Store banner" hint="Shows a strip across the top of the storefront while it is live.">
-            {!isPost && <div className="flex items-center justify-between rounded-xl border border-[#E6E1D8] px-4 py-3">
+            {!isPost && <div className="flex items-center justify-between rounded-xl border border-[#E9E5DC] px-4 py-3">
               <span className="text-sm font-semibold text-ink">Show on the storefront</span>
               <button
                 type="button"
@@ -596,14 +597,14 @@ export function AdminPromotionsPanel() {
         <div className="space-y-5 xl:sticky xl:top-4 xl:self-start">
           <Section title="Preview" hint="This is exactly what customers receive.">
             <div className="flex justify-end gap-1">
-              <button type="button" onClick={() => setViewport("desktop")} className={`rounded-full p-2 ${viewport === "desktop" ? "bg-brand text-white" : "text-ink-muted hover:bg-[#EFFAF5]"}`} aria-label="Desktop preview">
+              <button type="button" onClick={() => setViewport("desktop")} className={`rounded-full p-2 ${viewport === "desktop" ? "bg-brand text-white" : "text-ink-muted hover:bg-[#F6FAF8]"}`} aria-label="Desktop preview">
                 <Monitor className="h-4 w-4" />
               </button>
-              <button type="button" onClick={() => setViewport("phone")} className={`rounded-full p-2 ${viewport === "phone" ? "bg-brand text-white" : "text-ink-muted hover:bg-[#EFFAF5]"}`} aria-label="Phone preview">
+              <button type="button" onClick={() => setViewport("phone")} className={`rounded-full p-2 ${viewport === "phone" ? "bg-brand text-white" : "text-ink-muted hover:bg-[#F6FAF8]"}`} aria-label="Phone preview">
                 <Smartphone className="h-4 w-4" />
               </button>
             </div>
-            <div className="mx-auto overflow-hidden rounded-xl border border-[#E6E1D8] bg-[#F6F4EF]" style={{ width: viewport === "phone" ? 375 : "100%" }}>
+            <div className="mx-auto overflow-hidden rounded-xl border border-[#E9E5DC] bg-[#F6F4EF]" style={{ width: viewport === "phone" ? 375 : "100%" }}>
               <iframe title="Email preview" srcDoc={preview} className="h-[620px] w-full bg-[#F6F4EF]" sandbox="" />
             </div>
           </Section>
@@ -619,7 +620,7 @@ export function AdminPromotionsPanel() {
 
             {status !== "draft" && status === "sending" && (
               <div>
-                <div className="flex items-center justify-between text-xs text-ink-muted">
+                <div className="flex items-center justify-between text-sm text-ink-muted">
                   <span>
                     {stats.sent} sent, {stats.failed} failed of {stats.total}
                   </span>
@@ -636,11 +637,11 @@ export function AdminPromotionsPanel() {
                 <p className="text-sm text-ink">
                   Sends to <strong>{audience === null ? "..." : audience.toLocaleString("en-NG")}</strong> customers.
                 </p>
-                <p className="text-xs text-ink-muted">
+                <p className="text-sm text-ink-muted">
                   Email providers limit how many messages can go out each day. If you hit the limit, sending pauses and you can resume tomorrow.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={sendTest} disabled={!draft.subject || !draft.headline || saving} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#DED9D0] bg-white px-4 text-sm font-semibold text-ink hover:bg-[#EFFAF5] disabled:opacity-50">
+                  <button type="button" onClick={sendTest} disabled={!draft.subject || !draft.headline || saving} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#DED9D0] bg-white px-4 text-sm font-semibold text-ink hover:bg-[#F6FAF8] disabled:opacity-50">
                     <Send className="h-4 w-4" /> Send test to me
                   </button>
                   <button type="button" onClick={() => setConfirmOpen(true)} disabled={!draft.subject || !draft.headline || saving || running} className="inline-flex h-10 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
@@ -653,7 +654,7 @@ export function AdminPromotionsPanel() {
             {status === "sending" && (
               <div className="flex flex-wrap gap-2">
                 {running ? (
-                  <button type="button" onClick={pauseSend} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#DED9D0] bg-white px-4 text-sm font-semibold text-ink hover:bg-[#EFFAF5]">
+                  <button type="button" onClick={pauseSend} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#DED9D0] bg-white px-4 text-sm font-semibold text-ink hover:bg-[#F6FAF8]">
                     <Pause className="h-4 w-4" /> Pause
                   </button>
                 ) : (
@@ -661,7 +662,7 @@ export function AdminPromotionsPanel() {
                     <Play className="h-4 w-4" /> Resume sending
                   </button>
                 )}
-                {running && <span className="self-center text-xs text-ink-muted">Sending in batches. Keep this page open.</span>}
+                {running && <span className="self-center text-sm text-ink-muted">Sending in batches. Keep this page open.</span>}
               </div>
             )}
           </Section>}
@@ -679,7 +680,7 @@ export function AdminPromotionsPanel() {
               </p>
               <div className="flex flex-wrap gap-2">
                 {status === "published" ? (
-                  <button type="button" onClick={() => setPublished(false)} className="h-10 rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#EFFAF5]">
+                  <button type="button" onClick={() => setPublished(false)} className="h-10 rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#F6FAF8]">
                     Unpublish
                   </button>
                 ) : (
@@ -687,7 +688,7 @@ export function AdminPromotionsPanel() {
                     <Megaphone className="h-4 w-4" /> Publish
                   </button>
                 )}
-                <a href="/offers" target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#EFFAF5]">
+                <a href="/offers" target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#F6FAF8]">
                   View Offers page
                 </a>
               </div>
@@ -704,7 +705,7 @@ export function AdminPromotionsPanel() {
               &ldquo;{draft.subject}&rdquo; goes to <strong className="text-ink">{audience === null ? "your customers" : audience.toLocaleString("en-NG")}</strong> customers. Once it starts, the content is locked.
             </p>
             <div className="mt-6 flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmOpen(false)} className="h-10 rounded-full border border-[#DED9D0] px-5 text-sm font-semibold text-ink hover:bg-[#EFFAF5]">
+              <button type="button" onClick={() => setConfirmOpen(false)} className="h-10 rounded-full border border-[#DED9D0] px-5 text-sm font-semibold text-ink hover:bg-[#F6FAF8]">
                 Cancel
               </button>
               <button type="button" onClick={startSend} className="h-10 rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">
@@ -722,7 +723,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: "ba
   return (
     <div className="rounded-xl bg-[#F7F5F2] px-3 py-3">
       <p className={`text-xl font-bold ${tone === "bad" ? "text-red-700" : "text-ink"}`}>{value.toLocaleString("en-NG")}</p>
-      <p className="text-xs text-ink-muted">{label}</p>
+      <p className="text-sm text-ink-muted">{label}</p>
     </div>
   );
 }

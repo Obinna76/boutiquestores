@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AlertTriangle, ChevronRight, Clock, PackageCheck } from "lucide-react";
+import { PageHead } from "@/components/partner/workspace";
 import { DashStat } from "@/components/ui/dashboard-cards";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { stateName } from "@/lib/constants/nigeria-states";
@@ -37,22 +38,17 @@ export function AdminStuckOrdersPanel({ orders }: { orders: Order[] }) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="font-sans text-xl font-extrabold text-[#111111]">Stuck orders</h2>
-        <p className="mt-1 text-xs text-[#6E6A63]">
-          Paid orders with no progress for {STUCK_AFTER_DAYS} or more days. Open an order to update it.
-        </p>
-      </div>
+      <PageHead title="Stuck orders" subtitle={<>Paid orders with no progress for {STUCK_AFTER_DAYS} or more days. Open an order to update it.</>} />
 
       <Stagger className="grid grid-cols-3 gap-3">
         <StaggerItem className="h-full">
-          <DashStat label="Stuck" value={stuck.length} hint={`${STUCK_AFTER_DAYS}+ days`} icon={AlertTriangle} tone="violet" compact />
+          <DashStat label="Stuck" value={stuck.length} hint={`${STUCK_AFTER_DAYS}+ days`} icon={AlertTriangle} tone="plain" compact />
         </StaggerItem>
         <StaggerItem className="h-full">
-          <DashStat label="Not marked Delivered" value={notMarked} hint="Sellers done" icon={PackageCheck} tone="amber" compact />
+          <DashStat label="Not marked Delivered" value={notMarked} hint="Sellers done" icon={PackageCheck} tone="attention" compact />
         </StaggerItem>
         <StaggerItem className="h-full">
-          <DashStat label="On the way" value={onTheWay} hint="No update" icon={Clock} tone="blue" compact />
+          <DashStat label="On the way" value={onTheWay} hint="No update" icon={Clock} tone="plain" compact />
         </StaggerItem>
       </Stagger>
 
@@ -62,24 +58,24 @@ export function AdminStuckOrdersPanel({ orders }: { orders: Order[] }) {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search order code, buyer or state"
         aria-label="Search stuck orders"
-        className="h-10 w-full max-w-xs rounded-xl border border-[#DED9D0] bg-white px-3.5 text-sm text-[#111111] focus:border-[#0F7A56] focus:outline-none"
+        className="h-11 w-full sm:max-w-xs rounded-xl border border-[#DED9D0] bg-white px-3.5 text-base sm:text-sm text-[#111111] focus:border-brand focus:outline-none"
       />
 
-      <div className="divide-y divide-[#ECE8E1] rounded-2xl border border-[#ECE8E1] bg-white">
+      <div className="divide-y divide-[#E9E5DC] rounded-2xl border border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
         {visible.map((item) => (
           <Link
             key={item.order.id}
             href={`/admin/orders/${item.order.id}`}
-            className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#EFFAF5]"
+            className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#F6FAF8]"
           >
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-[#111111]">
                 {item.order.orderCode} <span className="font-normal text-[#6E6A63]">· {item.order.customer?.fullName || "Customer"}</span>
               </p>
-              <p className="mt-0.5 text-xs text-[#6E6A63]">
+              <p className="mt-0.5 text-sm text-[#6E6A63]">
                 {stateName(item.order.deliveryState)} · {REASON_LABEL[item.reason]}
               </p>
-              <p className="mt-0.5 text-[11px] text-[#6E6A63]">{REASON_HINT[item.reason]}</p>
+              <p className="mt-0.5 text-xs text-[#6E6A63]">{REASON_HINT[item.reason]}</p>
             </div>
             <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">{item.days} days</span>
             <ChevronRight className="h-4 w-4 shrink-0 text-[#6E6A63]" />

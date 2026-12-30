@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { ClipboardList, Home, Package, Percent, ShoppingBag, TrendingUp } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo } from "react";
+import { ClipboardList, Package, Plus, ShoppingBag } from "lucide-react";
 import { getClientAuth } from "@/lib/firebase/client";
 import { useAdminStore } from "@/lib/store/admin-store";
 import { saveProductLabels } from "@/lib/data/admin-sync";
@@ -10,12 +10,25 @@ import { isReadyToPack } from "@/lib/sellers/order-readiness";
 import { formatNaira } from "@/lib/utils/currency";
 import { AdminProductsPanel } from "@/components/admin/AdminProductsPanel";
 import { DiscountSettingsCard } from "@/components/partner/DiscountSettingsCard";
-import { DashHero, DashNav, DashStat, type DashNavItem } from "@/components/ui/dashboard-cards";
+import { AdminOrderList } from "@/components/admin/AdminOrderList";
+import { PillTabs } from "@/components/partner/ui";
+import { SectionLink } from "@/components/partner/WorkspaceNav";
+import { Card, Empty, Metric, PageHead, Pill, primaryButton } from "@/components/partner/workspace";
+import { AnimatedNumber } from "@/components/ui/dashboard-charts";
+import { DashLoading } from "@/components/ui/motion";
 import type { SellerDiscountInput } from "@/lib/sellers/schema";
 
 type Tab = "overview" | "products" | "discounts" | "orders";
 
+const TABS: { id: Tab; label: string }[] = [
+  { id: "overview", label: "Home" },
+  { id: "products", label: "Products" },
+  { id: "discounts", label: "Discounts" },
+  { id: "orders", label: "Orders" },
+];
+
 const LOW_STOCK = 2;
+const RECENT = 10;
 
 /** Sends the store's discount change to the admin route, using the signed-in admin's token. */
 async function saveStoreDiscount(input: SellerDiscountInput) {
@@ -41,9 +54,15 @@ export function StoreShopDashboard() {
   const updateProduct = useAdminStore((s) => s.updateProduct);
   const updateVariantStock = useAdminStore((s) => s.updateVariantStock);
   const toggleProductPublished = useAdminStore((s) => s.toggleProductPublished);
-  const [tab, setTab] = useState<Tab>("overview");
-
-  useEffect(() => useAdminStore.getState().startSync(), []);
+  const productsLoaded = useAdminStore((s) => s.productsLoaded);
+  const params = useSearchParams();
+  const tab = TABS.find((t) => t.id === params.get("tab"))?.id ?? "overview";
+  // Dropped once the form has opened, so a refresh does not reopen it.
+  const adding = tab === "products" && params.get("add") === "1";
+  useEffect(() => {
+    if (adding && productsLoaded) window.history.replaceState(null, "", "/admin/shop?tab=products");
+  }, [adding, productsLoaded]);
+  const openTab = (id: Tab) => window.history.pushState(null, "", id === "overview" ? "/admin/shop" : `/admin/shop?tab=${id}`);
 
   const storeProducts = useMemo(() => products.filter((p) => !p.sellerId), [products]);
 
@@ -69,91 +88,85 @@ export function StoreShopDashboard() {
     [storeProducts],
   );
 
-  const navItems: DashNavItem<Tab>[] = [
-    { key: "overview", label: "Dashboard", icon: Home },
-    { key: "products", label: "Products", icon: Package },
-    { key: "discounts", label: "Discounts", icon: Percent },
-    { key: "orders", label: "Orders", icon: ClipboardList },
-  ];
+  const recentOrders = storeOrders.slice(0, RECENT);
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      <DashHero
-        eyebrow="Admin"
+    <div className="space-y-6">
+      <PageHead
         title="My shop"
         subtitle="The store's own items, run the same way as a seller's shop."
         action={
-          <Link href="/admin" className="inline-flex h-10 shrink-0 items-center rounded-full bg-white px-5 text-xs font-semibold text-brand hover:bg-lime">
-            Back to admin
-          </Link>
+          <SectionLink href="/admin/shop?tab=products&add=1" className={primaryButton}>
+            <Plus className="h-4 w-4" aria-hidden />
+            Add product
+          </SectionLink>
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <DashNav ariaLabel="My shop sections" items={navItems} active={tab} onSelect={setTab} animated />
-        </aside>
+      <PillTabs label="My shop sections" tabs={TABS} value={tab} onChange={openTab} />
 
-        <div className="min-w-0 space-y-6">
-          {tab === "overview" && (
-            <>
-              <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
-                <DashStat label="Store sales" value={salesKobo} format={formatNaira} hint="Paid orders, store items" icon={TrendingUp} tone="green" />
-                <DashStat label="Store orders" value={storeOrders.length} hint="Orders with store items" icon={ShoppingBag} tone="blue" />
-                <DashStat label="Products" value={storeProducts.length} hint="Store items" icon={Package} tone="violet" />
-              </div>
-              <section className="rounded-2xl border border-[#ECE8E1] bg-white p-4 sm:p-5">
-                <h2 className="text-sm font-bold text-[#111111]">Low stock</h2>
-                {lowStock.length === 0 ? (
-                  <p className="mt-2 text-xs text-[#6E6A63]">Nothing is running low.</p>
-                ) : (
-                  <ul className="mt-3 space-y-2 text-xs">
-                    {lowStock.map((row) => (
-                      <li key={row.sku} className="flex justify-between gap-3">
-                        <span className="text-[#111111]">
-                          {row.product} <span className="text-[#6E6A63]">{row.label}</span>
-                        </span>
-                        <span className="font-semibold text-rose-700">{row.stock} left</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            </>
-          )}
-
-          {tab === "products" && (
-            <AdminProductsPanel
-              products={storeProducts}
-              onLabelProduct={saveProductLabels}
-              onUpdateVariantStock={updateVariantStock}
-              onTogglePublished={toggleProductPublished}
-              onAddProduct={addProduct}
-              onUpdateProduct={updateProduct}
-              sellerDiscount={settings.discount}
-            />
-          )}
-
-          {tab === "discounts" && (
-            <DiscountSettingsCard
-              saved={settings.discount}
-              subject="the store's products"
-              saveDiscount={saveStoreDiscount}
-            />
-          )}
-
-          {tab === "orders" && (
-            <section className="rounded-2xl border border-[#ECE8E1] bg-white p-4 sm:p-5">
-              <p className="text-sm text-[#111111]">
-                {storeOrders.length} {storeOrders.length === 1 ? "order has" : "orders have"} store items.
+      {tab === "overview" && (
+        <>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <section className="rounded-2xl bg-brand p-5 text-white sm:p-6">
+              <h2 className="text-sm font-medium tracking-normal text-white/80">Store sales</h2>
+              <p className="mt-1 font-sans text-4xl font-extrabold tracking-tight break-words">
+                <AnimatedNumber value={salesKobo} format={formatNaira} />
               </p>
-              <Link href="/admin?tab=store_orders" className="mt-3 inline-flex h-10 items-center rounded-full bg-brand px-5 text-xs font-semibold text-white">
-                Open Our Store Orders
-              </Link>
+              <p className="mt-1 text-sm text-white/75">Store items in paid orders</p>
             </section>
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-2">
+              <Metric label="Store orders" value={storeOrders.length} hint="With store items" icon={ShoppingBag} href="/admin/shop?tab=orders" />
+              <Metric label="Products" value={storeProducts.length} hint="Store items" icon={Package} href="/admin/shop?tab=products" />
+            </div>
+          </div>
+          <Card title="Low stock" count={lowStock.length > 0 ? lowStock.length : undefined} link={lowStock.length > 0 ? { href: "/admin/shop?tab=products", label: "Restock" } : undefined}>
+            {lowStock.length === 0 ? (
+              <p className="text-sm text-[#6E6A63]">Nothing is running low.</p>
+            ) : (
+              <ul className="divide-y divide-[#F0EDE7]">
+                {lowStock.map((row) => (
+                  <li key={row.sku} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold">{row.product}</span>
+                      <span className="block truncate text-xs text-[#6E6A63]">{row.label}</span>
+                    </span>
+                    <Pill tone={row.stock === 0 ? "bad" : "todo"}>{row.stock === 0 ? "Sold out" : `${row.stock} left`}</Pill>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </>
+      )}
+
+      {tab === "products" &&
+        (productsLoaded ? (
+          <AdminProductsPanel
+            products={storeProducts}
+            onLabelProduct={saveProductLabels}
+            onUpdateVariantStock={updateVariantStock}
+            onTogglePublished={toggleProductPublished}
+            onAddProduct={addProduct}
+            onUpdateProduct={updateProduct}
+            sellerDiscount={settings.discount}
+            startAdding={adding}
+          />
+        ) : (
+          <DashLoading label="Loading products" />
+        ))}
+
+      {tab === "discounts" && <DiscountSettingsCard saved={settings.discount} subject="the store's products" saveDiscount={saveStoreDiscount} />}
+
+      {tab === "orders" && (
+        <Card title="Latest store orders" count={storeOrders.length} link={storeOrders.length > 0 ? { href: "/admin?tab=store_orders", label: "All store orders" } : undefined}>
+          {recentOrders.length === 0 ? (
+            <Empty icon={ClipboardList} title="No store orders yet" text="Orders with the store's own items appear here." />
+          ) : (
+            <AdminOrderList orders={recentOrders} />
           )}
-        </div>
-      </div>
+        </Card>
+      )}
     </div>
   );
 }

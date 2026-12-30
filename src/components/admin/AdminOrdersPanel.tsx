@@ -1,18 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, Clock, Search, Store, Trash2, Truck, X } from "lucide-react";
-import { DashStat } from "@/components/ui/dashboard-cards";
-import { Stagger, StaggerItem } from "@/components/ui/motion";
-import { OrderStatusPill } from "@/components/ui/OrderStatusPill";
-import { formatTrackingDate } from "@/lib/tracking/tracking-service";
-import { formatNaira } from "@/lib/utils/currency";
+import { ClipboardList, Search, Trash2, X } from "lucide-react";
+import { AdminOrderList } from "@/components/admin/AdminOrderList";
+import { PillTabs } from "@/components/partner/ui";
+import { Card, Empty, PageHead } from "@/components/partner/workspace";
+import { DashLoading } from "@/components/ui/motion";
 import type { Order } from "@/types/store";
 
 interface AdminOrdersPanelProps {
+  title: string;
+  subtitle: string;
   orders: Order[];
-  /** Opens the tracking page for an order. */
-  onOpenOrder: (orderId: string) => void;
+  /** False until the first orders arrive, so a loading list is not shown as empty. */
+  loaded: boolean;
   onDeleteOrder: (orderId: string) => Promise<void>;
   /** Omit on filtered views so "Clear all" cannot delete orders outside the view. */
   onClearAllOrders?: () => Promise<number>;
@@ -44,9 +45,14 @@ const FILTER_TABS: { id: OrderFilter; label: string }[] = [
   { id: "pickup", label: "Store pickup" },
 ];
 
+const FIELD =
+  "h-11 rounded-xl border border-[#DED9D0] bg-white text-base font-normal text-[#111111] focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none sm:text-sm";
+
 export function AdminOrdersPanel({
+  title,
+  subtitle,
   orders,
-  onOpenOrder,
+  loaded,
   onDeleteOrder,
   onClearAllOrders,
 }: AdminOrdersPanelProps) {
@@ -83,7 +89,6 @@ export function AdminOrdersPanel({
   }, [orders, filter, search, dateFrom, dateTo]);
 
   const countOf = (target: OrderFilter) => orders.filter((o) => matchesFilter(o, target)).length;
-  const toggleFilter = (target: OrderFilter) => setFilter((current) => (current === target ? "all" : target));
 
   function closeDialog() {
     if (busy) return;
@@ -131,7 +136,7 @@ export function AdminOrdersPanel({
           aria-modal="true"
           aria-labelledby="confirm-title"
         >
-          <div className="w-full max-w-md rounded-2xl border border-[#ECE8E1] bg-surface p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl border border-[#E9E5DC] bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between gap-3">
               <h3 id="confirm-title" className="font-sans text-base font-bold text-[#111111]">
                 {showClearAll ? "Delete all orders?" : "Delete this order?"}
@@ -141,7 +146,7 @@ export function AdminOrdersPanel({
                 onClick={closeDialog}
                 disabled={busy}
                 aria-label="Close"
-                className="rounded-full p-1 text-[#6E6A63] hover:bg-[#EFFAF5] disabled:opacity-50"
+                className="rounded-full p-1 text-[#6E6A63] hover:bg-[#F6FAF8] disabled:opacity-50"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -154,7 +159,7 @@ export function AdminOrdersPanel({
             </p>
 
             {dialogError && (
-              <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+              <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
                 {dialogError}
               </p>
             )}
@@ -164,7 +169,7 @@ export function AdminOrdersPanel({
                 type="button"
                 onClick={closeDialog}
                 disabled={busy}
-                className="rounded-full border border-[#DED9D0] px-4 py-2 text-xs font-semibold text-[#111111] hover:border-[#0F7A56] disabled:opacity-50"
+                className="inline-flex items-center justify-center rounded-full border border-[#DED9D0] px-4 h-10 text-sm font-semibold text-[#111111] hover:border-brand disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -172,7 +177,7 @@ export function AdminOrdersPanel({
                 type="button"
                 onClick={showClearAll ? confirmClearAll : confirmDeleteOne}
                 disabled={busy}
-                className="rounded-full bg-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-60"
+                className="inline-flex items-center justify-center rounded-full bg-red-700 px-4 h-10 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-60"
               >
                 {busy ? "Deleting…" : showClearAll ? "Delete all" : "Delete order"}
               </button>
@@ -181,88 +186,49 @@ export function AdminOrdersPanel({
         </div>
       )}
 
-      <Stagger className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-        <StaggerItem className="h-full">
-          <DashStat label="Awaiting transfer" value={countOf("awaiting_transfer")} hint="Bank transfer not confirmed" icon={Clock} tone="amber" selected={filter === "awaiting_transfer"} onClick={() => toggleFilter("awaiting_transfer")} />
-        </StaggerItem>
-        <StaggerItem className="h-full">
-          <DashStat label="Paid" value={countOf("paid")} hint="Payment confirmed" icon={CheckCircle2} tone="green" selected={filter === "paid"} onClick={() => toggleFilter("paid")} />
-        </StaggerItem>
-        <StaggerItem className="h-full">
-          <DashStat label="In transit" value={countOf("in_transit")} hint="On the way to the customer" icon={Truck} tone="blue" selected={filter === "in_transit"} onClick={() => toggleFilter("in_transit")} />
-        </StaggerItem>
-        <StaggerItem className="h-full">
-          <DashStat label="Store pickup" value={countOf("pickup")} hint="Collected by the customer" icon={Store} tone="violet" selected={filter === "pickup"} onClick={() => toggleFilter("pickup")} />
-        </StaggerItem>
-      </Stagger>
-
-      {/* Filter & Search Toolbar */}
-      <div className="space-y-4 rounded-2xl border border-[#ECE8E1] bg-surface p-4">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex flex-wrap gap-1.5">
-            {FILTER_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilter(tab.id)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  filter === tab.id
-                    ? "bg-brand text-white"
-                    : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
-                }`}
-              >
-                {tab.label} ({countOf(tab.id)})
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative sm:w-56">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6E6A63]" />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search order ID, name, phone..."
-                className="h-9 w-full rounded-lg border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-9 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
-              />
-            </div>
-            {onClearAllOrders && <button
+      <PageHead
+        title={title}
+        subtitle={subtitle}
+        action={
+          onClearAllOrders && (
+            <button
               type="button"
               onClick={() => {
                 setDialogError(null);
                 setShowClearAll(true);
               }}
               disabled={orders.length === 0}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-red-200 px-4 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40"
+              className="inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-40"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-4 w-4" aria-hidden />
               Clear all orders
-            </button>}
-          </div>
-        </div>
+            </button>
+          )
+        }
+      />
 
-        {/* Date filter */}
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="text-[11px] font-semibold text-[#6E6A63]">
+      <div className="space-y-4">
+        <PillTabs label="Filter orders" tabs={FILTER_TABS.map((tab) => ({ ...tab, count: countOf(tab.id) }))} value={filter} onChange={setFilter} />
+
+        <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
+          <div className="relative col-span-2 min-w-0 sm:min-w-64 sm:flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6E6A63]" aria-hidden />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Order code, name or phone"
+              aria-label="Search orders"
+              className={`${FIELD} w-full pr-3 pl-10`}
+            />
+          </div>
+          <label className="min-w-0 text-xs font-semibold text-[#5D5952]">
             From
-            <input
-              type="date"
-              value={dateFrom}
-              max={dateTo || undefined}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="mt-1 block h-9 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-2.5 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
-            />
+            <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} className={`${FIELD} mt-1 block w-full px-3 sm:w-40`} />
           </label>
-          <label className="text-[11px] font-semibold text-[#6E6A63]">
+          <label className="min-w-0 text-xs font-semibold text-[#5D5952]">
             To
-            <input
-              type="date"
-              value={dateTo}
-              min={dateFrom || undefined}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="mt-1 block h-9 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-2.5 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
-            />
+            <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} className={`${FIELD} mt-1 block w-full px-3 sm:w-40`} />
           </label>
           {(dateFrom || dateTo) && (
             <button
@@ -271,74 +237,42 @@ export function AdminOrdersPanel({
                 setDateFrom("");
                 setDateTo("");
               }}
-              className="h-9 rounded-full px-3 text-xs font-semibold text-[#111111] hover:underline"
+              className="col-span-2 h-11 rounded-full px-3 text-sm font-semibold text-[#0F6A4B] hover:text-brand"
             >
               Clear dates
             </button>
           )}
-          <p className="ml-auto text-xs text-[#6E6A63]">
-            Showing {filteredOrders.length} of {orders.length}
-          </p>
         </div>
       </div>
 
-      {/* Orders list. Clicking an order opens its tracking page. */}
-      <div className="space-y-3">
-        {filteredOrders.length === 0 && (
-          <p className="rounded-2xl bg-[#EFFAF5] px-4 py-8 text-center text-sm text-[#5D5952]">
-            No orders match these filters.
-          </p>
-        )}
-        {filteredOrders.map((order) => (
-          <div
-            key={order.id}
-            className="flex items-stretch gap-2 rounded-2xl border border-[#ECE8E1] bg-surface transition hover:border-[#9FD4BF] hover:shadow-sm"
-          >
-            <button
-              type="button"
-              onClick={() => onOpenOrder(order.id)}
-              className="min-w-0 flex-1 p-4 text-left"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold text-[#111111]">
-                  {order.orderCode}
-                </span>
-                <OrderStatusPill order={order} />
-              </div>
-              <p className="mt-1.5 text-sm font-bold text-[#111111]">
-                {order.customer.fullName}
-              </p>
-              <div className="mt-1 flex items-center justify-between text-xs text-[#6E6A63]">
-                <span>
-                  {order.fulfillmentType === "pickup"
-                    ? "Pickup"
-                    : order.deliveryZone === "interstate"
-                      ? "Interstate"
-                      : "Delivery"}
-                </span>
-                <span className="font-semibold text-[#111111]">
-                  {formatNaira(order.totalKobo)}
-                </span>
-              </div>
-              <p className="mt-1 text-[11px] text-[#6E6A63]">
-                {formatTrackingDate(order.createdAt)}
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setDialogError(null);
-                setPendingDelete(order);
-              }}
-              aria-label={`Delete order ${order.orderCode}`}
-              title="Delete order"
-              className="flex w-11 shrink-0 items-center justify-center rounded-r-2xl text-[#6E6A63] hover:bg-red-50 hover:text-red-700"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </div>
-        ))}
-      </div>
+      {!loaded ? (
+        <DashLoading label="Loading orders" rows={5} />
+      ) : (
+        <Card>
+          {filteredOrders.length === 0 ? (
+            orders.length === 0 ? (
+              <Empty icon={ClipboardList} title="No orders yet" text="New orders appear here as soon as they are placed." />
+            ) : (
+              <Empty icon={Search} title="No matching orders" text="Try another filter, name or date." />
+            )
+          ) : (
+            <>
+              {filteredOrders.length < orders.length && (
+                <p className="mb-1 text-sm text-[#6E6A63]">
+                  Showing {filteredOrders.length} of {orders.length}
+                </p>
+              )}
+              <AdminOrderList
+                orders={filteredOrders}
+                onDelete={(order) => {
+                  setDialogError(null);
+                  setPendingDelete(order);
+                }}
+              />
+            </>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

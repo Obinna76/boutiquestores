@@ -167,7 +167,7 @@ export function AdminCentreBucketPanel({
       )}
 
       {showHanded && (
-        <div className="divide-y divide-[#ECE8E1] rounded-2xl border border-[#ECE8E1] bg-white">
+        <div className="divide-y divide-[#E9E5DC] rounded-2xl border border-[#E9E5DC] bg-white">
           {handed.length === 0 && <p className="px-4 py-6 text-center text-sm text-[#6E6A63]">Nothing has been handed over yet.</p>}
           {handed.map((pkg) => (
             <div key={`${pkg.orderId}:${pkg.sellerId}`} className="space-y-1 px-4 py-3.5 text-sm">
@@ -205,7 +205,7 @@ export function AdminCentreBucketPanel({
             timeZone: "UTC",
           });
           return (
-            <section key={bucket.key} className="space-y-3 rounded-2xl border border-[#ECE8E1] bg-white p-4">
+            <section key={bucket.key} className="space-y-3 rounded-2xl border border-[#E9E5DC] bg-white p-4">
               <header>
                 <h2 className="font-sans text-base font-bold text-[#111111]">
                   To {stateName(bucket.destState)} · {label}
@@ -216,7 +216,7 @@ export function AdminCentreBucketPanel({
                 </p>
               </header>
 
-              <ul className="divide-y divide-[#ECE8E1] text-sm">
+              <ul className="divide-y divide-[#E9E5DC] text-sm">
                 {bucket.waiting.map((pkg) => (
                   <li key={`${pkg.orderId}:${pkg.sellerId}`} className="py-2.5 text-[#111111]">
                     <span className="font-semibold">{pkg.orderCode}</span> · {pkg.sellerName} · for {pkg.buyerName}

@@ -8,8 +8,9 @@ import { AnimatedNumber } from "@/components/ui/dashboard-charts";
 
 export type DashTone = "blue" | "green" | "amber" | "violet";
 
-const TONE: Record<DashTone | "plain", { card: string; icon: string }> = {
+const TONE: Record<DashTone | "plain" | "attention", { card: string; icon: string }> = {
   plain: { card: "border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]", icon: "bg-[#EFF6F2] text-[#0F7A56]" },
+  attention: { card: "border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]", icon: "bg-[#FFF0CC] text-[#8A5200]" },
   blue: { card: "border-[#D3E3F7] bg-[#F1F7FE]", icon: "bg-[#2A78D6] text-white" },
   green: { card: "border-[#CBE9DD] bg-[#EFFAF5]", icon: "bg-[#0F7A56] text-white" },
   amber: { card: "border-[#F5E0AE] bg-[#FFF9EA]", icon: "bg-[#F5B52E] text-[#3D2A00]" },
@@ -104,18 +105,19 @@ export function DashStat({
   hint: string;
   icon: ComponentType<{ className?: string }>;
   onClick?: () => void;
-  /** "plain" is the white card used in the business workspaces. */
-  tone?: DashTone | "plain";
+  /** "plain" is the white card used in the workspaces. "attention" marks work that is waiting, and looks plain at zero. */
+  tone?: DashTone | "plain" | "attention";
   /** Tighter on phones, with the icon hidden, so three fit in a row. */
   compact?: boolean;
   /** For cards that act as a filter: outlines the card while its filter is on. */
   selected?: boolean;
 }) {
+  const look = TONE[tone === "attention" && (value === 0 || value === "—") ? "plain" : tone];
   const body = (
     <>
       <div className="flex w-full items-center justify-between gap-2">
         <p className="text-xs font-semibold text-[#4D4942]">{label}</p>
-        <span className={`${compact ? "hidden sm:flex" : "flex"} h-9 w-9 shrink-0 items-center justify-center rounded-xl ${TONE[tone].icon}`}>
+        <span className={`${compact ? "hidden sm:flex" : "flex"} h-9 w-9 shrink-0 items-center justify-center rounded-xl ${look.icon}`}>
           <Icon className="h-4 w-4" />
         </span>
       </div>
@@ -125,7 +127,7 @@ export function DashStat({
       <p className="mt-1 text-xs leading-snug text-[#5D5952]">{hint}</p>
     </>
   );
-  const cls = `flex h-full w-full flex-col rounded-2xl border text-left sm:p-5 ${compact ? "p-3" : "p-4"} ${TONE[tone].card}`;
+  const cls = `flex h-full w-full flex-col rounded-2xl border text-left sm:p-5 ${compact ? "p-3" : "p-4"} ${look.card}`;
   return onClick ? (
     <button type="button" onClick={onClick} aria-pressed={selected} className={`${cls} ${selected ? "ring-2 ring-brand" : ""} transition hover:-translate-y-0.5 hover:shadow-md active:translate-y-0`}>
       {body}

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { AdminAuthGate } from "@/components/admin/AdminAuthGate";
 import { StoreShopDashboard } from "@/components/admin/StoreShopDashboard";
 
 export const metadata: Metadata = {
@@ -8,9 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminShopPage() {
-  return (
-    <AdminAuthGate>
-      <StoreShopDashboard />
-    </AdminAuthGate>
-  );
+  return <StoreShopDashboard />;
 }

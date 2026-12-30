@@ -67,12 +67,12 @@ export function AdminRefundsPanel({ orders }: { orders: Order[] }) {
         </p>
       )}
       {rows.map(({ order, refund }) => (
-        <div key={refund.id} className="flex flex-col gap-3 rounded-xl border border-[#ECE8E1] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 space-y-1 text-xs text-[#4D4942]">
+        <div key={refund.id} className="flex flex-col gap-3 rounded-xl border border-[#E9E5DC] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1 text-sm text-[#4D4942]">
             <p className="font-semibold text-[#111111]">
               {formatNaira(refund.amountKobo)} · order {order.orderCode} · {refund.sellerId === "" ? "Paid after cancellation" : (sellers[refund.sellerId] ?? "Seller")}
             </p>
-            <p className={`w-fit rounded-full px-2.5 py-1 text-[11px] font-semibold ${STATUS_CLASS[refund.status]}`}>{STATUS_LABEL[refund.status]}</p>
+            <p className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_CLASS[refund.status]}`}>{STATUS_LABEL[refund.status]}</p>
             {refund.customerBank && (
               <p>
                 Pay to: {refund.customerBank.accountName} · {refund.customerBank.bankName} ·{" "}
@@ -87,7 +87,7 @@ export function AdminRefundsPanel({ orders }: { orders: Order[] }) {
                   type="button"
                   disabled={busyId === refund.id}
                   onClick={() => act({ order, refund }, "approve")}
-                  className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+                  className="inline-flex items-center justify-center rounded-full bg-brand px-4 h-10 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
                 >
                   Approve
                 </button>
@@ -95,7 +95,7 @@ export function AdminRefundsPanel({ orders }: { orders: Order[] }) {
                   type="button"
                   disabled={busyId === refund.id}
                   onClick={() => act({ order, refund }, "reject")}
-                  className="rounded-full border border-red-200 px-4 py-1.5 text-xs font-semibold text-red-700 disabled:opacity-60"
+                  className="inline-flex items-center justify-center rounded-full border border-red-200 px-4 h-10 text-sm font-semibold text-red-700 disabled:opacity-60"
                 >
                   Reject
                 </button>
@@ -106,7 +106,7 @@ export function AdminRefundsPanel({ orders }: { orders: Order[] }) {
                 type="button"
                 disabled={busyId === refund.id}
                 onClick={() => act({ order, refund }, "mark_refunded")}
-                className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+                className="inline-flex items-center justify-center rounded-full bg-brand px-4 h-10 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
               >
                 Mark as refunded
               </button>

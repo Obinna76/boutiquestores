@@ -1,276 +1,272 @@
 "use client";
 
-import { DashLoading } from "@/components/ui/motion";
-import { StatusBadge } from "@/components/partner/ui";
-import Link from "next/link";
-import { SelfieReview } from "@/components/admin/SelfieReview";
 import Image from "next/image";
-import { useEffect, useState } from "react";
-import VerifiedBadge from "@/components/ui/VerifiedBadge";
-import { ArrowLeft, ChevronDown } from "lucide-react";
-import { saveProductReview, subscribeToAdminProducts } from "@/lib/data/admin-sync";
-import { fetchAdminSellers, setAdminSellerState, setAdminSellerStatus } from "@/lib/sellers/client";
-import { formatNaira } from "@/lib/utils/currency";
-import { getProductTotalStock } from "@/lib/utils/catalog";
-import { stateName } from "@/lib/constants/nigeria-states";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { Banknote, Package, ShoppingBag, TrendingUp } from "lucide-react";
 import { StateSelect } from "@/components/account/AuthModal";
-import type { Product, Seller, SellerStatus } from "@/types/store";
+import { AdminOrderList } from "@/components/admin/AdminOrderList";
+import {
+  AccountCard,
+  BankCard,
+  DecisionCard,
+  Detail,
+  DetailList,
+  IdentityCard,
+  PayoutsCard,
+  ProfileFallback,
+  ProfileHeader,
+  dangerButton,
+  formatDate,
+  useAdminRecord,
+  usePayeePayouts,
+  useProfileAction,
+} from "@/components/admin/AdminProfile";
+import { PillTabs } from "@/components/partner/ui";
+import { Card, Empty, Metric, Pill, Toast, primaryButton, secondaryButton, type PillTone } from "@/components/partner/workspace";
+import { stateName } from "@/lib/constants/nigeria-states";
+import { saveProductReview, subscribeToAdminProducts } from "@/lib/data/admin-sync";
+import { deleteSellerAdmin, fetchAdminSellers, setAdminSellerState, setAdminSellerStatus } from "@/lib/sellers/client";
+import { isReadyToPack } from "@/lib/sellers/order-readiness";
+import { useAdminStore } from "@/lib/store/admin-store";
+import { getProductTotalStock } from "@/lib/utils/catalog";
+import { formatNaira } from "@/lib/utils/currency";
+import type { Order, Product, SellerStatus } from "@/types/store";
 
-const REVIEW_STYLE: Record<NonNullable<Product["reviewStatus"]>, string> = {
-  pending: "border-amber-200 bg-amber-50 text-amber-700",
-  approved: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  rejected: "border-red-200 bg-red-50 text-red-700",
+const BACK = { href: "/admin?tab=sellers", label: "Sellers" };
+
+const REVIEW: Record<NonNullable<Product["reviewStatus"]>, { label: string; tone: PillTone }> = {
+  pending: { label: "Awaiting review", tone: "todo" },
+  approved: { label: "Approved", tone: "done" },
+  rejected: { label: "Rejected", tone: "bad" },
 };
 
-const REVIEW_LABEL: Record<NonNullable<Product["reviewStatus"]>, string> = {
-  pending: "Awaiting review",
-  approved: "Approved",
-  rejected: "Rejected",
+const DONE: Record<SellerStatus, string> = {
+  approved: "Seller approved. They can sell now.",
+  rejected: "Application rejected.",
+  suspended: "Seller suspended.",
+  pending: "Moved back to pending.",
 };
+
+type Tab = "overview" | "products" | "orders" | "payouts";
+
+/** This seller's items in one order, when the order is paid (or pay on delivery) and their part was not cancelled. */
+function saleKobo(order: Order, sellerId: string): number {
+  if (!isReadyToPack(order) || order.trackingStatus === "cancelled") return 0;
+  if (order.sellerDeliveries?.[sellerId]?.status === "cancelled") return 0;
+  return order.items.filter((i) => i.sellerId === sellerId).reduce((sum, i) => sum + i.unitPriceKobo * i.quantity, 0);
+}
 
 export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
-  const [seller, setSeller] = useState<Seller | null>(null);
-  const [sellerLoaded, setSellerLoaded] = useState(false);
+  const router = useRouter();
+  const { record: seller, setRecord: setSeller, loading, loadError } = useAdminRecord(fetchAdminSellers, sellerId);
+  const { busy, error, notice, closeMessage, run } = useProfileAction();
+  const { payouts, payoutError, paidOut, stillToPay } = usePayeePayouts(sellerId);
   const [products, setProducts] = useState<Product[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [productError, setProductError] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("overview");
   const [stateDraft, setStateDraft] = useState("");
 
-  useEffect(() => {
-    fetchAdminSellers()
-      .then((list) => setSeller(list.find((s) => s.id === sellerId) ?? null))
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load this seller."))
-      .finally(() => setSellerLoaded(true));
-  }, [sellerId]);
+  const allOrders = useAdminStore((s) => s.orders);
+  const ordersLoaded = useAdminStore((s) => s.ordersLoaded);
+  const orders = useMemo(
+    () => allOrders.filter((o) => o.sellerIds?.includes(sellerId) || o.items.some((i) => i.sellerId === sellerId)),
+    [allOrders, sellerId],
+  );
+  const sales = useMemo(() => orders.reduce((sum, o) => sum + saleKobo(o, sellerId), 0), [orders, sellerId]);
 
   useEffect(() => {
     return subscribeToAdminProducts(
       (all) => setProducts(all.filter((p) => p.sellerId === sellerId)),
-      (err) => setError(err.message),
+      (err) => setProductError(err.message),
     );
   }, [sellerId]);
 
-  async function changeStatus(status: SellerStatus) {
-    if (!seller) return;
-    setBusyId("seller");
-    setError(null);
-    try {
-      setSeller(await setAdminSellerStatus(seller.id, status));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update this seller.");
-    } finally {
-      setBusyId(null);
-    }
-  }
+  if (!seller) return <ProfileFallback loading={loading} loadError={loadError} back={BACK} what="seller" />;
 
-  async function saveSellerState() {
-    if (!seller || !stateDraft) return;
-    setBusyId("seller");
-    setError(null);
-    try {
-      setSeller(await setAdminSellerState(seller.id, stateDraft));
-      setStateDraft("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update the state.");
-    } finally {
-      setBusyId(null);
-    }
-  }
+  const { id, businessName } = seller;
+  const toReview = products?.filter((p) => p.reviewStatus === "pending").length ?? 0;
 
-  async function reviewProduct(productId: string, decision: "approved" | "rejected") {
-    setBusyId(productId);
-    setError(null);
-    try {
-      await saveProductReview(productId, decision);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update this product.");
-    } finally {
-      setBusyId(null);
-    }
+  const changeStatus = (status: SellerStatus) =>
+    run(status, async () => setSeller(await setAdminSellerStatus(id, status)), DONE[status]);
+
+  const saveState = () =>
+    run(
+      "state",
+      async () => {
+        setSeller(await setAdminSellerState(id, stateDraft));
+        setStateDraft("");
+      },
+      "State updated.",
+    );
+
+  const reviewProduct = (product: Product, decision: "approved" | "rejected") =>
+    run(`product-${product.id}`, () => saveProductReview(product.id, decision), `${product.name} ${decision}.`);
+
+  async function remove() {
+    if (!window.confirm(`Delete ${businessName} and all their products? This cannot be undone.`)) return;
+    if (await run("delete", () => deleteSellerAdmin(id))) router.replace(BACK.href);
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-      <Link href="/admin?tab=sellers" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B5A40] hover:underline">
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-        All sellers
-      </Link>
+    <div className="space-y-5">
+      <ProfileHeader
+        back={BACK}
+        name={businessName}
+        status={seller.status}
+        verified={seller.status === "approved"}
+        meta={["Seller", stateName(seller.state) || undefined, formatDate(seller.createdAt) && `Applied ${formatDate(seller.createdAt)}`]}
+        cover={seller.shopFrontImage}
+        phone={seller.phone ?? seller.whatsappNumber}
+        whatsApp={seller.whatsappNumber}
+        email={seller.email}
+      />
 
-      {error && (
-        <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
-          {error}
-        </p>
+      {seller.status === "pending" && (
+        <DecisionCard
+          text="Check the shop photo, identity and bank details, then decide. Approving lets them sell."
+          busy={busy}
+          onApprove={() => changeStatus("approved")}
+          onReject={() => changeStatus("rejected")}
+        />
       )}
 
-      {sellerLoaded && !seller && <p className="text-sm text-[#6E6A63]">Seller not found.</p>}
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Metric label="Sales" value={ordersLoaded ? formatNaira(sales) : "—"} hint="Before commission" icon={TrendingUp} />
+        <Metric label="Orders" value={ordersLoaded ? orders.length : "—"} hint="With this seller's items" icon={ShoppingBag} />
+        <Metric label="Products" value={products ? products.length : "—"} hint={toReview ? `${toReview} to review` : "Posted in their shop"} icon={Package} attention={toReview > 0} />
+        <Metric label="Paid out" value={paidOut} hint={payouts ? `${stillToPay} still to pay` : "Sent to their bank"} icon={Banknote} />
+      </div>
 
-      {seller && (
-        <section className="rounded-2xl border border-[#ECE8E1] bg-surface p-5">
-          <style>{`@keyframes seller-details-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}`}</style>
+      <PillTabs<Tab>
+        label="Seller profile sections"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: "overview", label: "Overview" },
+          { id: "products", label: "Products", count: products?.length },
+          { id: "orders", label: "Orders", count: ordersLoaded ? orders.length : undefined },
+          { id: "payouts", label: "Payouts", count: payouts?.length },
+        ]}
+      />
 
-          <div className="flex items-center gap-4">
-            <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-[#EFEDE8]">
-              <Image src={seller.shopFrontImage.url} alt={seller.shopFrontImage.alt} fill sizes="80px" className="object-cover" />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate font-sans text-lg font-extrabold text-[#111111]">{seller.businessName}</h1>
-                {seller.status === "approved" && <VerifiedBadge />}
-                <StatusBadge status={seller.status} />
-              </div>
-              <p className="truncate text-xs text-[#4D4942]">{seller.email}</p>
-              <p className="truncate text-xs text-[#4D4942]">{seller.businessAddress}</p>
-              <p className="text-xs text-[#6E6A63]">
-                {products?.length ?? 0} {products?.length === 1 ? "product" : "products"}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setDetailsOpen((open) => !open)}
-              aria-expanded={detailsOpen}
-              aria-controls="seller-details"
-              aria-label={detailsOpen ? "Hide seller details" : "Show seller details"}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] text-xs text-[#111111] transition hover:border-[#0F7A56]"
-            >
-              <ChevronDown className={`h-4 w-4 transition-transform ${detailsOpen ? "rotate-180" : ""}`} aria-hidden />
-            </button>
-          </div>
-
-          {detailsOpen && (
-            <div
-              id="seller-details"
-              className="mt-5 space-y-5 border-t border-[#ECE8E1] pt-5"
-              style={{ animation: "seller-details-in 200ms ease-out" }}
-            >
-              <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                <Detail label="Address" value={seller.businessAddress} />
-                <Detail label="Email" value={seller.email} />
-                <Detail label="Bank" value={seller.bank.bankName} />
-                <Detail label="Account number" value={seller.bank.accountNumber} />
-                <Detail label="Account name" value={seller.bank.accountName} />
+      {tab === "overview" && (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="space-y-5">
+            <Card title="Business details">
+              <DetailList>
+                <Detail label="Business name" value={businessName} />
+                <Detail label="Owner" value={seller.ownerName} />
+                <Detail label="Phone" value={seller.phone} />
+                <Detail label="WhatsApp" value={seller.whatsappNumber} />
+                <Detail label="Email" value={seller.email} wide />
+                <Detail label="Address" value={seller.businessAddress} wide />
+                <Detail label="State" value={stateName(seller.state)} />
                 <Detail label="Commission" value={`${seller.commissionPercent}%`} />
-                <Detail label="Applied" value={new Date(seller.createdAt).toLocaleDateString("en-NG")} />
-                <Detail label="State" value={stateName(seller.state) || "Not set"} />
-              </dl>
+                <Detail label="Shop discount" value={seller.discount?.enabled ? `${seller.discount.percent}% off` : "Off"} />
+                <Detail label="Applied" value={formatDate(seller.createdAt)} />
+              </DetailList>
+            </Card>
+            <BankCard bank={seller.bank} />
+          </div>
 
-              <SelfieReview selfie={seller.selfie} />
-
-              <div className="flex flex-wrap items-end gap-2">
-                <div className="min-w-56 flex-1">
-                  <p className="mb-1 text-xs font-semibold text-[#6E6A63]">Change state (admin only)</p>
-                  <StateSelect value={stateDraft} onChange={setStateDraft} />
-                </div>
-                <ActionButton
-                  label="Save state"
-                  dark
-                  disabled={busyId === "seller" || !stateDraft}
-                  onClick={saveSellerState}
-                />
+          <div className="space-y-5">
+            <IdentityCard selfie={seller.selfie} />
+            <AccountCard
+              deleteText="Deleting removes this seller and all their products. A seller with orders cannot be deleted, only suspended."
+              deleting={busy === "delete"}
+              disabled={busy !== null}
+              onDelete={remove}
+            >
+              <div>
+                <p className="text-[13px] font-semibold text-[#111111]">Change state</p>
+                <StateSelect value={stateDraft} onChange={setStateDraft} />
+                <button type="button" onClick={saveState} disabled={busy !== null || !stateDraft} className={`${secondaryButton} mt-2 w-full`}>
+                  {busy === "state" ? "Saving…" : "Save state"}
+                </button>
               </div>
-
-              <div className="flex flex-wrap gap-2">
-                {seller.status !== "approved" && (
-                  <ActionButton label="Approve" dark disabled={busyId === "seller"} onClick={() => changeStatus("approved")} />
-                )}
-                {seller.status !== "rejected" && seller.status !== "approved" && (
-                  <ActionButton label="Reject" disabled={busyId === "seller"} onClick={() => changeStatus("rejected")} />
-                )}
-                {seller.status === "approved" && (
-                  <ActionButton label="Suspend" disabled={busyId === "seller"} onClick={() => changeStatus("suspended")} />
-                )}
-                {(seller.status === "rejected" || seller.status === "suspended") && (
-                  <ActionButton label="Reopen to pending" disabled={busyId === "seller"} onClick={() => changeStatus("pending")} />
-                )}
-              </div>
-            </div>
-          )}
-        </section>
+              {seller.status === "approved" && (
+                <button type="button" onClick={() => changeStatus("suspended")} disabled={busy !== null} className={`${dangerButton} w-full`}>
+                  {busy === "suspended" ? "Saving…" : "Suspend seller"}
+                </button>
+              )}
+              {(seller.status === "rejected" || seller.status === "suspended") && (
+                <>
+                  <button type="button" onClick={() => changeStatus("approved")} disabled={busy !== null} className={`${primaryButton} w-full`}>
+                    {busy === "approved" ? "Saving…" : "Approve seller"}
+                  </button>
+                  <button type="button" onClick={() => changeStatus("pending")} disabled={busy !== null} className={`${secondaryButton} w-full`}>
+                    {busy === "pending" ? "Saving…" : "Move back to pending"}
+                  </button>
+                </>
+              )}
+              {seller.status === "suspended" && (
+                <button type="button" onClick={() => changeStatus("rejected")} disabled={busy !== null} className={`${dangerButton} w-full`}>
+                  {busy === "rejected" ? "Saving…" : "Reject seller"}
+                </button>
+              )}
+            </AccountCard>
+          </div>
+        </div>
       )}
 
-      <section className="space-y-4">
-        <h2 className="font-sans text-xl font-extrabold text-[#111111]">
-          Products posted {products ? `(${products.length})` : ""}
-        </h2>
+      {tab === "products" && (
+        <Card title="Products" count={products?.length}>
+          {productError ? (
+            <p role="alert" className="text-sm text-red-700">{productError}</p>
+          ) : !products ? (
+            <p role="status" className="text-sm text-[#6E6A63]">Loading products…</p>
+          ) : products.length === 0 ? (
+            <Empty icon={Package} title="No products yet" text="Products this seller posts will show here." />
+          ) : (
+            <ul className="divide-y divide-[#F0EDE7]">
+              {products.map((product) => (
+                <li key={product.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <span className="relative h-16 w-14 shrink-0 overflow-hidden rounded-lg bg-[#EFEDE8]">
+                      <Image src={product.images[0]?.url || "/images/placeholder-product.svg"} alt="" fill sizes="56px" className="object-cover" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-[#111111]">{product.name}</p>
+                      <p className="mt-0.5 text-sm text-[#5D5952]">
+                        {formatNaira(product.priceKobo)} · {getProductTotalStock(product)} in stock
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#6E6A63]">{product.isPublished ? "Live in shop" : "Not live"}</p>
+                    </div>
+                    {product.reviewStatus && <Pill tone={REVIEW[product.reviewStatus].tone}>{REVIEW[product.reviewStatus].label}</Pill>}
+                  </div>
+                  {product.reviewStatus === "pending" && (
+                    <div className="flex gap-2 *:flex-1">
+                      <button type="button" onClick={() => reviewProduct(product, "rejected")} disabled={busy !== null} className={dangerButton}>
+                        Reject
+                      </button>
+                      <button type="button" onClick={() => reviewProduct(product, "approved")} disabled={busy !== null} className={primaryButton}>
+                        Approve
+                      </button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
 
-        {products === null && <DashLoading label="Loading products" />}
-        {products?.length === 0 && (
-          <p className="rounded-2xl bg-[#EFFAF5] px-4 py-8 text-center text-sm text-[#5D5952]">
-            This seller has not posted any products yet.
-          </p>
-        )}
+      {tab === "orders" && (
+        <Card title="Orders" count={ordersLoaded ? orders.length : undefined}>
+          {!ordersLoaded ? (
+            <p role="status" className="text-sm text-[#6E6A63]">Loading orders…</p>
+          ) : orders.length === 0 ? (
+            <Empty icon={ShoppingBag} title="No orders yet" text="Orders with this seller's items will show here." />
+          ) : (
+            <AdminOrderList orders={orders} />
+          )}
+        </Card>
+      )}
 
-        {products?.map((product) => (
-          <div
-            key={product.id}
-            className="flex flex-col gap-4 rounded-2xl border border-[#ECE8E1] bg-surface p-4 sm:flex-row sm:items-center"
-          >
-            <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-lg bg-[#EFEDE8]">
-              <Image
-                src={product.images[0]?.url || "/images/placeholder-product.svg"}
-                alt={product.name}
-                fill
-                sizes="56px"
-                className="object-cover"
-              />
-            </div>
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-sm font-bold text-[#111111]">{product.name}</p>
-              <p className="text-xs text-[#6E6A63]">
-                {formatNaira(product.priceKobo)} · {getProductTotalStock(product)} units in stock ·{" "}
-                {product.isPublished ? "Live in shop" : "Not live"}
-              </p>
-              {product.reviewStatus && (
-                <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${REVIEW_STYLE[product.reviewStatus]}`}>
-                  {REVIEW_LABEL[product.reviewStatus]}
-                </span>
-              )}
-            </div>
-            {product.reviewStatus === "pending" && (
-              <div className="flex gap-2">
-                <ActionButton label="Approve" dark disabled={busyId === product.id} onClick={() => reviewProduct(product.id, "approved")} />
-                <ActionButton label="Reject" disabled={busyId === product.id} onClick={() => reviewProduct(product.id, "rejected")} />
-              </div>
-            )}
-          </div>
-        ))}
-      </section>
-    </main>
-  );
-}
+      {tab === "payouts" && <PayoutsCard payouts={payouts} error={payoutError} />}
 
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs font-semibold text-[#6E6A63]">{label}</dt>
-      <dd className="break-words text-[#111111]">{value}</dd>
+      <Toast error={error} notice={notice} onClose={closeMessage} />
     </div>
-  );
-}
-
-function ActionButton({
-  label,
-  onClick,
-  disabled,
-  dark = false,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled: boolean;
-  dark?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
-        dark ? "bg-brand text-white hover:bg-brand-hover" : "border border-[#DED9D0] text-[#111111] hover:border-[#0F7A56]"
-      }`}
-    >
-      {label}
-    </button>
   );
 }

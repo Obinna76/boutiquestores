@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AdminAuthGate } from "@/components/admin/AdminAuthGate";
 import { AdminCollectionStatePage } from "@/components/admin/AdminCollectionStatePage";
 import { isNigerianStateId } from "@/lib/constants/nigeria-states";
 
@@ -13,9 +12,5 @@ export default async function AdminCollectionPage({ params }: { params: Promise<
   const { stateId } = await params;
   if (!isNigerianStateId(stateId)) notFound();
 
-  return (
-    <AdminAuthGate>
-      <AdminCollectionStatePage stateId={stateId} />
-    </AdminAuthGate>
-  );
+  return <AdminCollectionStatePage stateId={stateId} />;
 }

@@ -43,26 +43,26 @@ export function AdminAuthGate({ children }: { children: ReactNode }) {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#F7F5F2] px-4">
-      <div className="w-full max-w-md rounded-3xl border border-[#ECE8E1] bg-surface p-8 text-center shadow-xs">
+      <div className="w-full max-w-md rounded-3xl border border-[#E9E5DC] bg-white p-8 text-center">
         {state === "checking" && (
           <p className="text-sm text-[#6E6A63]">Checking admin access…</p>
         )}
         {state === "unconfigured" && (
           <>
             <h1 className="font-sans text-xl font-extrabold text-[#111111]">Firebase not configured</h1>
-            <p className="mt-2 text-xs text-[#6E6A63]">Add the NEXT_PUBLIC_FIREBASE_* keys to .env and restart the dev server.</p>
+            <p className="mt-2 text-sm text-[#6E6A63]">Add the NEXT_PUBLIC_FIREBASE_* keys to .env and restart the dev server.</p>
           </>
         )}
         {state === "forbidden" && (
           <>
             <h1 className="font-sans text-xl font-extrabold text-[#111111]">Not authorized</h1>
-            <p className="mt-2 text-xs text-[#6E6A63]">
+            <p className="mt-2 text-sm text-[#6E6A63]">
               This account does not have admin access. Ask the store owner to grant it.
             </p>
             <button
               type="button"
               onClick={() => auth && signOut(auth)}
-              className="mt-6 h-11 w-full rounded-full bg-brand text-xs font-semibold text-white"
+              className="inline-flex items-center justify-center mt-6 h-11 w-full rounded-full bg-brand text-sm font-semibold text-white"
             >
               Sign out
             </button>
@@ -71,7 +71,7 @@ export function AdminAuthGate({ children }: { children: ReactNode }) {
         {state === "error" && (
           <>
             <h1 className="font-sans text-xl font-extrabold text-[#111111]">Could not verify access</h1>
-            <p className="mt-2 text-xs text-[#6E6A63]">Check your connection and reload the page.</p>
+            <p className="mt-2 text-sm text-[#6E6A63]">Check your connection and reload the page.</p>
           </>
         )}
       </div>

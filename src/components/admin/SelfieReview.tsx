@@ -32,20 +32,20 @@ export function SelfieReview({ selfie }: { selfie?: SelfieRecord }) {
     };
   }, [selfie]);
 
-  if (!selfie) return <p className="text-xs text-red-700">No live selfie on file.</p>;
-  if (error) return <p className="text-xs text-red-700">{error}</p>;
-  if (!urls) return <p className="text-xs text-[#6E6A63]">Loading selfie…</p>;
+  if (!selfie) return <p className="text-sm text-red-700">No live selfie on file.</p>;
+  if (error) return <p className="text-sm text-red-700">{error}</p>;
+  if (!urls) return <p className="text-sm text-[#6E6A63]">Loading selfie…</p>;
 
   const labels = ["Starting face", ...selfie.challenges.map((c) => SELFIE_CHALLENGE_LABELS[c])];
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold text-[#111111]">Live selfie</p>
+      <p className="text-sm font-semibold text-[#111111]">Live selfie</p>
       <div className="grid grid-cols-3 gap-2">
         {urls.map((url, i) => (
           <figure key={url} className="space-y-1">
             {/* eslint-disable-next-line @next/next/no-img-element -- signed, private admin-only link */}
             <img src={url} alt={labels[i] ?? "Selfie frame"} className="aspect-[3/4] w-full rounded-lg object-cover" />
-            <figcaption className="text-[10px] text-[#6E6A63]">{labels[i]}</figcaption>
+            <figcaption className="text-xs text-[#6E6A63]">{labels[i]}</figcaption>
           </figure>
         ))}
       </div>

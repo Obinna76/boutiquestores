@@ -63,31 +63,19 @@ export default function AdminLoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#F7F5F2] px-4 py-12">
-      <div className="w-full max-w-md rounded-3xl border border-[#ECE8E1] bg-surface p-8 shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-xs font-extrabold text-white">
-            OB
-          </span>
-          <div>
-            <p className="font-sans text-sm font-extrabold tracking-wide text-[#111111] uppercase">
-              {STORE_INFO.name}
-            </p>
-            <p className="text-[11px] text-[#6E6A63]">Admin Portal</p>
-          </div>
-        </div>
+      <div className="w-full max-w-md rounded-3xl border border-[#E9E5DC] bg-white p-6 shadow-[0_1px_2px_rgba(17,17,17,0.04)] sm:p-8">
+        <p className="font-sans text-base font-extrabold tracking-tight text-[#111111]">{STORE_INFO.name}</p>
+        <p className="text-sm text-[#6E6A63]">Store admin</p>
 
         <h1 className="mt-6 font-sans text-2xl font-extrabold text-[#111111]">
-          Sign in to Dashboard
+          Sign in
         </h1>
-        <p className="mt-1.5 text-xs text-[#6E6A63]">
-          Manage Size × Color stock, confirm bank transfers, and update live
-          delivery tracking.
-        </p>
+        <p className="mt-1 text-sm text-[#5D5952]">Orders, payments, delivery and stock in one place.</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label htmlFor="admin-email" className="block text-xs font-semibold text-[#111111]">
-              Admin Email
+            <label htmlFor="admin-email" className="block text-sm font-semibold text-[#111111]">
+              Email
             </label>
             <input
               id="admin-email"
@@ -97,12 +85,12 @@ export default function AdminLoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@boutiquestores.ng"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-base text-[#111111] focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15 focus:outline-none sm:text-sm"
             />
           </div>
 
           <div>
-            <label htmlFor="admin-password" className="block text-xs font-semibold text-[#111111]">
+            <label htmlFor="admin-password" className="block text-sm font-semibold text-[#111111]">
               Password
             </label>
             <input
@@ -113,12 +101,12 @@ export default function AdminLoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-base text-[#111111] focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15 focus:outline-none sm:text-sm"
             />
           </div>
 
           {error && (
-            <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+            <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
               {error}
             </p>
           )}
@@ -126,18 +114,18 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand text-xs font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
           >
             <Lock className="h-3.5 w-3.5" />
-            {submitting ? "Signing in…" : "Sign In"}
+            {submitting ? "Signing in…" : "Sign in"}
           </button>
         </form>
 
         <Link
           href="/"
-          className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-[#111111] hover:underline"
+          className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-[#111111] hover:underline"
         >
-          Return to Storefront
+          Back to the store
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>

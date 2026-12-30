@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { AdminAuthGate } from "@/components/admin/AdminAuthGate";
 import { AdminSellerDetail } from "@/components/admin/AdminSellerDetail";
 
 export const metadata: Metadata = {
@@ -9,9 +8,5 @@ export const metadata: Metadata = {
 
 export default async function AdminSellerPage({ params }: { params: Promise<{ sellerId: string }> }) {
   const { sellerId } = await params;
-  return (
-    <AdminAuthGate>
-      <AdminSellerDetail sellerId={sellerId} />
-    </AdminAuthGate>
-  );
+  return <AdminSellerDetail sellerId={sellerId} />;
 }

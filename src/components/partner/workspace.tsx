@@ -63,7 +63,7 @@ export function PageHead({
         <div className="min-w-0">
           {eyebrow && <p className="text-sm text-[#6E6A63]">{eyebrow}</p>}
           <h1 className="font-sans text-2xl font-extrabold tracking-tight break-words text-[#111111] sm:text-[28px] sm:leading-9">{title}</h1>
-          {subtitle && <div className="mt-1 text-sm text-[#5D5952]">{subtitle}</div>}
+          {subtitle && <div className="mt-1 max-w-2xl text-sm text-[#5D5952]">{subtitle}</div>}
         </div>
         {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
       </div>

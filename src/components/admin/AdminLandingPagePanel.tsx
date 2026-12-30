@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ImagePlus, Save, Trash2 } from "lucide-react";
+import { PageHead } from "@/components/partner/workspace";
 import { DashLoading } from "@/components/ui/motion";
 import { optimizedImageUrl } from "@/lib/cloudinary/image";
 import { uploadProductImages } from "@/lib/cloudinary/upload";
@@ -10,7 +11,7 @@ import { fetchBannerImages, updateBannerImages } from "@/lib/home-banner/client"
 import { MAX_BANNER_IMAGES } from "@/lib/home-banner/schema";
 
 const iconButton =
-  "flex h-9 w-9 items-center justify-center rounded-full border border-[#DED9D0] bg-white text-[#111111] transition hover:border-[#0F7A56] hover:bg-[#EFFAF5] disabled:opacity-35";
+  "flex h-9 w-9 items-center justify-center rounded-full border border-[#DED9D0] bg-white text-[#111111] transition hover:border-brand hover:bg-[#F6FAF8] disabled:opacity-35";
 
 /** Pictures in the landing page collection banner. Files upload to Cloudinary; nothing goes live until Save. */
 export function AdminLandingPagePanel() {
@@ -85,12 +86,18 @@ export function AdminLandingPagePanel() {
   }
 
   return (
-    <section className="rounded-2xl border border-[#ECE8E1] bg-surface p-5 sm:p-6">
-      <h2 className="font-sans text-xl font-extrabold text-[#111111]">Landing page banner</h2>
-      <p className="mt-1 max-w-2xl text-sm text-[#5D5952]">
-        These pictures sit beside “Everyday pieces that move with you”. Two show at a time, and three or more slide along
-        by themselves. Tall (portrait) pictures fit best. Up to {MAX_BANNER_IMAGES} pictures, 8 MB each.
-      </p>
+    <div className="space-y-6">
+      <PageHead
+        title="Landing page banner"
+        subtitle={
+          <>
+            These pictures sit beside “Everyday pieces that move with you”. Two show at a time, and three or more slide along
+            by themselves. Tall (portrait) pictures fit best. Up to {MAX_BANNER_IMAGES} pictures, 8 MB each.
+          </>
+        }
+      />
+
+      <section className="rounded-2xl border border-[#E9E5DC] bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
 
       {error && (
         <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
@@ -100,15 +107,15 @@ export function AdminLandingPagePanel() {
 
       {saved === null ? (
         !error && (
-          <div className="mt-5">
+          <div>
             <DashLoading label="Loading pictures" rows={2} />
           </div>
         )
       ) : (
         <>
-          <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
             {images.map((url, index) => (
-              <li key={url} className="rounded-2xl border border-[#ECE8E1] p-2">
+              <li key={url} className="rounded-2xl border border-[#E9E5DC] p-2">
                 <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-[#EFEDE8]">
                   <Image
                     src={optimizedImageUrl(url, 600)}
@@ -117,7 +124,7 @@ export function AdminLandingPagePanel() {
                     sizes="(max-width: 640px) 50vw, 240px"
                     className="object-cover"
                   />
-                  <span className="absolute top-2 left-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-lime px-2 text-xs font-bold text-brand">
+                  <span className="absolute top-2 left-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-lime px-2 text-sm font-bold text-brand">
                     {index + 1}
                   </span>
                 </div>
@@ -159,12 +166,12 @@ export function AdminLandingPagePanel() {
               <li>
                 <label
                   className={`flex h-full min-h-52 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#9FD4BF] bg-[#EFFAF5] p-4 text-center text-sm font-semibold text-[#0B5A40] focus-within:ring-2 focus-within:ring-[#0F7A56] ${
-                    busy ? "opacity-60" : "cursor-pointer hover:border-[#0F7A56]"
+                    busy ? "opacity-60" : "cursor-pointer hover:border-brand"
                   }`}
                 >
                   <ImagePlus className="h-7 w-7" aria-hidden />
                   {busy === "uploading" ? "Uploading…" : "Add pictures"}
-                  <span className="text-xs font-normal text-[#5D5952]">{room} more allowed</span>
+                  <span className="text-sm font-normal text-[#5D5952]">{room} more allowed</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -182,7 +189,7 @@ export function AdminLandingPagePanel() {
             )}
           </ul>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#ECE8E1] pt-5">
+          <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#E9E5DC] pt-5">
             <button
               type="button"
               onClick={handleSave}
@@ -197,7 +204,7 @@ export function AdminLandingPagePanel() {
                 type="button"
                 onClick={() => change(saved)}
                 disabled={busy !== null}
-                className="h-11 rounded-full px-4 text-sm font-semibold text-[#0B5A40] transition hover:bg-[#EFFAF5]"
+                className="h-11 rounded-full px-4 text-sm font-semibold text-[#0B5A40] transition hover:bg-[#F6FAF8]"
               >
                 Undo changes
               </button>
@@ -217,6 +224,7 @@ export function AdminLandingPagePanel() {
           </div>
         </>
       )}
-    </section>
+      </section>
+    </div>
   );
 }

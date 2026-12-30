@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AdminAuthGate } from "@/components/admin/AdminAuthGate";
 import { AdminDeliveryDetailPage } from "@/components/admin/AdminDeliveryDetailPage";
 import { isNigerianStateId } from "@/lib/constants/nigeria-states";
 
@@ -17,9 +16,5 @@ export default async function AdminDeliveryDetailRoute({
   const { stateId, orderId, sellerId } = await params;
   if (!isNigerianStateId(stateId)) notFound();
 
-  return (
-    <AdminAuthGate>
-      <AdminDeliveryDetailPage stateId={stateId} orderId={orderId} sellerId={sellerId} />
-    </AdminAuthGate>
-  );
+  return <AdminDeliveryDetailPage stateId={stateId} orderId={orderId} sellerId={sellerId} />;
 }

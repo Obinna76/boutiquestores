@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, Bike, CheckCircle2, Clock, RefreshCw, Store } from "lucide-react";
+import { PageHead } from "@/components/partner/workspace";
 import { DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
 import { Skeleton, Stagger, StaggerItem } from "@/components/ui/motion";
 import { PayoutStatusPill } from "@/components/ui/PayoutStatusPill";
@@ -97,15 +98,9 @@ export function AdminPayoutsPanel() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="font-sans text-xl font-extrabold text-[#111111]">Payouts</h2>
-        <p className="mt-1 max-w-2xl text-sm text-[#5D5952]">
-          Paid automatically when a customer confirms receipt, or after the 3-day window. Held payouts of ₦300,000 or more
-          need your release here.
-        </p>
-      </div>
+      <PageHead title="Payouts" subtitle="Paid automatically when a customer confirms receipt, or after the 3-day window. Held payouts of ₦300,000 or more need your release here." />
 
-      <Stagger className="grid gap-3 sm:grid-cols-3">
+      <Stagger className="grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>*:last-child]:col-span-2">
         <StaggerItem className="h-full">
           <DashStat
             label="Paid out"
@@ -113,13 +108,13 @@ export function AdminPayoutsPanel() {
             format={countTo(totals.paid)}
             hint="Sent to sellers and riders"
             icon={CheckCircle2}
-            tone="green"
+            tone="plain"
             selected={filter === "paid"}
             onClick={() => setFilter(filter === "paid" ? "all" : "paid")}
           />
         </StaggerItem>
         <StaggerItem className="h-full">
-          <DashStat label="Not yet paid" value={ready ? totals.waiting : "—"} format={countTo(totals.waiting)} hint="Everything still to go out" icon={Clock} tone="blue" />
+          <DashStat label="Not yet paid" value={ready ? totals.waiting : "—"} format={countTo(totals.waiting)} hint="Everything still to go out" icon={Clock} tone="plain" />
         </StaggerItem>
         <StaggerItem className="h-full">
           <DashStat
@@ -127,7 +122,7 @@ export function AdminPayoutsPanel() {
             value={ready ? attentionCount : "—"}
             hint="On hold, failed or no account"
             icon={AlertCircle}
-            tone="amber"
+            tone="attention"
             selected={filter === "attention"}
             onClick={() => setFilter(filter === "attention" ? "all" : "attention")}
           />
@@ -144,8 +139,8 @@ export function AdminPayoutsPanel() {
               type="button"
               aria-pressed={active}
               onClick={() => setFilter(item.id)}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition ${
-                active ? "bg-brand text-white" : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
+              className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${
+                active ? "bg-brand text-white" : "bg-white text-[#111111] ring-1 ring-[#DED9D0] ring-inset hover:ring-brand"
               }`}
             >
               {item.label}
@@ -167,7 +162,7 @@ export function AdminPayoutsPanel() {
       ) : failedToLoad ? null : visible.length === 0 ? (
         <DashEmpty text={payouts.length === 0 ? "No payouts yet. They appear here when orders complete." : "No payouts match this filter."} />
       ) : (
-        <ul className="divide-y divide-[#F0EDE7] overflow-hidden rounded-2xl border border-[#E7E3DB] bg-white">
+        <ul className="divide-y divide-[#F0EDE7] overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
           {visible.map((payout) => {
             const canRetry = payout.status !== "paid" && payout.status !== "processing";
             const isSeller = payout.type === "seller";
@@ -180,17 +175,17 @@ export function AdminPayoutsPanel() {
                   </span>
                   <div className="min-w-0 space-y-0.5">
                     <p className="text-sm font-semibold break-words text-[#111111]">{payout.payeeName}</p>
-                    <p className="text-xs text-[#6E6A63]">
+                    <p className="text-sm text-[#6E6A63]">
                       {isSeller ? "Seller" : "Rider"} · Order {payout.orderCode}
                       {payout.attempts > 0 && ` · ${payout.attempts} ${payout.attempts === 1 ? "attempt" : "attempts"}`}
                     </p>
-                    {payout.reason && <p className="text-xs text-[#4D4942]">{payout.reason}</p>}
+                    {payout.reason && <p className="text-sm text-[#4D4942]">{payout.reason}</p>}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 sm:shrink-0 sm:justify-end">
                   <div className="mr-auto sm:mr-0 sm:text-right">
                     <p className="font-sans text-base font-extrabold text-[#111111] tabular-nums">{naira(payout.amountKobo)}</p>
-                    {payout.feeKobo > 0 && <p className="text-[11px] text-[#6E6A63]">after {naira(payout.feeKobo)} transfer fee</p>}
+                    {payout.feeKobo > 0 && <p className="text-xs text-[#6E6A63]">after {naira(payout.feeKobo)} transfer fee</p>}
                   </div>
                   <PayoutStatusPill status={payout.status} />
                   {canRetry && (
@@ -198,7 +193,7 @@ export function AdminPayoutsPanel() {
                       type="button"
                       onClick={() => retry(payout)}
                       disabled={busy === payout.id}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-xs font-semibold text-white transition hover:bg-brand-hover disabled:opacity-50"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-50"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${busy === payout.id ? "motion-safe:animate-spin" : ""}`} aria-hidden />
                       {busy === payout.id ? "Sending…" : payout.status === "held" ? "Release & send" : "Retry"}
