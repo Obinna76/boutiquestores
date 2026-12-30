@@ -13,7 +13,7 @@ import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
 
 type Gate = "checking" | "signed_out" | "officer" | "applicant";
 
-/** /business/collection: apply to run a state's centre, see the status, or go to your centre. */
+/** /collect: apply to run a state's centre, see the status, or go to your centre. */
 export function OfficerPortal() {
   const router = useRouter();
   const [gate, setGate] = useState<Gate>(() => (isFirebaseClientConfigured() ? "checking" : "signed_out"));
@@ -30,7 +30,7 @@ export function OfficerPortal() {
       const record = await fetchMyOfficer().catch(() => null);
       setOfficer(record);
       if (result.claims.collectionOfficer === true && record?.status === "approved") {
-        router.replace(`/business/collection/${record.state}`);
+        router.replace(`/collect/${record.state}`);
         setGate("officer");
         return;
       }

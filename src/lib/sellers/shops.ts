@@ -10,7 +10,7 @@ const SHOPS_TTL_SECONDS = 1800;
 /** The public face of an approved shop. Contact, bank and identity fields never leave the server. */
 export interface PublicShop {
   id: string;
-  /** Link name: the shop's page is /seller/{slug}. */
+  /** Link name: the shop's page is /{slug}. */
   slug: string;
   name: string;
   imageUrl: string;

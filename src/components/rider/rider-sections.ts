@@ -1,4 +1,4 @@
-/** The sections of the rider home. Each one opens its own page at /business/rider/list/{key}. */
+/** The sections of the rider home. Each one opens its own page at /ride/list/{key}. */
 export const RIDER_SECTION_KEYS = ["buckets-waiting", "singles-waiting", "my-buckets", "my-singles", "delivered"] as const;
 
 export type RiderSectionKey = (typeof RIDER_SECTION_KEYS)[number];
@@ -16,5 +16,5 @@ export function isRiderSection(value: string): value is RiderSectionKey {
 }
 
 export function riderSectionHref(key: RiderSectionKey): string {
-  return `/business/rider/list/${key}`;
+  return `/ride/list/${key}`;
 }

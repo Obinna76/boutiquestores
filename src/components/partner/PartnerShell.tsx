@@ -31,9 +31,9 @@ const APP_LABEL: Record<Role, string> = {
 
 /** Which partner workspace the URL is in, or null for the app's own pages. */
 export function partnerRoleFor(pathname: string): Role | null {
-  if (pathname.startsWith("/business/rider")) return "rider";
-  if (pathname.startsWith("/business/seller")) return "seller";
-  if (pathname.startsWith("/business/collection")) return "collection";
+  if (pathname.startsWith("/ride")) return "rider";
+  if (pathname.startsWith("/sell")) return "seller";
+  if (pathname.startsWith("/collect")) return "collection";
   return null;
 }
 

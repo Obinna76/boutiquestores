@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** The seller workspace moved to /business/seller. Old links still work. */
+/** The seller workspace moved to /sell/dashboard. Old links still work. */
 export default function LegacySellerPage() {
-  redirect("/business/seller");
+  redirect("/sell/dashboard");
 }

@@ -1,0 +1,142 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { ArrowRight, Check, MessageCircle } from "lucide-react";
+import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
+import { DashMotion, FadeSection, Stagger, StaggerItem } from "@/components/ui/motion";
+import { STORE_INFO } from "@/lib/constants/store";
+import type { LandingContent } from "@/components/business/landing-content";
+
+/** Landing page for a business type that is not free to start from scratch: rider or collection officer. */
+export function BusinessLanding({ content }: { content: LandingContent }) {
+  const [form, setForm] = useState<"join" | "login" | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+
+  function open(next: "join" | "login") {
+    setForm(next);
+    requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
+  return (
+    <main className="bg-surface">
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
+        <DashMotion>
+          <FadeSection>
+            <section className="grid items-center gap-8 overflow-hidden rounded-3xl bg-[#0B3D2E] p-6 text-white sm:p-12 lg:grid-cols-2">
+              <div>
+                <p className="inline-flex rounded-full bg-lime px-3 py-1 text-xs font-bold text-[#0B3D2E]">{content.eyebrow}</p>
+                <h1 className="mt-5 font-sans text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl">{content.title}</h1>
+                <p className="mt-4 max-w-md text-base text-white/85">{content.intro}</p>
+                <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={() => open("join")}
+                    className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-lime px-7 text-sm font-bold text-[#0B3D2E] transition hover:bg-white"
+                  >
+                    Register as a {content.businessType} <ArrowRight className="h-4 w-4" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => open("login")}
+                    className="inline-flex h-12 items-center justify-center rounded-full border border-white/40 px-7 text-sm font-semibold text-white transition hover:bg-white/10"
+                  >
+                    Log in
+                  </button>
+                </div>
+              </div>
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white/10">
+                <Image src={content.image} alt={content.imageAlt} fill sizes="(max-width: 1024px) 100vw, 560px" className="object-cover" />
+              </div>
+            </section>
+          </FadeSection>
+
+          <Stagger className="grid gap-3 sm:grid-cols-2">
+            {content.perks.map((perk) => (
+              <StaggerItem key={perk.title} className="h-full">
+                <div className="h-full rounded-2xl border border-[#ECE8E1] bg-white p-5">
+                  <h2 className="font-sans text-base font-bold text-[#111111]">{perk.title}</h2>
+                  <p className="mt-1 text-sm text-[#4D4942]">{perk.text}</p>
+                </div>
+              </StaggerItem>
+            ))}
+          </Stagger>
+
+          <section className="rounded-3xl border border-[#ECE8E1] bg-[#FBFAF7] p-6 sm:p-10">
+            <p className="text-xs font-semibold tracking-wider text-[#6E6A63] uppercase">How it works</p>
+            <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {content.steps.map((step, index) => (
+                <li key={step.title} className="rounded-2xl bg-white p-4">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B3D2E] text-xs font-bold text-lime">{index + 1}</span>
+                  <p className="mt-3 font-sans text-sm font-bold text-[#111111]">{step.title}</p>
+                  <p className="mt-1 text-xs text-[#4D4942]">{step.text}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <div className={`grid gap-6 ${content.rules ? "lg:grid-cols-2" : ""}`}>
+            <section className="rounded-3xl bg-[#F6F4FD] p-6 sm:p-8">
+              <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">What to have ready</h2>
+              <ul className="mt-5 space-y-3 text-sm text-[#4D4942]">
+                {content.prepare.map((item) => (
+                  <li key={item} className="flex gap-3">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#4A3AA7]" aria-hidden /> <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+            {content.rules && (
+              <section className="rounded-3xl border border-[#ECE8E1] bg-white p-6 sm:p-8">
+                <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">The rules, plainly</h2>
+                <ul className="mt-5 space-y-3 text-sm text-[#4D4942]">
+                  {content.rules.map((rule) => (
+                    <li key={rule} className="flex gap-3">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden /> <span>{rule}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+
+          <section ref={formRef} className="scroll-mt-6 space-y-4 rounded-3xl border border-[#ECE8E1] bg-white p-6 sm:p-10">
+            {form ? (
+              <BusinessAuthCard businessType={content.businessType} as="h2" initialView={form} />
+            ) : (
+              <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">Ready to start?</h2>
+                  <p className="mt-1 text-sm text-[#4D4942]">Our team reviews each application before you start.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => open("join")}
+                  className="inline-flex h-12 items-center gap-2 rounded-full bg-[#111111] px-7 text-sm font-bold text-white transition hover:bg-[#2A2A2A]"
+                >
+                  Register as a {content.businessType} <ArrowRight className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+            )}
+          </section>
+
+          <p className="flex flex-wrap items-center justify-center gap-4 text-center text-xs text-[#6E6A63]">
+            <a
+              href={`https://wa.me/${STORE_INFO.whatsappNumber}?text=${encodeURIComponent(content.whatsappMessage)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-semibold text-[#111111] hover:underline"
+            >
+              <MessageCircle className="h-3.5 w-3.5" aria-hidden /> Ask on WhatsApp
+            </a>
+            <span>·</span>
+            <Link href="/business" className="font-semibold text-[#111111] hover:underline">
+              All business types
+            </Link>
+          </p>
+        </DashMotion>
+      </div>
+    </main>
+  );
+}

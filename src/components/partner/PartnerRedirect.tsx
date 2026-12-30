@@ -30,9 +30,9 @@ export function PartnerRedirect() {
     ]).then(([rider, seller, officer]) => {
       if (!active) return;
       const workspaces = [
-        rider && "/business/rider",
-        seller && "/business/seller",
-        officer && "/business/collection",
+        rider && "/ride",
+        seller && "/sell/dashboard",
+        officer && "/collect",
       ].filter((href): href is string => typeof href === "string");
       if (workspaces.length === 0) return;
       // One role goes straight to its workspace; more than one goes to the partner chooser.

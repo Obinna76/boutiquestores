@@ -93,11 +93,11 @@ export function isActive(pkg: Pick<RiderPackage, "status">): boolean {
 }
 
 export function deliveryHref(pkg: Pick<RiderPackage, "orderId" | "sellerId">): string {
-  return `/business/rider/delivery/${encodeURIComponent(pkg.orderId)}/${encodeURIComponent(pkg.sellerId)}`;
+  return `/ride/delivery/${encodeURIComponent(pkg.orderId)}/${encodeURIComponent(pkg.sellerId)}`;
 }
 
 export function bucketHref(key: string): string {
-  return `/business/rider/bucket/${encodeURIComponent(key)}`;
+  return `/ride/bucket/${encodeURIComponent(key)}`;
 }
 
 export async function riderFetch<T>(path: string, init?: RequestInit): Promise<T> {

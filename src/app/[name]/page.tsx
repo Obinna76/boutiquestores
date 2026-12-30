@@ -2,14 +2,19 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { InviteLanding } from "@/components/referrals/InviteLanding";
+import { SellerShopPage, shopMetadata } from "@/components/sellers/ShopPage";
 import { STORE_INFO } from "@/lib/constants/store";
 import { parseReferralCode } from "@/lib/referrals/model";
 import { findCodeOwner } from "@/lib/referrals/referrals";
+import { listApprovedShops } from "@/lib/sellers/shops";
 
-// A code can be created at any time, so a "not found" answer must never be cached.
+// Shops change as sellers join, and a referral code can be created at any time, so nothing here is cached statically.
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ code: string }> };
+type Props = { params: Promise<{ name: string }> };
+
+/** The approved shop with this link name, or undefined. */
+const findShop = cache(async (name: string) => (await listApprovedShops()).find((shop) => shop.slug === name));
 
 const findInvite = cache(async (segment: string) => {
   const code = parseReferralCode(segment);
@@ -17,8 +22,15 @@ const findInvite = cache(async (segment: string) => {
   return code && owner ? { code, firstName: owner.firstName } : null;
 });
 
+/**
+ * One address for two things: a seller's shop, such as /ada-boutique, or a customer's referral link, such as /ADA7K2M.
+ * A shop name is checked first. Any other unknown address is a normal 404.
+ */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const invite = await findInvite((await params).code);
+  const { name } = await params;
+  const shop = await findShop(name);
+  if (shop) return shopMetadata(shop);
+  const invite = await findInvite(name);
   if (!invite) return { title: "Page not found" };
   const title = `${invite.firstName} invited you to ${STORE_INFO.name}`;
   const description = "Clothes, shoes, bags and accessories from boutiques across Nigeria, delivered to you.";
@@ -31,9 +43,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** A customer's referral link, such as /ADA7K2M. Any other unknown address is a normal 404. */
-export default async function InvitePage({ params }: Props) {
-  const invite = await findInvite((await params).code);
+export default async function NamePage({ params }: Props) {
+  const { name } = await params;
+  const shop = await findShop(name);
+  if (shop) return <SellerShopPage shop={shop} />;
+  const invite = await findInvite(name);
   if (!invite) notFound();
   return <InviteLanding code={invite.code} firstName={invite.firstName} />;
 }

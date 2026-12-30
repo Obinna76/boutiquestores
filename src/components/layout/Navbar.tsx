@@ -33,12 +33,13 @@ const NAV_LINKS = [
 /** Page names shown in place of the wordmark. Longer prefixes come first so they win. */
 const PAGE_TITLES: [prefix: string, title: string][] = [
   ["/orders/", "Order"],
-  ["/seller/orders/", "Seller Order"],
-  ["/business/rider/bucket/", "Rider Bucket"],
-  ["/business/rider/delivery/", "Delivery"],
-  ["/business/rider", "Rider Dashboard"],
-  ["/business/seller", "Seller Dashboard"],
-  ["/business/collection", "Collection Officer"],
+  ["/sell/orders/", "Seller Order"],
+  ["/ride/bucket/", "Rider Bucket"],
+  ["/ride/delivery/", "Delivery"],
+  ["/ride", "Rider Dashboard"],
+  ["/sell/dashboard", "Seller Dashboard"],
+  ["/sell", "Seller"],
+  ["/collect", "Collection Officer"],
   ["/business", "Business"],
   ["/shop", "Shop"],
   ["/track", "Track Order"],
@@ -118,9 +119,9 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
       ([rider, seller, officer]) => {
         if (!active) return;
         const found: WorkLink[] = [];
-        if (rider?.status === "approved") found.push({ href: "/business/rider", label: "Rider workspace", icon: Truck });
-        if (seller?.status === "approved") found.push({ href: "/business/seller", label: "Seller dashboard", icon: Store });
-        if (officer?.status === "approved") found.push({ href: "/business/collection", label: "Collection centre", icon: Warehouse });
+        if (rider?.status === "approved") found.push({ href: "/ride", label: "Rider workspace", icon: Truck });
+        if (seller?.status === "approved") found.push({ href: "/sell/dashboard", label: "Seller dashboard", icon: Store });
+        if (officer?.status === "approved") found.push({ href: "/collect", label: "Collection centre", icon: Warehouse });
         setApprovedWork(found);
       },
     );

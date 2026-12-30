@@ -2,6 +2,7 @@ import "server-only";
 import { assertSelfieForApproval } from "@/lib/business/selfie-server";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { SELLER_AGREEMENT_VERSION } from "@/lib/sellers/agreement";
+import { SELLER_COMMISSION_PERCENT } from "@/lib/sellers/commission";
 import type { SellerApplicationInput, SellerDiscountInput, SellerProfileInput, SellerShopPhotoInput } from "@/lib/sellers/schema";
 import type { Seller, SellerStatus } from "@/types/store";
 import { applyDiscountToProducts } from "@/lib/discounts/apply-discount";
@@ -10,8 +11,7 @@ import type { SelfieRecord } from "@/lib/business/selfie-schema";
 
 export const SELLERS_COLLECTION = "sellers";
 
-/** Platform commission on each sale, in percent. Set by the store owner. */
-export const SELLER_COMMISSION_PERCENT = 5;
+export { SELLER_COMMISSION_PERCENT };
 
 function requireDb() {
   const db = getAdminDb();

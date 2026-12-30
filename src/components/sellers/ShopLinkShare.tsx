@@ -28,7 +28,7 @@ export function ShopLinkShare() {
     <DashCard title="Your shop link">
       {slug === undefined && <p className="text-sm text-[#6E6A63]">Loading your link…</p>}
       {slug === null && <p className="text-sm text-[#6E6A63]">Your shop link appears once your shop is approved and live.</p>}
-      {slug && <ShareBody link={`${window.location.origin}/seller/${slug}`} copied={copied} failed={failed} onCopy={setCopied} onFail={setFailed} />}
+      {slug && <ShareBody link={`${window.location.origin}/${slug}`} copied={copied} failed={failed} onCopy={setCopied} onFail={setFailed} />}
     </DashCard>
   );
 }

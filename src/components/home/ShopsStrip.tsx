@@ -23,7 +23,7 @@ export async function ShopsStrip() {
           {shops.map((shop) => (
             <li key={shop.id} className="shrink-0">
               <Link
-                href={`/seller/${shop.slug}`}
+                href={`/${shop.slug}`}
                 className="group flex max-w-[12rem] items-center gap-2 rounded-full bg-[#F9D7E2] py-1 pr-3 pl-1 transition hover:bg-[#F4C2D3] sm:gap-2.5 sm:pr-4"
               >
                 <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-[#EFEDE8] sm:h-8 sm:w-8">

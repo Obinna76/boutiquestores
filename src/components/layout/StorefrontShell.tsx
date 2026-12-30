@@ -10,6 +10,7 @@ import { AuthModal } from "@/components/account/AuthModal";
 import { WelcomeModal } from "@/components/account/WelcomeModal";
 import { SupportChat } from "@/components/support/SupportChat";
 import { useAccountStore } from "@/lib/store/account-store";
+import { isWorkspacePath } from "@/lib/business/workspaces";
 
 /**
  * `topStrip` sits inside the sticky navbar, under the main navigation row. Shop listing pages only.
@@ -26,7 +27,9 @@ export function StorefrontShell({
 }) {
   const pathname = usePathname();
   const isAdminRoute = pathname.startsWith("/admin");
-  const isPartnerRoute = pathname.startsWith("/business");
+  const status = useAccountStore((s) => s.status);
+  // The business hub and profile pages always use the partner header. A workspace does once the person is signed in.
+  const isPartnerRoute = pathname.startsWith("/business") || (isWorkspacePath(pathname) && status === "signed_in");
   // /shop and its category pages (/shop/shoes), but not product pages (/shop/product/...).
   const isShopListing = /^\/shop(\/[^/]+)?$/.test(pathname);
 

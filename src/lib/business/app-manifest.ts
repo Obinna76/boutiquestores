@@ -3,26 +3,25 @@ import type { MetadataRoute } from "next";
 /** The three business workspaces that can be installed as apps. */
 export type BusinessAppType = "rider" | "seller" | "collection";
 
-const APP_NAMES: Record<BusinessAppType, string> = {
-  rider: "9ja Boutique Stores Rider",
-  seller: "9ja Boutique Stores Seller",
-  collection: "9ja Boutique Stores Collection",
+const APPS: Record<BusinessAppType, { name: string; start: string; scope: string }> = {
+  rider: { name: "9ja Boutique Stores Rider", start: "/ride", scope: "/ride" },
+  seller: { name: "9ja Boutique Stores Seller", start: "/sell/dashboard", scope: "/sell" },
+  collection: { name: "9ja Boutique Stores Collection", start: "/collect", scope: "/collect" },
 };
 
 /**
- * Web app manifest for one business workspace. The scope stays inside /business/ so that the
- * profile and other business pages open inside the installed app instead of in the browser.
+ * Web app manifest for one business workspace. The scope stays inside that workspace's own
+ * address so its pages open inside the installed app instead of in the browser.
  */
 export function businessManifest(type: BusinessAppType): MetadataRoute.Manifest {
-  const name = APP_NAMES[type];
-  const start = `/business/${type}`;
+  const { name, start, scope } = APPS[type];
   return {
     id: start,
     name,
     short_name: name,
     description: "9ja Boutique Stores Business workspace.",
     start_url: start,
-    scope: "/business/",
+    scope,
     display: "standalone",
     orientation: "portrait",
     background_color: "#F7F5F2",

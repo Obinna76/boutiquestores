@@ -4,6 +4,23 @@ const nextConfig: NextConfig = {
   experimental: {
     turbopackPluginRuntimeStrategy: "forceWorkerThreads",
   },
+  async redirects() {
+    // Old workspace addresses keep working, including the installed apps' manifests and seller order pages.
+    return [
+      // Old seller shop links (/seller/{name}) now live at /{name}. /seller itself and /seller/orders stay.
+      { source: "/seller/:slug((?!orders$)[^/]+)", destination: "/:slug", permanent: true },
+      { source: "/business/seller/manifest.webmanifest", destination: "/sell/manifest.webmanifest", permanent: true },
+      { source: "/business/rider/manifest.webmanifest", destination: "/ride/manifest.webmanifest", permanent: true },
+      { source: "/business/collection/manifest.webmanifest", destination: "/collect/manifest.webmanifest", permanent: true },
+      { source: "/business/seller/orders/:orderId", destination: "/sell/orders/:orderId", permanent: true },
+      { source: "/business/seller", destination: "/sell/dashboard", permanent: true },
+      { source: "/business/seller/:path*", destination: "/sell/dashboard", permanent: true },
+      { source: "/business/rider", destination: "/ride", permanent: true },
+      { source: "/business/rider/:path*", destination: "/ride/:path*", permanent: true },
+      { source: "/business/collection", destination: "/collect", permanent: true },
+      { source: "/business/collection/:path*", destination: "/collect/:path*", permanent: true },
+    ];
+  },
   images: {
     // Cloudinary URLs are already transformed (see src/lib/cloudinary/image.ts) and
     // catalog files are pre-generated, so Vercel's image optimizer would only re-process

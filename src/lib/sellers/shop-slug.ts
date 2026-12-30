@@ -1,5 +1,12 @@
-/** Words a shop may not use as its link, because /seller already has pages with these names. */
-const RESERVED = new Set(["orders"]);
+/**
+ * Words a shop may not use as its link, because the site already has pages or files with these names
+ * at the root of the address (for example /sell, /ride, /shop). A shop with one of these names gets "-shop" added.
+ */
+const RESERVED = new Set([
+  "account", "admin", "api", "business", "checkout", "collect", "favicon", "icon", "icons", "images",
+  "likes", "offers", "orders", "privacy", "returns", "ride", "rider", "robots", "sell", "seller", "shop",
+  "sitemap", "terms", "track", "unsubscribe", "visit-us", "error", "not-found", "_next",
+]);
 
 /** "Ada's Styles & Co." -> "adas-styles-co" */
 export function slugifyShopName(name: string): string {

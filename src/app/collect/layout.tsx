@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { WorkspaceLayout } from "@/components/partner/WorkspaceLayout";
 
 /** Makes the collection workspace installable: its own manifest, icon and iPhone title. */
 export const metadata: Metadata = {
-  manifest: "/business/collection/manifest.webmanifest",
+  manifest: "/collect/manifest.webmanifest",
   icons: {
     apple: "/icons/apple-touch-icon.png",
   },
@@ -14,5 +15,5 @@ export const metadata: Metadata = {
 };
 
 export default function CollectionAppLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return <WorkspaceLayout>{children}</WorkspaceLayout>;
 }

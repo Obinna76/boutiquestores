@@ -20,13 +20,15 @@ const buttonClass =
 export function BusinessAuthCard({
   businessType,
   as: Heading = "h1",
+  initialView = "login",
 }: {
   businessType: "seller" | "rider" | "collection officer";
   /** Use "h2" when the page already has its own main heading. */
   as?: "h1" | "h2";
+  initialView?: View;
 }) {
   const status = useAccountStore((s) => s.status);
-  const [view, setView] = useState<View>("login");
+  const [view, setView] = useState<View>(initialView);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);

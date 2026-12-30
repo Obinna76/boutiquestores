@@ -1,9 +1,19 @@
 import type { Metadata } from "next";
 import { SellerPage } from "@/components/sellers/SellerPage";
 
+const TITLE = "Sell on 9ja Boutique Stores. Free to register";
+const DESCRIPTION = "Register your shop free, post your products and share your own shop link. Buyers pay through a secure payment page across Nigeria.";
+
 export const metadata: Metadata = {
-  title: "Sell on 9ja Boutique Stores",
-  description: "Register a business to sell your products on 9ja Boutique Stores.",
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: {
+    title: TITLE,
+    description: DESCRIPTION,
+    url: "/sell",
+    images: [{ url: "/images/sell_landing.png", width: 759, height: 502, alt: "Sell on 9ja Boutique Stores" }],
+  },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/images/sell_landing.png"] },
 };
 
 export default function SellPage() {

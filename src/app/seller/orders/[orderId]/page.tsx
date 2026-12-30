@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
-/** Seller order pages moved to /business/seller/orders/[orderId]. */
+/** Seller order pages moved to /sell/orders/[orderId]. */
 export default async function LegacySellerOrderPage({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
-  redirect(`/business/seller/orders/${encodeURIComponent(orderId)}`);
+  redirect(`/sell/orders/${encodeURIComponent(orderId)}`);
 }

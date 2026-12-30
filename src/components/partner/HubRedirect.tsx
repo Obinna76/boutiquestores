@@ -25,9 +25,9 @@ export function HubRedirect() {
     ]).then(([rider, seller, officer]) => {
       if (!active) return;
       const approved: string[] = [];
-      if (rider?.status === "approved") approved.push("/business/rider");
-      if (seller?.status === "approved") approved.push("/business/seller");
-      if (officer?.status === "approved") approved.push("/business/collection");
+      if (rider?.status === "approved") approved.push("/ride");
+      if (seller?.status === "approved") approved.push("/sell/dashboard");
+      if (officer?.status === "approved") approved.push("/collect");
       if (approved.length === 1) router.replace(approved[0]);
     });
     return () => {

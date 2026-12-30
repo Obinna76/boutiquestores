@@ -60,7 +60,7 @@ export function SellerShopHero({ shop, products }: { shop: PublicShop; products:
           </ul>
         )}
         <div className="mt-6">
-          <ShareOfferButton path={`/seller/${shop.slug}`} title={shop.name} />
+          <ShareOfferButton path={`/${shop.slug}`} title={shop.name} />
         </div>
       </div>
     </section>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { PartnerCard, PartnerHeader } from "@/components/partner/ui";
 import { HubRedirect } from "@/components/partner/HubRedirect";
@@ -12,27 +13,30 @@ export const metadata: Metadata = {
     title: "9ja Boutique Stores Business",
     description: BUSINESS_DESCRIPTION,
     url: "/business",
-    images: [{ url: "/images/ogobestbusiness.jpg", width: 1672, height: 941, type: "image/jpeg", alt: "9ja Boutique Stores Business" }],
+    images: [{ url: "/images/business_landing.png", width: 755, height: 508, type: "image/png", alt: "9ja Boutique Stores Business" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "9ja Boutique Stores Business",
     description: BUSINESS_DESCRIPTION,
-    images: ["/images/ogobestbusiness.jpg"],
+    images: ["/images/business_landing.png"],
   },
 };
 
 const WORKSPACES = [
-  { href: "/business/rider", title: "Rider", text: "Accept deliveries in your state and mark them delivered." },
-  { href: "/business/seller", title: "Seller", text: "Manage your products and pack your orders." },
-  { href: "/business/collection", title: "Collection officer", text: "Run your state's collection centre." },
+  { href: "/ride", title: "Rider", text: "Accept deliveries in your state and mark them delivered." },
+  { href: "/sell/dashboard", title: "Seller", text: "Manage your products and pack your orders." },
+  { href: "/collect", title: "Collection officer", text: "Run your state's collection centre." },
 ];
 
 export default function PartnerHubPage() {
   return (
     <div className="space-y-6">
       <HubRedirect />
-      <PartnerHeader eyebrow="9ja Boutique Stores Business" title="Choose your workspace"subtitle="Pick your business type to log in or join." />
+      <PartnerHeader eyebrow="9ja Boutique Stores Business" title="Choose your workspace" subtitle="Pick your business type to log in or join." />
+      <div className="relative aspect-[16/7] w-full overflow-hidden rounded-3xl bg-[#0B3D2E]">
+        <Image src="/images/business_landing.png" alt="Business people working together with 9ja Boutique Stores" fill sizes="(max-width: 1024px) 100vw, 1024px" priority className="object-cover" />
+      </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {WORKSPACES.map((w) => (
           <Link key={w.href} href={w.href} className="group">

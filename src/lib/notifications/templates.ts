@@ -66,13 +66,13 @@ export function orderPaidToSeller(input: { to: string; businessName: string; ord
   const html = layout(
     "You have a new order",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(input.businessName)}, order <strong>${escapeHtml(input.orderCode)}</strong> is paid. Please prepare these items.</p>${linesTable(input.lines)}`,
-    `${SITE_URL}/business/seller`,
+    `${SITE_URL}/sell/dashboard`,
     "Open your dashboard",
   );
   const body = text([
     `Order ${input.orderCode} is paid. Please prepare these items:`,
     ...input.lines.map((l) => `${l.name} x${l.quantity}`),
-    `Dashboard: ${SITE_URL}/business/seller`,
+    `Dashboard: ${SITE_URL}/sell/dashboard`,
   ]);
   return { category: "orders", to: input.to, subject, html, text: body };
 }
@@ -113,19 +113,19 @@ export function riderApproved(input: { to: string; name: string }): EmailMessage
   const html = layout(
     "Your rider application is approved",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(name)}, your rider application has been approved. You can now sign in and open your rider workspace.</p>`,
-    `${SITE_URL}/business/rider`,
+    `${SITE_URL}/ride`,
     "Open rider workspace",
   );
   const body = text([
     `Hi ${name}, your rider application has been approved.`,
-    `Open your rider workspace: ${SITE_URL}/business/rider`,
+    `Open your rider workspace: ${SITE_URL}/ride`,
   ]);
   return { category: "accounts", to: input.to, subject, html, text: body };
 }
 
 export type ApplicantRole = "seller" | "officer" | "rider";
 const ROLE_LABEL: Record<ApplicantRole, string> = { seller: "seller", officer: "collection officer", rider: "rider" };
-const ROLE_PATH: Record<ApplicantRole, string> = { seller: "/business/seller", officer: "/business/collection", rider: "/business/rider" };
+const ROLE_PATH: Record<ApplicantRole, string> = { seller: "/sell/dashboard", officer: "/collect", rider: "/ride" };
 
 export function applicationDecision(input: { to: string; name: string; role: ApplicantRole; approved: boolean }): EmailMessage {
   const name = input.name.trim() || "there";
