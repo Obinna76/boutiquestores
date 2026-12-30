@@ -11,6 +11,70 @@
 
 > **Working Approach**: Build phase by phase. Each UI-heavy phase starts cleanly with typed placeholder data so you can share your UI design for that section, review it visually, and lock it in before we wire up the live backend.
 
+## Status Summary *(updated 2026-12-30)*
+
+**Done and on `main`**
+- Phases 1–4 (foundation, layout, catalogue, cart/checkout UI), Phases 5–6 (Firebase, Cloudinary, Paystack, checkout API), Phase 7 and 8 (tracking and admin UI). The "pending backend wiring" lines in Phases 7–8 are stale: the Firebase and Paystack code is in place. Confirm in the browser and tick them.
+- Phases 10–16 are built. Browser testing is still pending for all of them (see below).
+- Short business addresses (commit `15d73d3`): `/sell` (seller landing, `/sell/dashboard` for the dashboard), `/ride` (rider), `/collect` (collection officer), `/business` (chooser). Shop links are `/{business-name}`. Old `/business/...` and `/seller/{name}` addresses redirect.
+
+**Left to do, in order**
+1. **Fix the deleted old pages (new issue).** `src/app/rider/page.tsx`, `src/app/seller/page.tsx` and `src/app/seller/orders/[orderId]/page.tsx` are deleted from the working tree but still in git. Without them, `/seller` and old seller order links (`/seller/orders/{id}`) return 404. Decide: restore them as redirects, or keep them deleted and add redirects in `next.config.ts`.
+2. **Browser test the new landing and workspace pages:** `/sell`, `/ride`, `/collect`, `/business`, both signed-out and signed-in, at phone and desktop widths. Check each old address redirects, a shop opens at `/{name}`, and a referral code still shows the invite.
+3. **Check share previews** after deploy (WhatsApp caches old images). Export the four landing images at 1200×630 for sharper previews; they are currently about 755×508.
+4. **Rewrite `/business`** as the "Business made easy" page described in the plan (Phase 13 wording, the visual flow, and the three cards). It is still the old chooser with a hero image.
+5. **Verify the `/ride` and `/collect` copy** with the business owner. The collection-officer wording was written from the code, not from an agreed description.
+6. **Phase 10 tests:** apply → approve → post product → approve product → order → deliver → confirm → payout records; refund end to end; confirm `CRON_SECRET` in production.
+7. **Phase 11 and 12:** the state rules and collection-centre handover are built, but every checkbox is still open. Test and tick them. The Enugu-only wording clean-up (Phase 11, "Branding") is still unchecked.
+8. **Phase 13:** run the one-time migration `POST /api/admin/partner-accounts`, then browser test sign-up, Google sign-up, each partner application and redirects.
+9. **Phase 14:** selfie tests with a real camera; confirm the turn-direction check; confirm private frames can't be opened without a signature.
+10. **Phase 9 (QA and launch):** security rules, admin route protection, accessibility, Core Web Vitals, and the Vercel production checklist (live keys, Paystack webhook URL, Blaze billing or a separate dev Firebase project).
+
+**Note:** Phase 10's "/seller" dashboard path is now `/sell/dashboard`. Phase 12's "Seller dashboard" and "Sell With Us" references use the old paths.
+
+---
+
+## Built Outside the Original Plan
+These features are in the code and git history but were not in the phases above.
+
+**Customer side**
+- **Referral programme and store wallet** (`src/lib/referrals`, `src/lib/wallet`, `/api/referrals`, `/api/wallet`). Friends get invite links (`/{code}`), rewards pay out after a qualifying order, and admins can block or review referrals.
+- **Discounts:** store-wide discounts and seller discounts, with a coloured "X% off" tag (`src/lib/discounts`, `/api/sellers/discount`, `/api/admin/shop/discount`).
+- **Promotions and offers:** offer pages (`/offers`, `/offers/[id]`), promotion banners, and admin promotion publish, test send and audience tools (`/api/promotions`, `/api/admin/promotions`).
+- **Home banner** managed from admin (`/api/admin/home-banner`) and a rotating banner.
+- **Storefront notice and open/closed switch**, one-line notice in the navbar.
+- **Shop audience tabs** (All / My state / Other state) and filters and sort on phones.
+- **Product types** and **product locations** shown at checkout and in admin.
+- **Likes** (`/likes`, `/api/likes`).
+- **Support chat** with a knowledge base, a keyword matcher and 24-hour expiry of old chats (`src/lib/support`, `/api/support`, cron `expire-support-chats`).
+- **Newsletter and unsubscribe** (`/unsubscribe`, `/api/unsubscribe`).
+- **Account welcome message** (`/api/account/welcome`).
+- **Policy pages** `/privacy`, `/terms`, `/returns`, plus `/visit-us`.
+- **Sitemap and robots** generated from live products, shops and offers.
+- **Analytics:** Vercel Web Analytics, with shop visits counted, and URLs redacted before logging (`src/lib/analytics`).
+- **Caching:** public pages and the banner cached for 30 minutes.
+
+**Delivery and money**
+- **Delivery provider integration** (Fez) in `src/lib/delivery`.
+- **Payouts** to sellers and riders: queue, hold rules (24 hours after a bank change, manual release at ₦300,000 or more), retry, Paystack transfer fees, and a payout countdown started when the buyer gets the order. Admin has a Payouts tab (`src/lib/payouts`, `/api/admin/payouts`).
+- **Buckets and handover:** collection officers hand buckets to riders, riders accept packages and shop pickups, mark out for delivery and delivered (`src/lib/collection`, `/api/officer/*`, `/api/rider/*`).
+- **Stuck orders tab:** paid orders that have stopped moving (admin).
+- **Confirm payment panel** for bank transfers.
+- **Customers tab** in admin.
+- **Delivery fee split** between riders on one order (`src/lib/payouts/fees.ts`).
+
+**Business side (this session and earlier)**
+- **Seller agreement** shown on the application, versioned (`src/lib/sellers/agreement.ts`).
+- **Workspace landing pages** for sellers (`/sell`), riders (`/ride`) and collection officers (`/collect`), each with its own share image; `/business` hub image.
+- **Installable workspace apps** (manifests and an install button) for each workspace.
+- **Shop links at the root** (`/{business-name}`), with reserved names so they can't clash with site pages. Referral links share the same address.
+- **Seller shop photo** that the seller can change from their dashboard.
+
+**Notifications**
+- Order-paid emails to sellers, payout sent and failed emails, rider and officer emails (`src/lib/notifications`).
+
+---
+
 ---
 
 ## Phase 1 — Project Foundation, Types & Env Placeholders *(Completed)*

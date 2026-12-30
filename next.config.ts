@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     // Old workspace addresses keep working, including the installed apps' manifests and seller order pages.
     return [
+      // Old rider and seller workspace pages, deleted from the app, keep working through these redirects.
+      { source: "/rider", destination: "/ride", permanent: true },
+      { source: "/rider/:path*", destination: "/ride/:path*", permanent: true },
+      { source: "/seller", destination: "/sell/dashboard", permanent: true },
+      { source: "/seller/orders/:orderId", destination: "/sell/orders/:orderId", permanent: true },
       // Old seller shop links (/seller/{name}) now live at /{name}. /seller itself and /seller/orders stay.
       { source: "/seller/:slug((?!orders$)[^/]+)", destination: "/:slug", permanent: true },
       { source: "/business/seller/manifest.webmanifest", destination: "/sell/manifest.webmanifest", permanent: true },
