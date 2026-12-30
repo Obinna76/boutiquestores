@@ -1,7 +1,7 @@
 import { parseReferralCode } from "@/lib/referrals/model";
 
-/** Staff and partner areas. These are not shop visits, and their addresses hold order and seller ids. */
-const NOT_COUNTED = /^\/(admin|business|rider)(\/|$)|^\/seller\/orders(\/|$)/;
+/** Staff and partner areas, except the public pages /sell, /ride and /collect. These are not shop visits, and their addresses hold order and seller ids. */
+const NOT_COUNTED = /^\/(admin|business)(\/|$)|^\/(sell|ride|collect|rider|seller)\/./;
 
 /**
  * The page address as it may be sent to analytics, or null to not count the page at all.

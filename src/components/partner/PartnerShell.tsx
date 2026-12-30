@@ -12,6 +12,8 @@ import { stateName } from "@/lib/constants/nigeria-states";
 import { fetchMyRider } from "@/lib/riders/client";
 import { fetchMySeller } from "@/lib/sellers/client";
 import { fetchMyOfficer } from "@/lib/officers/client";
+import { isPrivateWorkspacePath } from "@/lib/business/workspaces";
+import { STORE_INFO } from "@/lib/constants/store";
 import { StatusBadge } from "@/components/partner/ui";
 import { profileHref, WorkspaceBottomNav, WorkspaceSideNav, type WorkspaceRole as Role } from "@/components/partner/WorkspaceNav";
 
@@ -27,6 +29,13 @@ const APP_LABEL: Record<Role, string> = {
   seller: "Seller app",
   collection: "Collection app",
 };
+
+/** These open in a new tab, so nobody loses a half-filled application. */
+const FOOTER_LINKS: [label: string, href: string][] = [
+  ["WhatsApp support", `https://wa.me/${STORE_INFO.whatsappNumber}`],
+  ["Privacy", "/privacy"],
+  ["Terms", "/terms"],
+];
 
 /** Which partner workspace the URL is in, or null for the app's own pages. */
 export function partnerRoleFor(pathname: string): Role | null {
@@ -100,8 +109,9 @@ function initialsOf(name: string): string {
 /**
  * The frame around every partner workspace. Desktop: a green sidebar with the sections.
  * Phones: a slim header and a bottom bar. The profile icon opens the worker's details.
+ * `wide` is for public landing pages, which set their own width and spacing.
  */
-export function PartnerShell({ children }: { children: React.ReactNode }) {
+export function PartnerShell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   const pathname = usePathname();
   const role = partnerRoleFor(pathname);
   const user = useAccountStore((s) => s.user);
@@ -150,7 +160,7 @@ export function PartnerShell({ children }: { children: React.ReactNode }) {
   // The section navigation appears once the person is approved. Applicants see only their application.
   const nav = role && status === "signed_in" && profile?.status === "approved" ? { role, home: profile.home } : null;
   // While the profile loads, keep the sidebar's space so the page does not jump sideways.
-  const sidebar = !!role && (!!nav || status === "loading" || (status === "signed_in" && !profile && !profileError && !profileLoaded));
+  const sidebar = !!role && (!!nav || (status === "loading" && isPrivateWorkspacePath(pathname)) || (status === "signed_in" && !profile && !profileError && !profileLoaded));
 
   return (
     <div className="min-h-screen bg-[#F7F5F2] text-[#111111]">
@@ -270,9 +280,22 @@ export function PartnerShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <div className={`mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8 ${nav ? "pb-[calc(env(safe-area-inset-bottom)+7rem)] lg:pb-12" : "pb-12"}`}>
+        <div className={wide ? "" : `mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8 ${nav ? "pb-[calc(env(safe-area-inset-bottom)+7rem)] lg:pb-12" : "pb-12"}`}>
           {children}
         </div>
+
+        {/* Hidden inside a workspace, where the bottom bar and sidebar are. */}
+        {!sidebar && (
+          <footer className="border-t border-[#ECE8E1] px-4 py-6">
+            <nav aria-label="Help and policies" className="flex flex-wrap items-center justify-center gap-x-6 text-xs font-medium text-[#4D4942]">
+              {FOOTER_LINKS.map(([label, href]) => (
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="py-2.5 hover:text-[#111111] hover:underline">
+                  {label}
+                </a>
+              ))}
+            </nav>
+          </footer>
+        )}
       </div>
 
       {nav && (

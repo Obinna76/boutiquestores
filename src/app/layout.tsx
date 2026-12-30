@@ -1,14 +1,8 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { STORE_INFO } from "@/lib/constants/store";
 import { SITE_URL } from "@/lib/constants/site";
 import { SiteAnalytics } from "@/components/layout/SiteAnalytics";
-import { StorefrontShell } from "@/components/layout/StorefrontShell";
-import { PartnerRedirect } from "@/components/partner/PartnerRedirect";
-import { CategoryStrip } from "@/components/home/CategoryStrip";
-import { getPublishedProducts } from "@/lib/data/products";
-import { getUniqueColors, getUniqueSizes } from "@/lib/utils/catalog";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -57,41 +51,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+/** Only what every page needs. The shop, business and admin areas each bring their own frame. */
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const products = await getPublishedProducts();
-  const allVariants = products.flatMap((p) => p.variants);
-  const sizes = getUniqueSizes(allVariants);
-  const colors = getUniqueColors(allVariants);
-
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "ClothingStore",
-    name: STORE_INFO.name,
-    description: STORE_INFO.description,
-    telephone: STORE_INFO.phoneDisplay,
-    url: SITE_URL,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: STORE_INFO.address.street,
-      addressLocality: STORE_INFO.address.city,
-      addressRegion: STORE_INFO.address.state,
-      postalCode: STORE_INFO.address.postalCode,
-      addressCountry: "NG",
-    },
-    openingHoursSpecification: [
-      {
-        "@type": "OpeningHoursSpecification",
-        dayOfWeek: STORE_INFO.hours.days,
-        opens: STORE_INFO.hours.opens,
-        closes: STORE_INFO.hours.closes,
-      },
-    ],
-  };
-
   return (
     <html
       lang="en"
@@ -99,20 +64,7 @@ export default async function RootLayout({
       className={`${plusJakarta.variable} ${inter.variable}`}
     >
       <body className="min-h-screen bg-surface text-ink antialiased">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-        <PartnerRedirect />
-        <StorefrontShell
-          topStrip={
-            <Suspense fallback={null}>
-              <CategoryStrip sizes={sizes} colors={colors} />
-            </Suspense>
-          }
-        >
-          {children}
-        </StorefrontShell>
+        {children}
         <SiteAnalytics />
       </body>
     </html>

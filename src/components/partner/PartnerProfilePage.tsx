@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Lock, UserRound } from "lucide-react";
+import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
 import { useAccountStore } from "@/lib/store/account-store";
 import { fetchMyRider, updateMyRider } from "@/lib/riders/client";
 import { fetchMySeller, updateMyDiscount, updateMySeller } from "@/lib/sellers/client";
@@ -136,7 +137,6 @@ async function saveRecord(role: PartnerRole, values: Record<string, string>): Pr
 /** A worker's own profile: what they can change on the left, payouts and store-managed details on the right. */
 export function PartnerProfilePage({ role }: { role: PartnerRole }) {
   const status = useAccountStore((s) => s.status);
-  const openAuth = useAccountStore((s) => s.openAuth);
   const [record, setRecord] = useState<WorkerRecord | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
@@ -169,13 +169,7 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
   }, [role, status]);
 
   if (status === "signed_out") {
-    return (
-      <MessagePanel icon={UserRound} title="Sign in to see your profile" text="Your details, payout account and payouts are here once you sign in.">
-        <button type="button" onClick={() => openAuth("login")} className={primaryButton}>
-          Sign in
-        </button>
-      </MessagePanel>
-    );
+    return <BusinessAuthCard businessType={role === "collection" ? "collection officer" : role} />;
   }
 
   if (!loaded) return <WorkspaceSkeleton label="Loading your profile" />;

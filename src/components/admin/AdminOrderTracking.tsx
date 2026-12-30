@@ -1,7 +1,7 @@
 "use client";
 
+import { shopLink } from "@/lib/utils/shop-link";
 import { OrderStatusPill } from "@/components/ui/OrderStatusPill";
-import Link from "next/link";
 import { useState } from "react";
 import {
   CheckCircle2,
@@ -143,14 +143,15 @@ export function AdminOrderTracking({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <OrderStatusPill order={order} />
-            <Link
-              href={`/orders/${order.id}`}
+            <a
+              href={shopLink(`/orders/${order.id}`)}
               target="_blank"
+              rel="noopener"
               className="inline-flex items-center gap-1 text-sm font-semibold text-[#6E6A63] hover:text-[#111111]"
             >
               Customer view
               <ExternalLink className="h-3 w-3" />
-            </Link>
+            </a>
           </div>
           <p className="mt-1 text-sm text-[#5D5952]">
             {order.customer.fullName} · {order.customer.phone} ·{" "}

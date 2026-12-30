@@ -28,6 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { SectionLink } from "@/components/partner/WorkspaceNav";
+import { shopLink } from "@/lib/utils/shop-link";
 import type { AdminCounts } from "@/components/admin/admin-counts";
 
 export type AdminTab =
@@ -193,16 +194,16 @@ export function AdminSideNav({ counts, onNavigate }: { counts: AdminCounts; onNa
         <p className="mb-1.5 px-3 text-xs font-medium text-white/60">See the store</p>
         <ul className="space-y-0.5">
           <li>
-            <Link href="/" className={`${LINK} ${IDLE}`}>
+            <a href={shopLink("/")} target="_blank" rel="noopener" className={`${LINK} ${IDLE}`}>
               <ExternalLink className="h-[18px] w-[18px]" aria-hidden />
               Online store
-            </Link>
+            </a>
           </li>
           <li>
-            <Link href="/visit-us" className={`${LINK} ${IDLE}`}>
+            <a href={shopLink("/visit-us")} target="_blank" rel="noopener" className={`${LINK} ${IDLE}`}>
               <Store className="h-[18px] w-[18px]" aria-hidden />
               Boutique page
-            </Link>
+            </a>
           </li>
         </ul>
       </div>

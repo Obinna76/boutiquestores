@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { ACCOUNT_TYPE_CLAIM, ACCOUNT_TYPE_PARTNER } from "@/lib/partner/account-type";
-import { onAuthStateChanged, type User } from "firebase/auth";
+import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { collection, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import { getClientAuth, getClientDb, isFirebaseClientConfigured } from "@/lib/firebase/client";
 import { claimSavedReferral } from "@/lib/referrals/client";
@@ -28,13 +28,16 @@ interface AccountState {
   countOverrides: Record<string, number>;
   authOpen: boolean;
   authView: AuthView;
+  /** Why a sign-in was refused, shown on the login form. */
+  authNotice: string | null;
   /** Email typed into the newsletter band, pre-filled on the sign-up form. */
   signupEmail: string;
   /** A like the visitor made while signed out. Applied as soon as they sign in. */
   pendingLikeId: string | null;
   welcomeOpen: boolean;
 
-  init: () => () => void;
+  /** `refuseAdmins` signs admin accounts out, for when admin has its own address. */
+  init: (options?: { refuseAdmins?: boolean }) => () => void;
   openAuth: (view?: AuthView, email?: string) => void;
   closeAuth: () => void;
   closeWelcome: () => void;
@@ -50,6 +53,7 @@ interface AccountState {
   toggleLike: (productId: string, baseTotal: number) => void;
 }
 
+let refuseAdmins = false;
 let unsubscribeLikes: Unsubscribe | null = null;
 
 function stopLikesListener() {
@@ -118,6 +122,12 @@ export const useAccountStore = create<AccountState>()((set, get) => {
   }
 
   async function loadAccount(user: User, welcome = false) {
+    // Checked first, so a refused admin account never gets a customer profile.
+    if (refuseAdmins && (await user.getIdTokenResult()).claims.admin === true) {
+      set({ authNotice: "This account can't be used here." });
+      await signOut(getClientAuth());
+      return;
+    }
     let profile = await getProfile(user.uid);
     if (!profile || !profile.email) {
       await ensureProfile(user);
@@ -128,6 +138,7 @@ export const useAccountStore = create<AccountState>()((set, get) => {
     startLikesListener(user.uid, (likedIds) => set({ likedIds }));
     set({
       status: "signed_in",
+      authNotice: null,
       user,
       profile,
       isAdmin: token.claims.admin === true,
@@ -162,11 +173,13 @@ export const useAccountStore = create<AccountState>()((set, get) => {
     countOverrides: {},
     authOpen: false,
     authView: "login",
+    authNotice: null,
     signupEmail: "",
     pendingLikeId: null,
     welcomeOpen: false,
 
-    init: () => {
+    init: (options) => {
+      refuseAdmins = options?.refuseAdmins === true;
       if (!isFirebaseClientConfigured()) {
         set({ status: "signed_out" });
         return () => {};
@@ -175,14 +188,17 @@ export const useAccountStore = create<AccountState>()((set, get) => {
       const unsubscribeAuth = onAuthStateChanged(getClientAuth(), (user) => {
         if (!user) {
           stopLikesListener();
-          set({
+          set((state) => ({
             status: "signed_out",
+            // Signing out closes any popup left over from the old account. A login form in use stays open.
+            authOpen: state.status === "signed_in" ? false : state.authOpen,
             user: null,
             profile: null,
             isAdmin: false,
+            isPartner: false,
             likedIds: [],
             countOverrides: {},
-          });
+          }));
           return;
         }
         // Sign-up saves the profile and then calls finishSignIn itself.
@@ -197,9 +213,9 @@ export const useAccountStore = create<AccountState>()((set, get) => {
     },
 
     openAuth: (view = "login", email = "") =>
-      set({ authOpen: true, authView: view, signupEmail: email }),
+      set({ authOpen: true, authView: view, authNotice: null, signupEmail: email }),
 
-    closeAuth: () => set({ authOpen: false, pendingLikeId: null }),
+    closeAuth: () => set({ authOpen: false, authNotice: null, pendingLikeId: null }),
 
     closeWelcome: () => set({ welcomeOpen: false }),
 

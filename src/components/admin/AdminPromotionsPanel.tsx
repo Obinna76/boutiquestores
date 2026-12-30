@@ -1,5 +1,7 @@
 "use client";
 
+import { SITE_URL } from "@/lib/constants/site";
+import { shopLink } from "@/lib/utils/shop-link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Copy, ImagePlus, Megaphone, Monitor, Pause, Play, Plus, Send, Smartphone, Trash2, X } from "lucide-react";
 import { PageHead } from "@/components/partner/workspace";
@@ -120,7 +122,7 @@ function ShareLink({ path }: { path: string }) {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}${path}`);
+      await navigator.clipboard.writeText(`${SITE_URL}${path}`);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -134,7 +136,7 @@ function ShareLink({ path }: { path: string }) {
       <button type="button" onClick={copy} className="h-10 rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">
         {copied ? "Copied" : "Copy link"}
       </button>
-      <a href={path} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#F6FAF8]">
+      <a href={shopLink(path)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#F6FAF8]">
         Open
       </a>
     </div>
@@ -688,7 +690,7 @@ export function AdminPromotionsPanel() {
                     <Megaphone className="h-4 w-4" /> Publish
                   </button>
                 )}
-                <a href="/offers" target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#F6FAF8]">
+                <a href={shopLink("/offers")} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#F6FAF8]">
                   View Offers page
                 </a>
               </div>

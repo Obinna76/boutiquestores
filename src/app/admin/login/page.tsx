@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { ArrowRight, Lock } from "lucide-react";
 import { STORE_INFO } from "@/lib/constants/store";
+import { shopLink } from "@/lib/utils/shop-link";
 import { getClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
 
 function describeAuthError(error: unknown): string {
@@ -121,13 +121,13 @@ export default function AdminLoginPage() {
           </button>
         </form>
 
-        <Link
-          href="/"
+        <a
+          href={shopLink("/")}
           className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-[#111111] hover:underline"
         >
           Back to the store
           <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
+        </a>
       </div>
     </main>
   );
