@@ -30,6 +30,9 @@ export const metadata: Metadata = {
     template: `%s | ${STORE_INFO.name}`,
   },
   description: STORE_INFO.description,
+  applicationName: "9ja Bshops",
+  appleWebApp: { capable: true, title: "9ja Bshops", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
   openGraph: {
     type: "website",
     locale: "en_NG",

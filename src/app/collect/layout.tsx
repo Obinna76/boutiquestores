@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "9ja Boutique Stores Collection",
+    title: "9ja Bshops Collection",
     statusBarStyle: "default",
   },
 };

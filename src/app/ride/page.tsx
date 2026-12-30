@@ -11,13 +11,13 @@ export const metadata: Metadata = {
     title: "Ride with 9ja Boutique Stores",
     description: "All you need is a bike. Accept deliveries in your state and get paid after each delivery.",
     url: "/ride",
-    images: [{ url: "/images/rider_landing.png", width: 764, height: 515, alt: "Ride with 9ja Boutique Stores" }],
+    images: [{ url: "/images/share/ride-1200x630.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "Ride with 9ja Boutique Stores" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Ride with 9ja Boutique Stores",
     description: "All you need is a bike. Accept deliveries in your state and get paid after each delivery.",
-    images: ["/images/rider_landing.png"],
+    images: ["/images/share/ride-1200x630.jpg"],
   },
 };
 

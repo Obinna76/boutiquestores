@@ -324,8 +324,8 @@ export function AdminDashboardClient() {
             <Image
               src="/images/boutique-stores-logo.webp"
               alt="9ja Boutique Stores"
-              width={900}
-              height={707}
+              width={1000}
+              height={648}
               className="h-12 w-auto rounded-xl bg-white p-1"
             />
             <p className="text-[10px] font-medium text-white/60">

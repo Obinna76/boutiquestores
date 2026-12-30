@@ -11,9 +11,9 @@ export const metadata: Metadata = {
     title: TITLE,
     description: DESCRIPTION,
     url: "/sell",
-    images: [{ url: "/images/sell_landing.png", width: 759, height: 502, alt: "Sell on 9ja Boutique Stores" }],
+    images: [{ url: "/images/share/sell-1200x630.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "Sell on 9ja Boutique Stores" }],
   },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/images/sell_landing.png"] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/images/share/sell-1200x630.jpg"] },
 };
 
 export default function SellPage() {

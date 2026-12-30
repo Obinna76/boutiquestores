@@ -23,8 +23,8 @@ export function Footer() {
               <Image
                 src="/images/boutique-stores-logo.webp"
                 alt="9ja Boutique Stores"
-                width={900}
-                height={707}
+                width={1000}
+                height={648}
                 className="h-28 w-auto"
               />
             </Link>
