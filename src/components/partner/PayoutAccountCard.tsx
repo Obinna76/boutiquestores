@@ -51,10 +51,10 @@ export function PayoutAccountCard({ bank, onSaved }: Props) {
 
   return (
     <form onSubmit={handleSave}>
-      <PartnerCard className="space-y-5 sm:p-6">
+      <PartnerCard className="space-y-5 sm:p-5">
         <div>
           <h2 className="font-sans text-base font-bold text-[#111111]">Payout account</h2>
-          <p className="mt-1 text-xs text-[#6E6A63]">
+          <p className="mt-1 text-sm text-[#6E6A63]">
             {bank
               ? `Paid to ${bank.accountName} · ${bank.bankName}. Changing it takes 24 hours before the next payout.`
               : "Add the account your payouts should go to. The name is checked with your bank."}
@@ -78,7 +78,7 @@ export function PayoutAccountCard({ bank, onSaved }: Props) {
           <button
             type="submit"
             disabled={!canSave}
-            className="h-11 rounded-full bg-brand px-6 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-40"
+            className="h-11 rounded-full bg-brand px-6 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-40"
           >
             {busy ? "Saving…" : bank ? "Change account" : "Save account"}
           </button>

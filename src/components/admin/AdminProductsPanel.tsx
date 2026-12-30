@@ -55,6 +55,8 @@ interface AdminProductsPanelProps {
   onReviewProduct?: (productId: string, decision: "approved" | "rejected") => void | Promise<void>;
   /** Seller dashboard only: the seller's discount settings. Hides the discount choice when off. */
   sellerDiscount?: SellerDiscountSetting;
+  /** Opens with the empty "Add a product" form showing. */
+  startAdding?: boolean;
 }
 
 /** A size and color with this many or fewer left counts as low stock. */
@@ -283,6 +285,7 @@ export function AdminProductsPanel({
   imagePurpose = "product",
   onReviewProduct,
   sellerDiscount,
+  startAdding = false,
 }: AdminProductsPanelProps) {
   // Sellers see the discount choice only when their discounts are switched on.
   const showDiscount = sellerMode ? !!sellerDiscount?.enabled : true;
@@ -295,8 +298,12 @@ export function AdminProductsPanel({
     products[0]?.id ?? "",
   );
 
-  const [formState, setFormState] = useState<FormState>(null);
-  const [draft, setDraft] = useState<ProductDraft>(EMPTY_DRAFT);
+  const [formState, setFormState] = useState<FormState>(startAdding ? { mode: "add" } : null);
+  const [draft, setDraft] = useState<ProductDraft>({
+    ...EMPTY_DRAFT,
+    discountChoice: startAdding && sellerDiscount?.enabled ? "default" : EMPTY_DRAFT.discountChoice,
+    discountColor: sellerDiscount?.tagColor ?? DEFAULT_TAG_COLOR,
+  });
   const [variants, setVariants] = useState<VariantDraft[]>([]);
   const [sizeOptions, setSizeOptions] = useState<string[]>(SIZE_PRESETS);
   const [colorOptions, setColorOptions] = useState<ColorOption[]>(COLOR_PRESETS);
@@ -369,7 +376,7 @@ export function AdminProductsPanel({
   const picksState = !sellerMode && !editedProduct?.sellerId;
 
   useEffect(() => {
-    if (formState?.mode === "edit") {
+    if (formState) {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [formState]);
@@ -785,13 +792,13 @@ export function AdminProductsPanel({
     <div className="space-y-6">
       <Stagger className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StaggerItem className="h-full">
-          <DashStat label="All products" value={products.length} hint="Show everything" icon={Package} tone="blue" onClick={clearFilters} />
+          <DashStat label="All products" value={products.length} hint="Show everything" icon={Package} tone={sellerMode ? "plain" : "blue"} onClick={clearFilters} />
         </StaggerItem>
         <StaggerItem className="h-full">
-          <DashStat label="Published" value={countView("published")} hint="Visible in the shop" icon={Eye} tone="green" selected={view === "published"} onClick={() => toggleView("published")} />
+          <DashStat label="Published" value={countView("published")} hint="Visible in the shop" icon={Eye} tone={sellerMode ? "plain" : "green"} selected={view === "published"} onClick={() => toggleView("published")} />
         </StaggerItem>
         <StaggerItem className="h-full">
-          <DashStat label="Low stock" value={countView("low")} hint={`A size or colour has ${LOW_STOCK} or fewer`} icon={AlertTriangle} tone="amber" selected={view === "low"} onClick={() => toggleView("low")} />
+          <DashStat label="Low stock" value={countView("low")} hint={`A size or colour has ${LOW_STOCK} or fewer`} icon={AlertTriangle} tone={sellerMode ? "plain" : "amber"} selected={view === "low"} onClick={() => toggleView("low")} />
         </StaggerItem>
         <StaggerItem className="h-full">
           <DashStat
@@ -799,7 +806,7 @@ export function AdminProductsPanel({
             value={countView("pending")}
             hint={sellerMode ? "Being checked by the store" : "Seller products to approve"}
             icon={BadgeCheck}
-            tone="violet"
+            tone={sellerMode ? "plain" : "violet"}
             selected={view === "pending"}
             onClick={() => toggleView("pending")}
           />
@@ -808,11 +815,11 @@ export function AdminProductsPanel({
 
       {/* Toolbar */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#ECE8E1] bg-surface p-4 sm:flex-row sm:items-center">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="-mx-4 flex min-w-0 items-center gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
           <button
             type="button"
             onClick={() => setCategoryFilter("all")}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition ${
               categoryFilter === "all"
                 ? "bg-brand text-white"
                 : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
@@ -825,7 +832,7 @@ export function AdminProductsPanel({
               key={cat.slug}
               type="button"
               onClick={() => setCategoryFilter(cat.slug)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition ${
                 categoryFilter === cat.slug
                   ? "bg-brand text-white"
                   : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
@@ -844,14 +851,14 @@ export function AdminProductsPanel({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search products..."
-              className="h-9 w-full rounded-lg border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-9 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:outline-none"
+              className="h-11 w-full rounded-full border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-9 text-base sm:text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:outline-none"
             />
           </div>
 
           <button
             type="button"
             onClick={() => (isFormOpen ? closeForm() : openAddForm())}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 text-xs font-semibold text-white transition hover:bg-brand-hover"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover"
           >
             {isFormOpen ? (
               <>
@@ -902,7 +909,7 @@ export function AdminProductsPanel({
         <form
           ref={formRef}
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-[#9FD4BF] bg-surface p-4 sm:p-6"
+          className="scroll-mt-20 rounded-2xl border border-[#9FD4BF] bg-surface p-4 sm:p-6"
         >
           <h3 className="font-sans text-base font-bold text-[#111111]">
             {isEditing
@@ -1656,7 +1663,7 @@ export function AdminProductsPanel({
                   <button
                     type="button"
                     onClick={() => onTogglePublished(product.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`inline-flex items-center gap-1.5 h-10 rounded-full border px-3 text-xs font-semibold transition ${
                       product.isPublished
                         ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                         : "border-[#DED9D0] bg-[#F7F5F2] text-[#6E6A63]"
@@ -1700,7 +1707,7 @@ export function AdminProductsPanel({
                   <button
                     type="button"
                     onClick={() => openEditForm(product)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#DED9D0] px-4 py-1.5 text-xs font-semibold text-[#111111] hover:border-[#0F7A56]"
+                    className="inline-flex items-center gap-1.5 h-10 rounded-full border border-[#DED9D0] px-3.5 text-xs font-semibold text-[#111111] hover:border-[#0F7A56]"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     Edit
@@ -1712,7 +1719,7 @@ export function AdminProductsPanel({
                       setExpandedProductId(isExpanded ? "" : product.id)
                     }
                     aria-expanded={isExpanded}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#EFFAF5] px-4 py-1.5 text-xs font-semibold text-[#0B5A40] transition hover:bg-[#CBE9DD]"
+                    className="inline-flex items-center gap-1.5 h-10 rounded-full bg-[#EFFAF5] px-3.5 text-xs font-semibold text-[#0B5A40] transition hover:bg-[#CBE9DD]"
                   >
                     {isExpanded ? "Hide stock" : "Manage stock"}
                     <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isExpanded ? "rotate-180" : ""}`} aria-hidden />
@@ -1757,7 +1764,7 @@ export function AdminProductsPanel({
                               )
                             }
                             disabled={variant.stock <= 0}
-                            className="flex h-8 w-8 items-center justify-center rounded-md text-[#111111] hover:bg-[#EFFAF5] disabled:opacity-30"
+                            className="flex h-10 w-10 items-center justify-center rounded-md text-[#111111] hover:bg-[#EFFAF5] disabled:opacity-30"
                             aria-label={`Decrease stock for ${variant.sku}`}
                           >
                             <span className="text-xs font-bold">−</span>
@@ -1774,7 +1781,7 @@ export function AdminProductsPanel({
                                 variant.stock + 1,
                               )
                             }
-                            className="flex h-8 w-8 items-center justify-center rounded-md text-[#111111] hover:bg-[#EFFAF5]"
+                            className="flex h-10 w-10 items-center justify-center rounded-md text-[#111111] hover:bg-[#EFFAF5]"
                             aria-label={`Increase stock for ${variant.sku}`}
                           >
                             <Plus className="h-3 w-3" />

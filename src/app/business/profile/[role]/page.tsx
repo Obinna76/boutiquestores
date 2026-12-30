@@ -1,16 +1,14 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { PartnerProfilePage, type PartnerRole } from "@/components/partner/PartnerProfilePage";
+import { notFound, redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Your profile",
-  description: "View and update your 9ja Boutique Stores partner details.",
+/** Profiles moved into each workspace. Old links keep working. */
+const PROFILE_PATHS: Record<string, string> = {
+  rider: "/ride/profile",
+  seller: "/sell/profile",
+  collection: "/collect/profile",
 };
-
-const ROLES: PartnerRole[] = ["rider", "seller", "collection"];
 
 export default async function PartnerProfileRoute({ params }: { params: Promise<{ role: string }> }) {
   const { role } = await params;
-  if (!ROLES.includes(role as PartnerRole)) notFound();
-  return <PartnerProfilePage role={role as PartnerRole} />;
+  if (!Object.hasOwn(PROFILE_PATHS, role)) notFound();
+  redirect(PROFILE_PATHS[role]);
 }

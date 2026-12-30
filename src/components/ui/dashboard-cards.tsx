@@ -8,7 +8,8 @@ import { AnimatedNumber } from "@/components/ui/dashboard-charts";
 
 export type DashTone = "blue" | "green" | "amber" | "violet";
 
-const TONE: Record<DashTone, { card: string; icon: string }> = {
+const TONE: Record<DashTone | "plain", { card: string; icon: string }> = {
+  plain: { card: "border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]", icon: "bg-[#EFF6F2] text-[#0F7A56]" },
   blue: { card: "border-[#D3E3F7] bg-[#F1F7FE]", icon: "bg-[#2A78D6] text-white" },
   green: { card: "border-[#CBE9DD] bg-[#EFFAF5]", icon: "bg-[#0F7A56] text-white" },
   amber: { card: "border-[#F5E0AE] bg-[#FFF9EA]", icon: "bg-[#F5B52E] text-[#3D2A00]" },
@@ -103,7 +104,8 @@ export function DashStat({
   hint: string;
   icon: ComponentType<{ className?: string }>;
   onClick?: () => void;
-  tone?: DashTone;
+  /** "plain" is the white card used in the business workspaces. */
+  tone?: DashTone | "plain";
   /** Tighter on phones, with the icon hidden, so three fit in a row. */
   compact?: boolean;
   /** For cards that act as a filter: outlines the card while its filter is on. */

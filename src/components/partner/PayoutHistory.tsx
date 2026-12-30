@@ -32,7 +32,7 @@ export function PayoutHistory() {
   }, []);
 
   return (
-    <PartnerCard className="space-y-4 sm:p-6">
+    <PartnerCard className="space-y-4 sm:p-5">
       <div>
         <h2 className="font-sans text-base font-bold text-[#111111]">Payouts</h2>
         <p className="mt-1 text-sm text-[#5D5952]">Paid to your payout account once the customer confirms receipt.</p>

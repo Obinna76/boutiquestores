@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
-import { Lock } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Lock, UserRound } from "lucide-react";
 import { useAccountStore } from "@/lib/store/account-store";
 import { fetchMyRider, updateMyRider } from "@/lib/riders/client";
 import { fetchMySeller, updateMyDiscount, updateMySeller } from "@/lib/sellers/client";
@@ -13,15 +13,12 @@ import type { CollectionOfficer, PayoutBankAccount, Rider, Seller } from "@/type
 import { PayoutAccountCard, PayoutAccountPrompt } from "@/components/partner/PayoutAccountCard";
 import { PayoutHistory } from "@/components/partner/PayoutHistory";
 import { DiscountSettingsCard } from "@/components/partner/DiscountSettingsCard";
-import { ErrorLine, NoticeLine, PartnerCard, PartnerHeader, StatusBadge, inputClass, labelClass } from "@/components/partner/ui";
+import { StatusBadge, inputClass, labelClass } from "@/components/partner/ui";
+import { Card, LoadProblem, MessagePanel, PageHead, Toast, WorkspaceSkeleton, primaryButton } from "@/components/partner/workspace";
+import { ShopLinkShare } from "@/components/sellers/ShopLinkShare";
+import { ShopPhotoCard } from "@/components/sellers/ShopPhotoCard";
 
 export type PartnerRole = "rider" | "seller" | "collection";
-
-const ROLE_TITLE: Record<PartnerRole, string> = {
-  rider: "Rider profile",
-  seller: "Seller profile",
-  collection: "Collection officer profile",
-};
 
 type WorkerRecord = Rider | Seller | CollectionOfficer;
 
@@ -136,7 +133,7 @@ async function saveRecord(role: PartnerRole, values: Record<string, string>): Pr
   return updateMyOfficer({ name: values.name, phone: values.phone, whatsappNumber: values.whatsappNumber });
 }
 
-/** A worker's own profile: editable details on the left, locked store-managed details on the right. */
+/** A worker's own profile: what they can change on the left, payouts and store-managed details on the right. */
 export function PartnerProfilePage({ role }: { role: PartnerRole }) {
   const status = useAccountStore((s) => s.status);
   const openAuth = useAccountStore((s) => s.openAuth);
@@ -146,6 +143,10 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const closeToast = useCallback(() => {
+    setError(null);
+    setNotice(null);
+  }, []);
 
   useEffect(() => {
     if (status !== "signed_in") return;
@@ -169,26 +170,24 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
 
   if (status === "signed_out") {
     return (
-      <PartnerCard className="mx-auto max-w-md text-center">
-        <h1 className="text-sm text-[#4D4942]">Sign in to see and edit your profile.</h1>
-        <button type="button" onClick={() => openAuth()} className="mt-5 h-11 rounded-full bg-[#111111] px-6 text-xs font-semibold text-white">
+      <MessagePanel icon={UserRound} title="Sign in to see your profile" text="Your details, payout account and payouts are here once you sign in.">
+        <button type="button" onClick={() => openAuth("login")} className={primaryButton}>
           Sign in
         </button>
-      </PartnerCard>
+      </MessagePanel>
     );
   }
 
-  if (!loaded) return <p className="p-8 text-center text-sm text-[#6E6A63]">Loading your profile…</p>;
+  if (!loaded) return <WorkspaceSkeleton label="Loading your profile" />;
+  if (!record && error) return <LoadProblem message={error} />;
 
   if (!record) {
     return (
-      <PartnerCard className="mx-auto max-w-md space-y-3 text-center">
-        <p className="font-sans text-base font-bold">No {ROLE_TITLE[role].replace(" profile", "").toLowerCase()} record yet</p>
-        <p className="text-sm text-[#4D4942]">{error ?? "Apply first, then your profile will appear here."}</p>
-        <Link href={role === "rider" ? "/ride" : role === "seller" ? "/sell/dashboard" : "/collect"} className="inline-flex h-10 items-center rounded-full bg-[#111111] px-5 text-xs font-semibold text-white">
+      <MessagePanel icon={UserRound} title="No profile yet" text="Apply first. Your profile appears here afterwards.">
+        <Link href={role === "rider" ? "/ride" : role === "seller" ? "/sell/dashboard" : "/collect"} className={primaryButton}>
           Go to application
         </Link>
-      </PartnerCard>
+      </MessagePanel>
     );
   }
 
@@ -217,22 +216,53 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
     }
   }
 
+  const seller = role === "seller" ? (record as Seller) : null;
+  const payee = role === "collection" ? null : (record as Rider | Seller);
+
   return (
     <div className="space-y-6">
-      <PartnerHeader eyebrow={ROLE_TITLE[role]} title={described.name || "Your details"} subtitle={described.email}>
-        <div className="col-span-2 flex items-center gap-2 sm:col-span-4">
-          <StatusBadge status={described.status} />
-        </div>
-      </PartnerHeader>
+      <PageHead title={described.name || "Your profile"} subtitle={described.email} action={<StatusBadge status={described.status} />} />
+      {payee && <PayoutAccountPrompt bank={payee.bank} onSaved={onBankSaved} />}
+      <Toast error={error} notice={notice} onClose={closeToast} />
 
-      <ErrorLine message={error} />
-      <NoticeLine message={notice} />
+      <div className="grid items-start gap-4 lg:grid-cols-5">
+        <div className="space-y-4 lg:col-span-3">
+          <form onSubmit={handleSave}>
+            <Card title="Your details">
+              <div className="grid gap-4 sm:grid-cols-2">
+                {described.fields.map((field) => (
+                  <label key={field.key} className={`${labelClass} ${field.wide ? "sm:col-span-2" : ""}`}>
+                    {field.label}
+                    {field.type === "select" ? (
+                      <select className={inputClass} value={values[field.key] ?? ""} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}>
+                        <option value="">Choose…</option>
+                        {(field.options ?? []).map((o) => (
+                          <option key={o} value={o}>
+                            {o.charAt(0).toUpperCase() + o.slice(1)}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        className={inputClass}
+                        type={field.placeholder ? "tel" : "text"}
+                        value={values[field.key] ?? ""}
+                        placeholder={field.placeholder}
+                        onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}
+                      />
+                    )}
+                  </label>
+                ))}
+              </div>
+              <button type="submit" disabled={busy || !changed} className={`${primaryButton} mt-5 w-full sm:w-auto`}>
+                {busy ? "Saving…" : "Save changes"}
+              </button>
+            </Card>
+          </form>
 
-      {(role === "seller" || role === "rider") && (
-        <>
-          {role === "seller" && (
+          {seller && (
             <DiscountSettingsCard
-              saved={(record as Seller).discount}
+              saved={seller.discount}
               subject="your products"
               saveDiscount={async (input) => {
                 const updated = await updateMyDiscount(input);
@@ -241,76 +271,30 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
               }}
             />
           )}
-          <PayoutAccountPrompt bank={(record as Rider | Seller).bank} onSaved={onBankSaved} />
-          <PayoutAccountCard bank={(record as Rider | Seller).bank} onSaved={onBankSaved} />
-          <PayoutHistory />
-        </>
-      )}
+          {payee && <PayoutAccountCard bank={payee.bank} onSaved={onBankSaved} />}
+        </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <form onSubmit={handleSave} className="space-y-5 lg:col-span-2">
-          <PartnerCard className="space-y-5 sm:p-6">
-            <div>
-              <h2 className="font-sans text-base font-bold text-[#111111]">Your details</h2>
-              <p className="mt-1 text-xs text-[#6E6A63]">Changes show on your profile straight away.</p>
-            </div>
-            <div className="grid gap-5 sm:grid-cols-2">
-              {described.fields.map((field) => (
-                <label key={field.key} className={`${labelClass} ${field.wide ? "sm:col-span-2" : ""}`}>
-                  {field.label}
-                  {field.type === "select" ? (
-                    <select className={inputClass} value={values[field.key] ?? ""} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}>
-                      <option value="">Choose…</option>
-                      {(field.options ?? []).map((o) => (
-                        <option key={o} value={o}>
-                          {o.charAt(0).toUpperCase() + o.slice(1)}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      className={inputClass}
-                      value={values[field.key] ?? ""}
-                      placeholder={field.placeholder}
-                      onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}
-                    />
-                  )}
-                </label>
-              ))}
-            </div>
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={busy || !changed}
-                className="h-11 rounded-full bg-[#111111] px-6 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-40"
-              >
-                {busy ? "Saving…" : "Save changes"}
-              </button>
-            </div>
-          </PartnerCard>
-        </form>
-
-        <PartnerCard className="space-y-4 sm:p-6">
-          <div className="flex items-center gap-2">
-            <Lock className="h-3.5 w-3.5 text-[#6E6A63]" aria-hidden />
-            <h2 className="font-sans text-base font-bold text-[#111111]">Managed by the store</h2>
-          </div>
-          <dl className="space-y-3 text-xs">
-            <div className="flex justify-between gap-3">
-              <dt className="text-[#6E6A63]">Email</dt>
-              <dd className="truncate font-medium text-[#111111]">{described.email}</dd>
-            </div>
-            {described.locked
-              .filter((row) => !!row.value)
-              .map((row) => (
-                <div key={row.label} className="flex justify-between gap-3">
-                  <dt className="text-[#6E6A63]">{row.label}</dt>
-                  <dd className="text-right font-medium text-[#111111]">{row.value}</dd>
-                </div>
-              ))}
-          </dl>
-          <p className="rounded-xl bg-[#F7F5F2] px-3 py-2.5 text-[11px] text-[#4D4942]">{described.lockNote}</p>
-        </PartnerCard>
+        <div className="space-y-4 lg:col-span-2">
+          {payee && <PayoutHistory />}
+          {seller && <ShopPhotoCard seller={seller} onChange={setRecord} />}
+          {seller?.status === "approved" && <ShopLinkShare />}
+          <Card title="Set by the store">
+            <dl className="space-y-3 text-sm">
+              {[{ label: "Email", value: described.email }, ...described.locked]
+                .filter((row) => !!row.value)
+                .map((row) => (
+                  <div key={row.label} className="flex justify-between gap-4">
+                    <dt className="shrink-0 text-[#6E6A63]">{row.label}</dt>
+                    <dd className="min-w-0 truncate text-right font-medium">{row.value}</dd>
+                  </div>
+                ))}
+            </dl>
+            <p className="mt-4 flex items-start gap-2 text-sm text-[#5D5952]">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              {described.lockNote}
+            </p>
+          </Card>
+        </div>
       </div>
     </div>
   );

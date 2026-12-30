@@ -39,6 +39,7 @@ export function AdminCentreBucketPanel({
   sellers,
   centers,
   handoverPath = "/api/admin/collection-buckets/handover",
+  onHandedOver,
 }: {
   stateId: string;
   orders: Order[];
@@ -46,6 +47,8 @@ export function AdminCentreBucketPanel({
   centers: Pick<CollectionCenterView, "stateId" | "deliveryDays">[];
   /** Where the bus-company hand-over is posted. Officers use their own route. */
   handoverPath?: string;
+  /** Called after a hand-over is saved, for pages whose orders do not update by themselves. */
+  onHandedOver?: () => void;
 }) {
   const [drafts, setDrafts] = useState<Record<string, { company: string; waybill: string }>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -124,6 +127,7 @@ export function AdminCentreBucketPanel({
         waybillNumber: draft.waybill,
       });
       setNotice(`${result.handed} package${result.handed === 1 ? "" : "s"} handed to ${draft.company.trim()}. Riders in ${stateName(bucket.destState)} can now accept them.`);
+      onHandedOver?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not hand the bucket over.");
     } finally {
@@ -136,18 +140,18 @@ export function AdminCentreBucketPanel({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-[#6E6A63]">
+        <p className="text-sm text-[#6E6A63]">
           {buckets.reduce((n, b) => n + b.waiting.length, 0)} waiting to hand over · {handed.length} handed
         </p>
         <button
           type="button"
           onClick={() => setShowHanded((v) => !v)}
           aria-pressed={showHanded}
-          className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-            showHanded ? "bg-brand text-white" : "bg-[#F4F1EC] text-[#111111] hover:bg-[#EFFAF5]"
+          className={`h-10 rounded-full border px-4 text-sm font-semibold transition ${
+            showHanded ? "border-brand bg-brand text-white" : "border-[#DED9D0] bg-white text-[#111111] hover:border-brand"
           }`}
         >
-          {showHanded ? "Back to buckets" : "Handed list"}
+          {showHanded ? "Back to waiting" : "Already handed over"}
         </button>
       </div>
 
@@ -166,7 +170,7 @@ export function AdminCentreBucketPanel({
         <div className="divide-y divide-[#ECE8E1] rounded-2xl border border-[#ECE8E1] bg-white">
           {handed.length === 0 && <p className="px-4 py-6 text-center text-sm text-[#6E6A63]">Nothing has been handed over yet.</p>}
           {handed.map((pkg) => (
-            <div key={`${pkg.orderId}:${pkg.sellerId}`} className="space-y-1 px-4 py-3 text-xs">
+            <div key={`${pkg.orderId}:${pkg.sellerId}`} className="space-y-1 px-4 py-3.5 text-sm">
               <p className="font-semibold text-[#111111]">
                 {pkg.orderCode} • {pkg.sellerName} • {pkg.buyerName}
               </p>
@@ -203,43 +207,43 @@ export function AdminCentreBucketPanel({
           return (
             <section key={bucket.key} className="space-y-3 rounded-2xl border border-[#ECE8E1] bg-white p-4">
               <header>
-                <h2 className="text-sm font-bold text-[#111111]">
+                <h2 className="font-sans text-base font-bold text-[#111111]">
                   To {stateName(bucket.destState)} · {label}
                   {bucket.date === today && <span className="ml-2 text-[11px] font-semibold text-emerald-700">Today</span>}
                 </h2>
-                <p className="text-[11px] text-[#6E6A63]">
+                <p className="text-sm text-[#6E6A63]">
                   {bucket.waiting.length} package{bucket.waiting.length === 1 ? "" : "s"}
                 </p>
               </header>
 
-              <ul className="divide-y divide-[#ECE8E1] text-xs">
+              <ul className="divide-y divide-[#ECE8E1] text-sm">
                 {bucket.waiting.map((pkg) => (
-                  <li key={`${pkg.orderId}:${pkg.sellerId}`} className="py-2 font-semibold text-[#111111]">
-                    {pkg.orderCode} • {pkg.sellerName} • {pkg.buyerName}
+                  <li key={`${pkg.orderId}:${pkg.sellerId}`} className="py-2.5 text-[#111111]">
+                    <span className="font-semibold">{pkg.orderCode}</span> · {pkg.sellerName} · for {pkg.buyerName}
                   </li>
                 ))}
               </ul>
 
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid gap-2 sm:grid-cols-2">
                 <input
                   value={draft.company}
                   onChange={(e) => updateDraft(bucket.key, { company: e.target.value })}
                   placeholder="Bus / transport company *"
                   aria-label="Bus or transport company"
-                  className="h-9 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-3 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
+                  className="h-11 min-w-0 rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-base sm:text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
                 />
                 <input
                   value={draft.waybill}
                   onChange={(e) => updateDraft(bucket.key, { waybill: e.target.value })}
                   placeholder="Waybill number (optional)"
                   aria-label="Waybill number"
-                  className="h-9 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-3 text-xs text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
+                  className="h-11 min-w-0 rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-base sm:text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => handOver(bucket)}
                   disabled={!ready || busy !== null}
-                  className="h-9 rounded-full bg-brand px-4 text-xs font-semibold text-white transition hover:bg-brand-hover disabled:opacity-40 sm:col-span-3"
+                  className="h-11 rounded-full bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-40 sm:col-span-2"
                 >
                   {busy === bucket.key ? "Handing over…" : "Hand to bus company"}
                 </button>

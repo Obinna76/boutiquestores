@@ -122,7 +122,7 @@ export function TrendChart({
           ))}
 
           {empty ? (
-            <p className="absolute inset-0 flex items-center justify-center text-sm text-[#6E6A63]">No sales in this period yet.</p>
+            <p className="absolute inset-0 flex items-center justify-center text-sm text-[#6E6A63]"><span className="bg-white px-3">No sales in this period yet.</span></p>
           ) : (
             <motion.div
               className="absolute -inset-1"

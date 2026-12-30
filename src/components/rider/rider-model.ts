@@ -1,4 +1,5 @@
 import { getClientAuth } from "@/lib/firebase/client";
+import { stateName } from "@/lib/constants/nigeria-states";
 
 export type RiderStatus = "available" | "to_pickup" | "transit" | "out" | "delivered";
 
@@ -59,11 +60,11 @@ export function groupBuckets(list: RiderPackage[]): RiderBucket[] {
 export function statusLabel(pkg: Pick<RiderPackage, "status">): string {
   switch (pkg.status) {
     case "available":
-      return "Waiting to be accepted";
+      return "Open";
     case "to_pickup":
-      return "Waiting to collect";
+      return "To collect";
     case "transit":
-      return "On the way";
+      return "With you";
     case "out":
       return "Out for delivery";
     case "delivered":
@@ -71,25 +72,53 @@ export function statusLabel(pkg: Pick<RiderPackage, "status">): string {
   }
 }
 
-/** Where the package is right now, in words. */
-export function currentPosition(pkg: RiderPackage): string {
+export function statusTone(pkg: Pick<RiderPackage, "status">): "todo" | "moving" | "done" {
+  if (pkg.status === "delivered") return "done";
+  return pkg.status === "transit" || pkg.status === "out" ? "moving" : "todo";
+}
+
+/** What the rider does next with this package. */
+export function nextStepOf(pkg: Pick<RiderPackage, "status">): string {
   switch (pkg.status) {
     case "available":
-      return pkg.kind === "handover" ? `Waiting at ${pkg.company ?? "the bus company"}` : `Waiting at ${pkg.shopName ?? "the shop"}`;
+      return "Accept to take this delivery";
     case "to_pickup":
-      return `Going to ${pkg.shopName ?? "the shop"}`;
+      return "Collect from the shop";
     case "transit":
-      return "With you, on the way";
+      return "Start the delivery";
     case "out":
-      return "Out for delivery";
+      return "Hand it to the buyer";
     case "delivered":
-      return "Delivered to the buyer";
+      return "Delivered";
   }
 }
 
-/** True while a rider is actively moving the package (drives the pulsing indicator). */
-export function isActive(pkg: Pick<RiderPackage, "status">): boolean {
-  return pkg.status === "out" || pkg.status === "transit";
+function joinPlace(...parts: (string | undefined)[]): string {
+  return parts.filter((part) => !!part?.trim()).join(", ");
+}
+
+export function shopPlace(pkg: RiderPackage): string {
+  return joinPlace(pkg.shopName, pkg.shopAddress) || "The shop";
+}
+
+export function buyerPlace(pkg: RiderPackage): string {
+  return joinPlace(pkg.address, stateLabel(pkg.buyerState)) || "No address given";
+}
+
+/** Where the rider is heading now: the shop until it is collected, then the buyer. */
+export function destinationOf(pkg: RiderPackage): string {
+  return pkg.kind === "shop" && (pkg.status === "to_pickup" || pkg.status === "available") ? shopPlace(pkg) : buyerPlace(pkg);
+}
+
+/** A state's name from its id. Text that is already a name is kept. */
+export function stateLabel(state: string | undefined): string {
+  return stateName(state) || state || "";
+}
+
+/** The rider's open deliveries, most advanced first: out for delivery, then on the way, then to collect. */
+export function openDeliveries(list: RiderPackage[]): RiderPackage[] {
+  const order: RiderStatus[] = ["out", "transit", "to_pickup"];
+  return list.filter((p) => order.includes(p.status)).sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
 }
 
 export function deliveryHref(pkg: Pick<RiderPackage, "orderId" | "sellerId">): string {

@@ -1,10 +1,9 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ClipboardList, Hourglass, UserRound } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { PayoutAccountPrompt } from "@/components/partner/PayoutAccountCard";
-import { PartnerHeader } from "@/components/partner/ui";
-import { useEffect, useState } from "react";
 import { AdminProductsPanel } from "@/components/admin/AdminProductsPanel";
 import {
   createSellerProductRequest,
@@ -16,178 +15,145 @@ import {
   setSellerVariantStockRequest,
   updateSellerProductRequest,
 } from "@/lib/sellers/client";
-import { SELLER_DELIVERY_LABELS, SELLER_DELIVERY_STEPS, sellerOrderStatusLabel } from "@/lib/sellers/delivery-steps";
-import { TrackingCard } from "@/components/ui/TrackingCard";
-import { DashNav, type DashNavItem } from "@/components/ui/dashboard-cards";
-import { DashMotion, FadeSection, Skeleton } from "@/components/ui/motion";
-import { ClipboardList, Home, Package } from "lucide-react";
+import { needsSeller, sellerOrderGroup, type SellerOrderGroup } from "@/lib/sellers/order-view";
+import { usePublishBadge } from "@/lib/store/workspace-badges";
 import { useAccountStore } from "@/lib/store/account-store";
 import { logOut } from "@/lib/firebase/account";
-import { SellerApplyForm } from "@/components/sellers/SellerApplyForm";
-import { SellerOverview } from "@/components/sellers/SellerOverview";
+import { DashMotion, FadeSection, Skeleton } from "@/components/ui/motion";
 import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
+import { PayoutAccountPrompt } from "@/components/partner/PayoutAccountCard";
+import { PartnerHeader, PillTabs } from "@/components/partner/ui";
+import {
+  Card,
+  Empty,
+  LoadProblem,
+  MessagePanel,
+  PageHead,
+  Toast,
+  WorkspaceSkeleton,
+  primaryButton,
+} from "@/components/partner/workspace";
+import { SellerApplyForm } from "@/components/sellers/SellerApplyForm";
+import { SellerOrderList } from "@/components/sellers/SellerOrderList";
+import { SellerOverview } from "@/components/sellers/SellerOverview";
 import type { Product, Seller } from "@/types/store";
 import type { SellerOrderView } from "@/lib/sellers/seller-orders";
-
-type Tab = "overview" | "products" | "orders";
 
 export function SellerDashboard() {
   const status = useAccountStore((s) => s.status);
   const isPartner = useAccountStore((s) => s.isPartner);
-  const [seller, setSeller] = useState<Seller | null>(null);
   const router = useRouter();
+  const params = useSearchParams();
+  const tabParam = params.get("tab");
+  const tab = tabParam === "orders" || tabParam === "products" ? tabParam : "overview";
 
-  /** After registration the seller lands on Settings, where the payout account lives. */
-  function handleSellerApplied(created: Seller) {
-    setSeller(created);
-    router.push("/business/profile/seller");
-  }
+  const [seller, setSeller] = useState<Seller | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [tab, setTab] = useState<Tab>("overview");
-  const [orders, setOrders] = useState<SellerOrderView[]>([]);
-  const [ordersLoaded, setOrdersLoaded] = useState(false);
+  const [sellerError, setSellerError] = useState<string | null>(null);
+  const [orders, setOrders] = useState<SellerOrderView[] | null>(null);
   const [ordersError, setOrdersError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!seller || seller.status !== "approved") return;
-    let active = true;
-    fetchSellerOrders()
-      .then((list) => active && setOrders(list))
-      .catch((err: unknown) => active && setOrdersError(err instanceof Error ? err.message : "Could not load orders."))
-      .finally(() => active && setOrdersLoaded(true));
-    return () => {
-      active = false;
-    };
-  }, [seller]);
-
-  const waitingCount = countWaitingForSeller(orders);
 
   useEffect(() => {
     if (status !== "signed_in") return;
     let active = true;
     fetchMySeller()
       .then((s) => active && setSeller(s))
-      .catch(() => active && setSeller(null))
+      .catch((err: unknown) => active && setSellerError(err instanceof Error ? err.message : "Could not load your shop."))
       .finally(() => active && setLoaded(true));
     return () => {
       active = false;
     };
   }, [status]);
 
-  if (status === "loading" || (status === "signed_in" && !loaded)) {
-    return <Shell><p className="text-sm text-[#6E6A63]">Loading…</p></Shell>;
+  const approved = seller?.status === "approved";
+  useEffect(() => {
+    if (!approved) return;
+    let active = true;
+    fetchSellerOrders()
+      .then((list) => active && setOrders(list))
+      .catch((err: unknown) => active && setOrdersError(err instanceof Error ? err.message : "Could not load your orders."));
+    return () => {
+      active = false;
+    };
+  }, [approved]);
+
+  usePublishBadge("orders", (orders ?? []).filter(needsSeller).length);
+
+  /** After registration the seller lands on their profile, where the payout account lives. */
+  function handleSellerApplied(created: Seller) {
+    setSeller(created);
+    router.push("/sell/profile");
   }
 
-  if (status === "signed_out") {
-    return (
-      <Shell>
-        <BusinessAuthCard businessType="seller" />
-      </Shell>
-    );
-  }
-
-  if (seller && seller.status !== "approved") {
-    return (
-      <Shell>
-        <p className="text-sm text-[#4D4942]">Your seller account is not approved yet, so the dashboard is not open.</p>
-        <Link
-          href="/sell"
-          className="mt-4 inline-flex h-11 items-center rounded-full bg-[#111111] px-6 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
-        >
-          View your application
-        </Link>
-      </Shell>
-    );
-  }
+  if (status === "signed_out") return <BusinessAuthCard businessType="seller" />;
+  if (status === "loading" || !loaded) return <WorkspaceSkeleton label="Loading your shop" />;
+  if (sellerError) return <LoadProblem message={sellerError} />;
 
   if (!seller) {
     if (!isPartner) {
       return (
-        <Shell>
-          <p className="text-sm text-[#4D4942]">
-            You are signed in with a customer account. Selling needs a registered business with a different email.
-          </p>
-          <button
-            type="button"
-            onClick={() => void logOut()}
-            className="mt-4 h-11 rounded-full bg-[#111111] px-6 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
-          >
-            Sign out to register a business
+        <MessagePanel icon={UserRound} title="This is a customer account" text="Selling needs a business account with a different email. Sign out, then register your business.">
+          <button type="button" onClick={() => void logOut()} className={primaryButton}>
+            Sign out
           </button>
-        </Shell>
+        </MessagePanel>
       );
     }
     return (
-      <Shell>
+      <div className="space-y-6">
         <PartnerHeader eyebrow="Seller application" title="Sell on 9ja Boutique Stores" subtitle="Fill in your business details and bank account. The admin approves each seller before you can post products." />
         <SellerApplyForm onSubmitted={handleSellerApplied} />
-      </Shell>
+      </div>
     );
   }
 
-  const navItems: DashNavItem<Tab>[] = [
-    { key: "overview", label: "Dashboard", icon: Home },
-    { key: "products", label: "Products", icon: Package },
-    { key: "orders", label: "Orders", icon: ClipboardList, badge: waitingCount, badgeLabel: `${waitingCount} orders waiting` },
-  ];
+  if (!approved) {
+    return (
+      <MessagePanel icon={Hourglass} title="Your shop is not open yet" text="The dashboard opens once your seller account is approved.">
+        <Link href="/sell" className={primaryButton}>
+          View your application
+        </Link>
+      </MessagePanel>
+    );
+  }
 
   return (
-    <Shell>
-      <DashMotion>
-        <PayoutAccountPrompt
-          bank={seller.bank}
-          onSaved={(bank) => setSeller((prev) => (prev ? { ...prev, bank } : prev))}
-        />
-        <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
-          <aside className="lg:sticky lg:top-24 lg:self-start">
-            <DashNav ariaLabel="Seller sections" items={navItems} active={tab} onSelect={setTab} animated />
-          </aside>
-
-          <div className="min-w-0">
-            <FadeSection key={tab}>
-              {tab === "overview" && (
-                <SellerOverview
-                  seller={seller}
-                  orders={orders}
-                  ordersLoaded={ordersLoaded}
-                  waitingCount={waitingCount}
-                  onOpenOrders={() => setTab("orders")}
-                  onOpenProducts={() => setTab("products")}
-                />
-              )}
-              {tab === "products" && (
-                <div className="space-y-4">
-                  <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">Products</h2>
-                  <SellerProductsTab sellerDiscount={seller.discount} />
-                </div>
-              )}
-              {tab === "orders" && (
-                <div className="space-y-4">
-                  <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">Orders</h2>
-                  <SellerOrdersTab orders={orders} loaded={ordersLoaded} error={ordersError} />
-                </div>
-              )}
-            </FadeSection>
-          </div>
-        </div>
-      </DashMotion>
-    </Shell>
+    <DashMotion>
+      <PayoutAccountPrompt bank={seller.bank} onSaved={(bank) => setSeller((prev) => (prev ? { ...prev, bank } : prev))} />
+      <FadeSection key={tab}>
+        {tab === "products" ? (
+          <SellerProductsTab sellerDiscount={seller.discount} />
+        ) : ordersError ? (
+          <LoadProblem message={ordersError} />
+        ) : !orders ? (
+          <WorkspaceSkeleton label="Loading your orders" />
+        ) : tab === "orders" ? (
+          <SellerOrdersTab orders={orders} />
+        ) : (
+          <SellerOverview seller={seller} orders={orders} />
+        )}
+      </FadeSection>
+    </DashMotion>
   );
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="space-y-6">{children}</div>;
 }
 
 function SellerProductsTab({ sellerDiscount }: { sellerDiscount: Seller["discount"] }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const closeError = useCallback(() => setError(null), []);
+  // "Add product" on the home page links here with add=1. It is dropped at once so a refresh does not reopen the form.
+  const addParam = useSearchParams().get("add");
+  const [startAdding] = useState(addParam === "1");
+  useEffect(() => {
+    if (addParam) window.history.replaceState(null, "", "/sell/dashboard?tab=products");
+  }, [addParam]);
 
   useEffect(() => {
     fetchSellerProducts()
       .then(setProducts)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load products."))
+      .catch((err: unknown) => setLoadError(err instanceof Error ? err.message : "Could not load products."))
       .finally(() => setLoading(false));
   }, []);
 
@@ -198,26 +164,23 @@ function SellerProductsTab({ sellerDiscount }: { sellerDiscount: Seller["discoun
     });
   }
 
+  if (loadError) return <LoadProblem message={loadError} />;
+
   return (
-    <div className="space-y-4">
-      <p className="rounded-xl bg-[#F7F5F2] px-4 py-3 text-xs text-[#4D4942]">
-        New and edited products are sent to the store for review. They appear in the shop once approved.
-      </p>
-      {error && (
-        <p role="alert" className="text-xs text-red-700">
-          {error}
-        </p>
-      )}
+    <div className="space-y-5">
+      <PageHead title="Products" subtitle="New and edited products appear in the shop once the store approves them." />
+      <Toast error={error} notice={null} onClose={closeError} />
       {loading ? (
-        <div className="space-y-3" aria-label="Loading products">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
+        <div className="space-y-3" role="status" aria-label="Loading products">
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
         </div>
       ) : (
         <AdminProductsPanel
           products={products}
           sellerMode
+          startAdding={startAdding}
           sellerDiscount={sellerDiscount}
           imagePurpose="seller-product"
           onAddProduct={async (product) => replaceProduct(await createSellerProductRequest(product))}
@@ -245,65 +208,44 @@ function SellerProductsTab({ sellerDiscount }: { sellerDiscount: Seller["discoun
   );
 }
 
-function SellerOrdersTab({
-  orders,
-  loaded,
-  error,
-}: {
-  orders: SellerOrderView[];
-  loaded: boolean;
-  error: string | null;
-}) {
-  if (!loaded) {
-    return (
-      <div className="space-y-3" aria-label="Loading orders">
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
-      </div>
-    );
-  }
-  if (orders.length === 0) {
-    return (
-      <p className="rounded-2xl border border-dashed border-[#DED9D0] p-6 text-center text-sm text-[#6E6A63]">
-        No orders with your products yet.
-      </p>
-    );
+type OrderFilter = "all" | SellerOrderGroup;
+
+const EMPTY_TEXT: Record<OrderFilter, [string, string]> = {
+  all: ["No orders yet", "Orders with your products show here."],
+  todo: ["All caught up", "Orders to pack or hand over show here."],
+  moving: ["Nothing on the way", "Orders you have packed or handed over show here."],
+  unpaid: ["No unpaid orders", "Orders waiting for the customer's payment show here."],
+  done: ["No finished orders", "Delivered and cancelled orders show here."],
+};
+
+function SellerOrdersTab({ orders }: { orders: SellerOrderView[] }) {
+  const show = useSearchParams().get("show");
+  const filter: OrderFilter = show !== null && Object.hasOwn(EMPTY_TEXT, show) ? (show as OrderFilter) : "all";
+  const count = (group: SellerOrderGroup) => orders.filter((o) => sellerOrderGroup(o) === group).length;
+  const shown = filter === "all" ? orders : orders.filter((o) => sellerOrderGroup(o) === filter);
+  const [title, text] = EMPTY_TEXT[filter];
+
+  // Replaces the address instead of adding to it, so Back leaves the list rather than undoing each filter.
+  function choose(next: OrderFilter) {
+    window.history.replaceState(null, "", `/sell/dashboard?tab=orders${next === "all" ? "" : `&show=${next}`}`);
   }
 
   return (
-    <div className="space-y-3">
-      {error && (
-        <p role="alert" className="text-xs text-red-700">
-          {error}
-        </p>
-      )}
-      <div className="space-y-3">
-        {orders.map((order) => {
-          const stage = order.readyToPack ? order.delivery.status : null;
-          return (
-            <TrackingCard
-              key={order.id}
-              compact
-              code={order.orderCode}
-              location={sellerOrderStatusLabel(order)}
-              status={stage ? SELLER_DELIVERY_LABELS[stage] : "awaiting payment"}
-              footer={new Date(order.createdAt).toLocaleDateString("en-NG")}
-              active={order.readyToPack && stage !== "delivered" && stage !== "cancelled"}
-              href={`/seller/orders/${order.id}`}
-            />
-          );
-        })}
-      </div>
+    <div className="space-y-5">
+      <PageHead title="Orders" />
+      <PillTabs
+        label="Filter orders"
+        value={filter}
+        onChange={choose}
+        tabs={[
+          { id: "all", label: "All", count: orders.length },
+          { id: "todo", label: "To do", count: count("todo") },
+          { id: "moving", label: "On the way", count: count("moving") },
+          { id: "unpaid", label: "Awaiting payment", count: count("unpaid") },
+          { id: "done", label: "Finished", count: count("done") },
+        ]}
+      />
+      <Card>{shown.length === 0 ? <Empty icon={ClipboardList} title={title} text={text} /> : <SellerOrderList orders={shown} />}</Card>
     </div>
   );
 }
-
-/** Orders the seller can act on now: payment confirmed and a next packing or handover step is open. */
-function countWaitingForSeller(orders: SellerOrderView[]): number {
-  return orders.filter((order) => {
-    const index = SELLER_DELIVERY_STEPS.indexOf(order.delivery.status);
-    const lastIndex = order.sameState ? SELLER_DELIVERY_STEPS.indexOf("packed") : SELLER_DELIVERY_STEPS.length - 1;
-    return order.readyToPack && index !== -1 && index < lastIndex;
-  }).length;
-}
-

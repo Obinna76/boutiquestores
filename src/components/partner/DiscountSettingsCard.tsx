@@ -102,11 +102,11 @@ export function DiscountSettingsCard({
   const color = tagColorOf(tagColor);
 
   return (
-    <PartnerCard className="space-y-5 sm:p-6">
+    <PartnerCard className="space-y-5 sm:p-5">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="font-sans text-base font-bold text-[#111111]">Discounts</h2>
-          <p className="mt-1 text-xs text-[#6E6A63]">
+          <p className="mt-1 text-sm text-[#6E6A63]">
             Show a sale price with the old price crossed out, and a tag such as &ldquo;{percent}% off&rdquo; on {subject}.
           </p>
         </div>
@@ -133,7 +133,7 @@ export function DiscountSettingsCard({
               type="button"
               disabled={busy}
               onClick={() => void chooseScope(true)}
-              className="h-11 rounded-full bg-[#111111] px-4 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-50"
+              className="h-11 rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
             >
               All my products
             </button>
@@ -230,7 +230,7 @@ export function DiscountSettingsCard({
               type="button"
               disabled={busy || !dirty}
               onClick={() => void save({ enabled: true, percent, tagColor }, "Your discount is saved.")}
-              className="h-10 rounded-full bg-[#111111] px-5 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-40"
+              className="h-10 rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-40"
             >
               {busy ? "Saving…" : "Save discount"}
             </button>

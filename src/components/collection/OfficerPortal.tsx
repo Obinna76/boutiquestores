@@ -4,14 +4,16 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { getClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
-import { PartnerCard, PartnerHeader, StatusBadge } from "@/components/partner/ui";
+import { Hourglass } from "lucide-react";
+import { PartnerHeader } from "@/components/partner/ui";
+import { LoadProblem, MessagePanel, WorkspaceSkeleton, secondaryButton } from "@/components/partner/workspace";
 import { OfficerApplyForm } from "@/components/collection/OfficerApplyForm";
 import { fetchMyOfficer } from "@/lib/officers/client";
 import { stateName } from "@/lib/constants/nigeria-states";
 import type { CollectionOfficer } from "@/types/store";
 import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
 
-type Gate = "checking" | "signed_out" | "officer" | "applicant";
+type Gate = "error" | "checking" | "signed_out" | "officer" | "applicant";
 
 /** /collect: apply to run a state's centre, see the status, or go to your centre. */
 export function OfficerPortal() {
@@ -26,21 +28,26 @@ export function OfficerPortal() {
         setGate("signed_out");
         return;
       }
-      const result = await user.getIdTokenResult(true);
-      const record = await fetchMyOfficer().catch(() => null);
-      setOfficer(record);
-      if (result.claims.collectionOfficer === true && record?.status === "approved") {
-        router.replace(`/collect/${record.state}`);
-        setGate("officer");
-        return;
+      try {
+        const result = await user.getIdTokenResult(true);
+        const record = await fetchMyOfficer();
+        setOfficer(record);
+        if (result.claims.collectionOfficer === true && record?.status === "approved") {
+          router.replace(`/collect/${record.state}`);
+          setGate("officer");
+          return;
+        }
+        setGate("applicant");
+      } catch {
+        setGate("error");
       }
-      setGate("applicant");
     });
   }, [router]);
 
   if (gate === "checking" || gate === "officer") {
-    return <p className="p-8 text-center text-sm text-[#6E6A63]">Opening your collection centre…</p>;
+    return <WorkspaceSkeleton label="Opening your collection centre" />;
   }
+  if (gate === "error") return <LoadProblem message="We could not check your officer account. Check your connection." />;
 
   if (gate === "signed_out") {
     return (
@@ -60,27 +67,19 @@ export function OfficerPortal() {
     );
   }
 
-  const message =
-    officer.status === "rejected"
-      ? "Your application was not approved. Contact the store for more information."
+  const centre = `${stateName(officer.state)} collection centre.`;
+  const [title, text] =
+    officer.status === "pending"
+      ? ["Application under review", `${centre} We will tell you when you are approved.`]
       : officer.status === "approved"
-        ? "Your application is approved. Sign out and sign back in to open your centre."
-        : "Your application is under review. We will tell you when you are approved.";
+        ? ["You are approved", "Sign out and sign back in to open your centre."]
+        : ["Application not approved", "Contact the store for more information."];
 
   return (
-    <div className="space-y-6">
-      <PartnerHeader eyebrow="Collection officer" title="Application" subtitle={`Collection centre: ${stateName(officer.state)}`} />
-      <PartnerCard className="mx-auto max-w-md space-y-3 text-center">
-        <StatusBadge status={officer.status} />
-        <p className="text-sm text-[#4D4942]">{message}</p>
-        <button
-          type="button"
-          onClick={() => isFirebaseClientConfigured() && signOut(getClientAuth())}
-          className="h-10 rounded-full border border-[#111111] px-5 text-xs font-semibold text-[#111111] hover:bg-[#111111] hover:text-white"
-        >
-          Sign out
-        </button>
-      </PartnerCard>
-    </div>
+    <MessagePanel icon={Hourglass} title={title} text={text}>
+      <button type="button" onClick={() => isFirebaseClientConfigured() && signOut(getClientAuth())} className={secondaryButton}>
+        Sign out
+      </button>
+    </MessagePanel>
   );
 }

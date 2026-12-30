@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy, MessageCircle } from "lucide-react";
+import { Check, Copy, ExternalLink } from "lucide-react";
 import { fetchMyShopSlug } from "@/lib/sellers/client";
-import { DashCard } from "@/components/ui/dashboard-cards";
+import { Card, primaryButton, secondaryButton } from "@/components/partner/workspace";
+import { Skeleton } from "@/components/ui/motion";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppLink";
 
 /**
  * The seller's public shop link with copy and WhatsApp share actions.
@@ -11,86 +13,74 @@ import { DashCard } from "@/components/ui/dashboard-cards";
  */
 export function ShopLinkShare() {
   const [slug, setSlug] = useState<string | null | undefined>(undefined);
-  const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
     fetchMyShopSlug()
       .then((value) => active && setSlug(value))
-      .catch(() => active && setSlug(null));
+      .catch(() => active && setFailed(true));
     return () => {
       active = false;
     };
   }, []);
 
   return (
-    <DashCard title="Your shop link">
-      {slug === undefined && <p className="text-sm text-[#6E6A63]">Loading your link…</p>}
-      {slug === null && <p className="text-sm text-[#6E6A63]">Your shop link appears once your shop is approved and live.</p>}
-      {slug && <ShareBody link={`${window.location.origin}/${slug}`} copied={copied} failed={failed} onCopy={setCopied} onFail={setFailed} />}
-    </DashCard>
+    <Card title="Your shop link">
+      {failed ? (
+        <p className="text-sm text-[#6E6A63]">Your link did not load. Refresh the page to try again.</p>
+      ) : slug === undefined ? (
+        <Skeleton className="h-24 w-full" />
+      ) : slug === null ? (
+        <p className="text-sm text-[#6E6A63]">Your link appears here once your shop is approved and live.</p>
+      ) : (
+        <ShareBody link={`${window.location.origin}/${slug}`} />
+      )}
+    </Card>
   );
 }
 
-function ShareBody({
-  link,
-  copied,
-  failed,
-  onCopy,
-  onFail,
-}: {
-  link: string;
-  copied: boolean;
-  failed: boolean;
-  onCopy: (value: boolean) => void;
-  onFail: (value: boolean) => void;
-}) {
+function ShareBody({ link }: { link: string }) {
+  const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   const message = `Shop with me on 9ja Boutique Stores: ${link}`;
 
   async function copyLink() {
-    onFail(false);
+    setFailed(false);
     try {
       await navigator.clipboard.writeText(link);
-      onCopy(true);
-      setTimeout(() => onCopy(false), 2000);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     } catch {
-      onFail(true);
+      setFailed(true);
     }
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2 rounded-full border border-[#E6E1D8] bg-[#FBFAF7] py-1.5 pl-4 pr-1.5">
-        <p className="min-w-0 flex-1 truncate text-sm text-[#111111]">{link}</p>
-        <button
-          type="button"
-          onClick={() => void copyLink()}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#111111] px-4 text-xs font-semibold text-white transition hover:bg-[#2A2A2A]"
-        >
-          {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
-          {copied ? "Copied" : "Copy"}
+    <div className="space-y-3">
+      <a
+        href={link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex h-11 items-center gap-2 rounded-xl bg-[#F7F5F2] px-3 text-sm font-medium text-[#111111] hover:bg-[#EFFAF5] focus-visible:outline-2 focus-visible:outline-brand"
+      >
+        <span className="min-w-0 flex-1 truncate">{link.replace(/^https?:\/\//, "")}</span>
+        <ExternalLink className="h-4 w-4 shrink-0 text-[#6E6A63]" aria-hidden />
+        <span className="sr-only">Open your shop in a new tab</span>
+      </a>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => void copyLink()} className={`${secondaryButton} px-3`}>
+          {copied ? <Check className="h-4 w-4 text-[#0F7A56]" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+          <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
         </button>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(message)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-[#25D366]/15 px-5 text-xs font-semibold text-[#0B6B3A] transition hover:bg-[#25D366]/25"
-        >
-          <MessageCircle className="h-4 w-4" aria-hidden />
-          Share on WhatsApp
+        <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className={`${primaryButton} px-3`}>
+          <WhatsAppIcon className="h-4 w-4" />
+          WhatsApp
         </a>
-        <p className="text-xs leading-relaxed text-[#6E6A63]">
-          WhatsApp does not let apps post to your Status. Share the link there, or paste it into your Status yourself.
-        </p>
       </div>
-
       {failed && (
-        <p role="alert" className="text-xs text-red-700">
-          Could not copy. Select the link and copy it manually.
+        <p role="alert" className="text-sm text-rose-800">
+          Could not copy. Press and hold the link to copy it.
         </p>
       )}
     </div>

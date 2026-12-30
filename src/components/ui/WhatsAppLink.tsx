@@ -10,9 +10,9 @@ export function WhatsAppIcon({ className = "h-4 w-4" }: { className?: string }) 
 }
 
 /**
- * Opens a WhatsApp chat with a seller. Shows a disabled note when no valid number is on file.
+ * Opens a WhatsApp chat with a seller. `large` is the full-width button used on workspace cards. Shows a disabled note when no valid number is on file.
  */
-export function WhatsAppLink({ href, label = "WhatsApp" }: { href: string | null; label?: string }) {
+export function WhatsAppLink({ href, label = "WhatsApp", large = false }: { href: string | null; label?: string; large?: boolean }) {
   if (!href) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DED9D0] px-3 py-1.5 text-[11px] font-semibold text-[#6E6A63]">
@@ -25,9 +25,13 @@ export function WhatsAppLink({ href, label = "WhatsApp" }: { href: string | null
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#1EBE5A]"
+      className={
+        large
+          ? "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-[#111111] transition hover:border-brand hover:bg-[#F6FAF8]"
+          : "inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#1EBE5A]"
+      }
     >
-      <WhatsAppIcon className="h-3.5 w-3.5" />
+      <WhatsAppIcon className={large ? "h-4 w-4 text-[#128C4B]" : "h-3.5 w-3.5"} />
       {label}
     </a>
   );

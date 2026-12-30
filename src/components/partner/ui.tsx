@@ -32,36 +32,34 @@ export function StatTile({ label, value, tone = "default" }: { label: string; va
   );
 }
 
+/** Filter chips for a list. On phones they scroll sideways instead of wrapping. */
 export function PillTabs<T extends string>({
+  label,
   tabs,
   value,
   onChange,
 }: {
+  label: string;
   tabs: { id: T; label: string; count?: number }[];
   value: T;
   onChange: (id: T) => void;
 }) {
   return (
-    <div role="tablist" className="flex flex-wrap gap-2">
+    <div role="group" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
       {tabs.map((tab) => {
         const active = tab.id === value;
         return (
           <button
             key={tab.id}
             type="button"
-            role="tab"
-            aria-selected={active}
+            aria-pressed={active}
             onClick={() => onChange(tab.id)}
-            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
-              active ? "bg-brand text-white" : "border border-[#DED9D0] bg-white text-[#111111] hover:bg-[#F7F5F2]"
+            className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+              active ? "border-brand bg-brand text-white" : "border-[#DED9D0] bg-white text-[#111111] hover:border-brand"
             }`}
           >
             {tab.label}
-            {tab.count !== undefined && tab.count > 0 && (
-              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${active ? "bg-white text-[#111111]" : "bg-rose-600 text-white"}`}>
-                {tab.count}
-              </span>
-            )}
+            {tab.count !== undefined && <span className={`tabular-nums ${active ? "text-lime" : "text-[#6E6A63]"}`}>{tab.count}</span>}
           </button>
         );
       })}
@@ -70,7 +68,7 @@ export function PillTabs<T extends string>({
 }
 
 export function PartnerCard({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-[#ECE8E1] bg-white p-4 sm:p-5 ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border border-[#E9E5DC] bg-white p-4 shadow-[0_1px_2px_rgba(17,17,17,0.04)] sm:p-5 ${className}`}>{children}</div>;
 }
 
 export function Section({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
@@ -125,5 +123,5 @@ export function NoticeLine({ message }: { message: string | null }) {
 }
 
 export const inputClass =
-  "mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none";
-export const labelClass = "block text-xs font-semibold text-[#111111]";
+  "mt-1.5 h-11 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-4 text-base font-normal text-[#111111] transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15 focus:outline-none sm:text-sm";
+export const labelClass = "block text-[13px] font-semibold text-[#111111]";
