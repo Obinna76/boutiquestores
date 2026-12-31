@@ -50,14 +50,14 @@ export function orderPaidToCustomer(input: { to: string; orderCode: string; tota
   const html = layout(
     "Payment received",
     `<p style="margin:0 0 12px">Thank you. We have received your payment for order <strong>${escapeHtml(input.orderCode)}</strong>.</p>${linesTable(input.lines)}<p style="margin:14px 0 0"><strong>Total: ${formatNaira(input.totalKobo)}</strong></p>`,
-    `${SITE_URL}/track-order`,
+    `${SITE_URL}/track`,
     "Track your order",
   );
   const body = text([
     `We have received your payment for order ${input.orderCode}.`,
     ...input.lines.map((l) => `${l.name} x${l.quantity}: ${formatNaira(l.lineKobo)}`),
     `Total: ${formatNaira(input.totalKobo)}`,
-    `Track your order: ${SITE_URL}/track-order`,
+    `Track your order: ${SITE_URL}/track`,
   ]);
   return { category: "orders", to: input.to, subject, html, text: body };
 }
@@ -167,12 +167,12 @@ export function orderStageToCustomer(input: {
   const html = layout(
     delivered ? "Delivered" : "Out for delivery",
     `<p style="margin:0 0 12px">${message}</p>`,
-    `${SITE_URL}/track-order`,
+    `${SITE_URL}/track`,
     "Track your order",
   );
   const body = text([
     delivered
-      ? `Your order ${input.orderCode} has been delivered. Please confirm receipt at ${SITE_URL}/track-order`
+      ? `Your order ${input.orderCode} has been delivered. Please confirm receipt at ${SITE_URL}/track`
       : `Your order ${input.orderCode} is out for delivery.`,
   ]);
   return { category: "orders", to: input.to, subject, html, text: body };

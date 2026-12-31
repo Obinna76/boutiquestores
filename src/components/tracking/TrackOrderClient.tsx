@@ -1,19 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PackageSearch, Search } from "lucide-react";
 import { fetchMyOrders, lookupOrder, saveTrackingSession } from "@/lib/tracking/order-lookup";
 import { useAccountStore } from "@/lib/store/account-store";
 import { TRACKING_STAGE_LABELS } from "@/lib/constants/store";
 import type { Order } from "@/types/store";
-import { OrderTrackingView } from "@/components/tracking/OrderTrackingView";
 import { orderTone } from "@/lib/tracking/order-tone";
 import { TrackingCard } from "@/components/ui/TrackingCard";
 
 export function TrackOrderClient() {
+  const router = useRouter();
   const [orderCode, setOrderCode] = useState("");
   const [phone, setPhone] = useState("");
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [notFoundError, setNotFoundError] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -40,21 +40,19 @@ export function TrackOrderClient() {
     event.preventDefault();
     setIsLoading(true);
     setLookupError(null);
+    setNotFoundError(false);
     try {
       const order = await lookupOrder(orderCode.trim(), phone.trim());
       saveTrackingSession({ orderCode: order.orderCode, phone: phone.trim() });
-      setSelectedOrder(order);
-      setNotFoundError(false);
+      // The button stays in its loading state until the order page opens.
+      router.push(`/orders/${order.id}`);
     } catch (error) {
-      setSelectedOrder(null);
       const message = error instanceof Error ? error.message : "";
       if (message === "Order not found.") {
         setNotFoundError(true);
       } else {
-        setNotFoundError(false);
         setLookupError(message || "Could not look up your order. Try again.");
       }
-    } finally {
       setIsLoading(false);
     }
   }
@@ -120,9 +118,9 @@ export function TrackOrderClient() {
         </div>
       </section>
 
-      {/* Tracking Result Area */}
+      {/* Signed-in orders and the not-found message */}
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10">
-        {signedIn && !selectedOrder && (
+        {signedIn && (
           <div className="mb-10">
             <h2 className="font-sans text-base font-bold text-[#111111]">Your orders</h2>
             {myOrdersError && (
@@ -167,7 +165,7 @@ export function TrackOrderClient() {
           </div>
         )}
 
-        {notFoundError ? (
+        {notFoundError && (
           <div className="mx-auto max-w-lg rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2] px-6 py-14 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#111111]">
               <PackageSearch className="h-5 w-5" />
@@ -183,9 +181,7 @@ export function TrackOrderClient() {
               with that phone number. Double-check both fields.
             </p>
           </div>
-        ) : selectedOrder ? (
-          <OrderTrackingView order={selectedOrder} />
-        ) : null}
+        )}
       </section>
     </main>
   );

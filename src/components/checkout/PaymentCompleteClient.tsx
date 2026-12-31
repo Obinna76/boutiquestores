@@ -61,7 +61,7 @@ export function PaymentCompleteClient({ orderCode, failed, refundDue = false }: 
               )}
               <div className="flex flex-col justify-center gap-3 sm:flex-row">
                 <Link
-                  href={success || refundDue ? "/track" : "/checkout"}
+                  href={success || refundDue ? (orderCode ? `/orders/${encodeURIComponent(orderCode.toLowerCase())}` : "/track") : "/checkout"}
                   className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-hover"
                 >
                   {success ? "Track my order" : refundDue ? "Get my refund" : "Back to checkout"}
