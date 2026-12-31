@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import { DashLoading } from "@/components/ui/motion";
 import { PageHead } from "@/components/partner/workspace";
 import Link from "next/link";
@@ -186,7 +187,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
     return (
       <div className="rounded-2xl border border-[#E9E5DC] bg-white p-6">
         <p className="text-sm text-[#111111]">{error ?? "This state does not have a collection centre."}</p>
-        <Link href="/admin?tab=ready_delivery" className="mt-4 inline-block text-sm font-semibold text-[#0F6A4B] underline underline-offset-4">
+        <Link href={adminPath("?tab=ready_delivery")} className="mt-4 inline-block text-sm font-semibold text-[#0F6A4B] underline underline-offset-4">
           Back to Ready for Delivery
         </Link>
       </div>
@@ -206,7 +207,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
       <PageHead
         title={`${center.stateName} delivery`}
         subtitle={`Delivery days from Lagos: ${dayLabel}`}
-        back={{ href: "/admin?tab=ready_delivery", label: "All states" }}
+        back={{ href: adminPath("?tab=ready_delivery"), label: "All states" }}
       />
 
       {error && (
@@ -275,7 +276,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
                   {bucket.packages.map((pkg) => (
                     <li key={`${pkg.orderId}:${pkg.sellerId}`} className="flex items-center gap-3 pr-4">
                       <Link
-                        href={`/admin/delivery/${stateId}/${pkg.orderId}/${pkg.sellerId}`}
+                        href={adminPath(`/delivery/${stateId}/${pkg.orderId}/${pkg.sellerId}`)}
                         className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-[#111111] transition hover:bg-[#F6FAF8]"
                       >
                         <span className="truncate">
@@ -305,7 +306,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
           {inTransitPackages.map((pkg) => (
             <div key={`${pkg.orderId}:${pkg.sellerId}`} className="flex items-center gap-3 pr-4">
               <Link
-                href={`/admin/delivery/${stateId}/${pkg.orderId}/${pkg.sellerId}`}
+                href={adminPath(`/delivery/${stateId}/${pkg.orderId}/${pkg.sellerId}`)}
                 className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 transition hover:bg-[#F6FAF8]"
               >
                 <span className="flex-1 truncate text-sm font-semibold text-[#111111]">
@@ -334,7 +335,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
           {deliveredTabPackages.map((pkg) => (
             <div key={`${pkg.orderId}:${pkg.sellerId}`} className="flex items-center gap-3 pr-4">
               <Link
-                href={`/admin/delivery/${stateId}/${pkg.orderId}/${pkg.sellerId}`}
+                href={adminPath(`/delivery/${stateId}/${pkg.orderId}/${pkg.sellerId}`)}
                 className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 transition hover:bg-[#F6FAF8]"
               >
                 <span className="flex-1 truncate text-sm font-semibold text-[#111111]">

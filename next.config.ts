@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
+import { parseSiteUrl } from "./src/lib/utils/site-url";
 
 const nextConfig: NextConfig = {
+  env: {
+    // On its own address, admin's pages do not repeat "/admin". See src/lib/utils/admin-path.ts and src/proxy.ts.
+    NEXT_PUBLIC_ADMIN_BASE: parseSiteUrl(process.env.ADMIN_SITE_URL) ? "" : "/admin",
+  },
   experimental: {
     turbopackPluginRuntimeStrategy: "forceWorkerThreads",
   },

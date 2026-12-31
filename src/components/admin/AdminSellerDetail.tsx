@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -33,7 +34,7 @@ import { getProductTotalStock } from "@/lib/utils/catalog";
 import { formatNaira } from "@/lib/utils/currency";
 import type { Order, Product, SellerStatus } from "@/types/store";
 
-const BACK = { href: "/admin?tab=sellers", label: "Sellers" };
+const BACK = { href: adminPath("?tab=sellers"), label: "Sellers" };
 
 const REVIEW: Record<NonNullable<Product["reviewStatus"]>, { label: string; tone: PillTone }> = {
   pending: { label: "Awaiting review", tone: "todo" },

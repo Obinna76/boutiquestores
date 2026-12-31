@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AccountInit } from "@/components/account/AccountInit";
+import { SiteAnalytics } from "@/components/layout/SiteAnalytics";
 import { BusinessLoginDialog } from "@/components/partner/BusinessLoginDialog";
 import { ADMIN_IS_SEPARATE } from "@/lib/constants/admin-site";
 
@@ -10,6 +11,7 @@ export default function BusinessAreaLayout({ children }: { children: ReactNode }
       <AccountInit refuseAdmins={ADMIN_IS_SEPARATE} />
       {children}
       <BusinessLoginDialog />
+      <SiteAnalytics />
     </>
   );
 }

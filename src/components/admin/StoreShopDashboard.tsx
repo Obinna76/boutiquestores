@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { ClipboardList, Package, Plus, ShoppingBag } from "lucide-react";
@@ -60,9 +61,9 @@ export function StoreShopDashboard() {
   // Dropped once the form has opened, so a refresh does not reopen it.
   const adding = tab === "products" && params.get("add") === "1";
   useEffect(() => {
-    if (adding && productsLoaded) window.history.replaceState(null, "", "/admin/shop?tab=products");
+    if (adding && productsLoaded) window.history.replaceState(null, "", adminPath("/shop?tab=products"));
   }, [adding, productsLoaded]);
-  const openTab = (id: Tab) => window.history.pushState(null, "", id === "overview" ? "/admin/shop" : `/admin/shop?tab=${id}`);
+  const openTab = (id: Tab) => window.history.pushState(null, "", id === "overview" ? adminPath("/shop") : adminPath(`/shop?tab=${id}`));
 
   const storeProducts = useMemo(() => products.filter((p) => !p.sellerId), [products]);
 
@@ -96,7 +97,7 @@ export function StoreShopDashboard() {
         title="My shop"
         subtitle="The store's own items, run the same way as a seller's shop."
         action={
-          <SectionLink href="/admin/shop?tab=products&add=1" className={primaryButton}>
+          <SectionLink href={adminPath("/shop?tab=products&add=1")} className={primaryButton}>
             <Plus className="h-4 w-4" aria-hidden />
             Add product
           </SectionLink>
@@ -116,11 +117,11 @@ export function StoreShopDashboard() {
               <p className="mt-1 text-sm text-white/75">Store items in paid orders</p>
             </section>
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-2">
-              <Metric label="Store orders" value={storeOrders.length} hint="With store items" icon={ShoppingBag} href="/admin/shop?tab=orders" />
-              <Metric label="Products" value={storeProducts.length} hint="Store items" icon={Package} href="/admin/shop?tab=products" />
+              <Metric label="Store orders" value={storeOrders.length} hint="With store items" icon={ShoppingBag} href={adminPath("/shop?tab=orders")} />
+              <Metric label="Products" value={storeProducts.length} hint="Store items" icon={Package} href={adminPath("/shop?tab=products")} />
             </div>
           </div>
-          <Card title="Low stock" count={lowStock.length > 0 ? lowStock.length : undefined} link={lowStock.length > 0 ? { href: "/admin/shop?tab=products", label: "Restock" } : undefined}>
+          <Card title="Low stock" count={lowStock.length > 0 ? lowStock.length : undefined} link={lowStock.length > 0 ? { href: adminPath("/shop?tab=products"), label: "Restock" } : undefined}>
             {lowStock.length === 0 ? (
               <p className="text-sm text-[#6E6A63]">Nothing is running low.</p>
             ) : (
@@ -159,7 +160,7 @@ export function StoreShopDashboard() {
       {tab === "discounts" && <DiscountSettingsCard saved={settings.discount} subject="the store's products" saveDiscount={saveStoreDiscount} />}
 
       {tab === "orders" && (
-        <Card title="Latest store orders" count={storeOrders.length} link={storeOrders.length > 0 ? { href: "/admin?tab=store_orders", label: "All store orders" } : undefined}>
+        <Card title="Latest store orders" count={storeOrders.length} link={storeOrders.length > 0 ? { href: adminPath("?tab=store_orders"), label: "All store orders" } : undefined}>
           {recentOrders.length === 0 ? (
             <Empty icon={ClipboardList} title="No store orders yet" text="Orders with the store's own items appear here." />
           ) : (

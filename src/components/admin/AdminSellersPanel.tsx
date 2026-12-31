@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -100,7 +101,7 @@ export function AdminSellersPanel({ products = [], notice }: Props) {
           return (
             <li key={seller.id}>
               <Link
-                href={`/admin/sellers/${encodeURIComponent(seller.id)}`}
+                href={adminPath(`/sellers/${encodeURIComponent(seller.id)}`)}
                 className="group flex items-center gap-4 rounded-2xl border border-[#E9E5DC] bg-white p-4 shadow-[0_1px_2px_rgba(17,17,17,0.04)] transition hover:border-[#9FD4BF] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 <span className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-[#EFEDE8] sm:w-24">

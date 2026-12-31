@@ -8,7 +8,7 @@ const beforeSend: BeforeSend = (event) => {
   return url ? { ...event, url } : null;
 };
 
-/** Counts visitors and page views in Vercel Web Analytics, without order codes or other private details. */
+/** Counts visitors and page views in Vercel Web Analytics, without order codes or other private details. Not used in admin. */
 export function SiteAnalytics() {
   return <Analytics beforeSend={beforeSend} />;
 }

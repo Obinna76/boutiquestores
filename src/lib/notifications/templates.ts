@@ -184,12 +184,12 @@ export function adminNewApplication(input: { to: string; role: ApplicantRole; ap
   const html = layout(
     `New ${label} application`,
     `<p style="margin:0 0 12px">${escapeHtml(input.applicantName || "An applicant")} (${escapeHtml(input.email)}) has applied as a ${label}. Review it in the admin dashboard.</p>`,
-    `${ADMIN_URL}/admin`,
+    ADMIN_URL,
     "Open admin dashboard",
   );
   const body = text([
     `${input.applicantName || "An applicant"} (${input.email}) has applied as a ${label}.`,
-    `Review it: ${ADMIN_URL}/admin`,
+    `Review it: ${ADMIN_URL}`,
   ]);
   return { category: "accounts", to: input.to, subject, html, text: body };
 }

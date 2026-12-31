@@ -1,7 +1,8 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams, useSelectedLayoutSegment } from "next/navigation";
 import { useEffect, useRef } from "react";
 import {
   AlertTriangle,
@@ -104,7 +105,7 @@ const BOTTOM_ITEMS: NavItem[] = [
 ];
 
 export function adminHref(tab: AdminTab): string {
-  return tab === "overview" ? "/admin" : `/admin?tab=${tab}`;
+  return tab === "overview" ? adminPath() : adminPath(`?tab=${tab}`);
 }
 
 /** The section named in the address, or the home section when it is missing or unknown. */
@@ -114,16 +115,13 @@ export function parseAdminTab(value: string | null): AdminTab {
 
 /** Which section a page belongs to, so an order or seller page keeps its section highlighted. */
 function useActiveSection(): AdminTab | "shop" {
-  const pathname = usePathname();
+  // The first folder under admin, such as "orders". Null on the home page. Read from the route, not the
+  // address, because the address has no /admin when admin runs on its own domain.
+  const folder = useSelectedLayoutSegment();
   const tab = parseAdminTab(useSearchParams().get("tab"));
-  if (pathname.startsWith("/admin/shop")) return "shop";
-  if (pathname.startsWith("/admin/orders")) return "orders";
-  if (pathname.startsWith("/admin/sellers")) return "sellers";
-  if (pathname.startsWith("/admin/riders")) return "riders";
-  if (pathname.startsWith("/admin/officers")) return "officers";
-  if (pathname.startsWith("/admin/collection")) return "collection";
-  if (pathname.startsWith("/admin/delivery")) return "ready_delivery";
-  return tab;
+  if (folder === "shop") return "shop";
+  if (folder === "delivery") return "ready_delivery";
+  return folder ? parseAdminTab(folder) : tab;
 }
 
 function Count({ value, quiet = false, label, className = "" }: { value: number | undefined; quiet?: boolean; label: string; className?: string }) {
@@ -152,7 +150,7 @@ export function AdminSideNav({ counts, onNavigate }: { counts: AdminCounts; onNa
   return (
     <nav ref={navRef} aria-label="Admin sections" className="space-y-6">
       <Link
-        href="/admin/shop"
+        href={adminPath("/shop")}
         onClick={onNavigate}
         aria-current={active === "shop" ? "page" : undefined}
         className="flex h-11 items-center gap-3 rounded-xl bg-lime px-3 text-sm font-semibold text-brand transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"

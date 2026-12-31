@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -308,7 +309,7 @@ const PAYOUT: Record<PayoutStatus, { label: string; tone: PillTone }> = {
 
 export function PayoutsCard({ payouts, error }: { payouts: Payout[] | null; error: string | null }) {
   return (
-    <Card title="Payouts" count={payouts?.length} link={{ href: "/admin?tab=payouts", label: "All payouts" }}>
+    <Card title="Payouts" count={payouts?.length} link={{ href: adminPath("?tab=payouts"), label: "All payouts" }}>
       {error ? (
         <p role="alert" className="text-sm text-red-700">{error}</p>
       ) : !payouts ? (

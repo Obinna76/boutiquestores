@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { AdminCollectionCentresPanel } from "@/components/admin/AdminCollectionCentresPanel";
@@ -48,7 +49,7 @@ export function AdminDashboardClient() {
   // "Add product" on the home page links here with add=1. It is dropped once the form has opened, so a refresh does not reopen it.
   const adding = tab === "products" && params.get("add") === "1";
   useEffect(() => {
-    if (adding && productsLoaded) window.history.replaceState(null, "", "/admin?tab=products");
+    if (adding && productsLoaded) window.history.replaceState(null, "", adminPath("?tab=products"));
   }, [adding, productsLoaded]);
 
   // Orders with at least one item the store posted itself (no seller). Delivery progress is set by hand.

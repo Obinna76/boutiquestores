@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import { ClipboardCheck, Clock, XCircle } from "lucide-react";
 import { PageHead } from "@/components/partner/workspace";
 import { DashStat } from "@/components/ui/dashboard-cards";
@@ -83,7 +84,7 @@ function row(officer: CollectionOfficer) {
   return (
     <PersonRow
       key={officer.id}
-      href={`/admin/officers/${encodeURIComponent(officer.id)}`}
+      href={adminPath(`/officers/${encodeURIComponent(officer.id)}`)}
       name={officer.name}
       line={`${stateName(officer.state) || officer.state} collection centre`}
       detail={[officer.whatsappNumber, officer.email].filter(Boolean).join(" · ")}

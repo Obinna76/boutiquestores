@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import { DashLoading } from "@/components/ui/motion";
 import { PageHead } from "@/components/partner/workspace";
 import Link from "next/link";
@@ -45,7 +46,7 @@ export function AdminDeliveryDetailPage({
   if (error) return <p role="alert" className="rounded-2xl bg-rose-50 p-4 text-sm text-rose-800">{error}</p>;
   if (!orders || !sellers) return <DashLoading label="Loading delivery" />;
 
-  const backHref = `/admin/delivery/${stateId}`;
+  const backHref = adminPath(`/delivery/${stateId}`);
 
   if (!order) {
     return (

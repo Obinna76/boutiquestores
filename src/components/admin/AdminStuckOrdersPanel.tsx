@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AlertTriangle, ChevronRight, Clock, PackageCheck } from "lucide-react";
@@ -65,7 +66,7 @@ export function AdminStuckOrdersPanel({ orders }: { orders: Order[] }) {
         {visible.map((item) => (
           <Link
             key={item.order.id}
-            href={`/admin/orders/${item.order.id}`}
+            href={adminPath(`/orders/${item.order.id}`)}
             className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#F6FAF8]"
           >
             <div className="min-w-0 flex-1">

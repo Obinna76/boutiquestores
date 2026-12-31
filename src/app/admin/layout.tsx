@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { AdminFrame } from "@/components/admin/AdminShell";
 
 export const metadata: Metadata = {
   title: "Store admin",
@@ -8,6 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** Shared by the sign-in page and the panel. The panel has its own layout, which checks access. */
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return <AdminFrame>{children}</AdminFrame>;
+  return <>{children}</>;
 }

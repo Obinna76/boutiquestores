@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged, signOut } from "firebase/auth";
@@ -24,7 +25,7 @@ export function AdminAuthGate({ children }: { children: ReactNode }) {
     const auth = getClientAuth();
     return onAuthStateChanged(auth, async (user) => {
       if (!user) {
-        router.replace("/admin/login");
+        router.replace(adminPath("/login"));
         return;
       }
       try {

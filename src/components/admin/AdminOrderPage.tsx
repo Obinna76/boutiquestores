@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import { PageHead, formatWhen } from "@/components/partner/workspace";
 import { DashLoading } from "@/components/ui/motion";
 import { useParams } from "next/navigation";
@@ -24,7 +25,7 @@ export function AdminOrderPage() {
       <PageHead
         title={order ? order.orderCode : "Order"}
         subtitle={order && `${order.customer.fullName} · placed ${formatWhen(order.createdAt)}`}
-        back={{ href: "/admin?tab=orders", label: "Orders" }}
+        back={{ href: adminPath("?tab=orders"), label: "Orders" }}
       />
 
       {!order && !ordersLoaded && (
