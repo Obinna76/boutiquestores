@@ -6,7 +6,7 @@ import { formatNaira } from "@/lib/utils/currency";
 import type { OrderRefund } from "@/types/store";
 
 const inputClass =
-  "mt-1.5 h-10 w-full rounded-xl border border-[#DED9D0] bg-white px-3 text-xs text-[#111111] focus:border-[#111111] focus:outline-none";
+  "mt-1.5 h-12 w-full rounded-xl border border-[#DED9D0] bg-white px-3 text-base font-normal text-[#111111] transition focus:border-[#0F7A56] focus:ring-2 focus:ring-[#0F7A56]/25 focus:outline-none sm:text-sm";
 
 const STATUS_TEXT: Record<Exclude<OrderRefund["status"], "awaiting_bank_details">, string> = {
   pending_admin_approval: "Bank details received. The store is reviewing your refund.",
@@ -27,7 +27,7 @@ export function RefundSection({
 }) {
   const [refunds, setRefunds] = useState(initialRefunds);
   return (
-    <div className="mt-4 space-y-3">
+    <section aria-label="Refunds" className="space-y-3 rounded-2xl border border-[#F5E0AE] bg-[#FFF9EA] p-4 sm:p-5">
       {refunds.map((refund) =>
         refund.status === "awaiting_bank_details" ? (
           <RefundForm
@@ -38,13 +38,13 @@ export function RefundSection({
             onSent={(updated) => setRefunds((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))}
           />
         ) : (
-          <div key={refund.id} className="rounded-xl bg-white p-4 text-xs text-[#4D4942]">
-            <p className="font-semibold text-[#111111]">Refund of {formatNaira(refund.amountKobo)}</p>
+          <div key={refund.id} className="text-sm text-[#4D4942]">
+            <p className="font-sans text-base font-bold text-[#111111]">Refund of {formatNaira(refund.amountKobo)}</p>
             <p className="mt-0.5">{STATUS_TEXT[refund.status]}</p>
           </div>
         ),
       )}
-    </div>
+    </section>
   );
 }
 
@@ -99,8 +99,8 @@ function RefundForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-xl bg-white p-4 text-xs text-[#4D4942]">
-      <p className="font-semibold text-[#111111]">Refund of {formatNaira(refund.amountKobo)} is ready</p>
+    <form onSubmit={handleSubmit} className="space-y-4 text-sm text-[#4D4942]">
+      <p className="font-sans text-base font-bold text-[#111111]">Refund of {formatNaira(refund.amountKobo)} is ready</p>
       <p>
         {refund.sellerId === ""
           ? "Your payment arrived after this order was cancelled."
@@ -145,7 +145,7 @@ function RefundForm({
       <button
         type="submit"
         disabled={busy}
-        className="h-10 rounded-full bg-[#111111] px-5 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-60"
+        className="h-12 w-full rounded-full bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60 sm:w-auto"
       >
         {busy ? "Sending…" : "Send bank details"}
       </button>

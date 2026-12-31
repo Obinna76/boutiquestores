@@ -2,187 +2,165 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PackageSearch, Search } from "lucide-react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { CurrentOrderCard, NoOrders, OrderRows } from "@/components/account/AccountOrders";
+import { TrackField, trackButtonClass } from "@/components/tracking/TrackField";
+import { DashCard, DashHero } from "@/components/ui/dashboard-cards";
+import { DashLoading, DashMotion, Stagger, StaggerItem } from "@/components/ui/motion";
+import { WhatsAppLink } from "@/components/ui/WhatsAppLink";
 import { fetchMyOrders, lookupOrder, saveTrackingSession } from "@/lib/tracking/order-lookup";
+import { isOrderFinished } from "@/lib/tracking/order-tone";
 import { useAccountStore } from "@/lib/store/account-store";
-import { TRACKING_STAGE_LABELS } from "@/lib/constants/store";
+import { buildWhatsAppUrl } from "@/lib/utils/whatsapp";
 import type { Order } from "@/types/store";
-import { orderTone } from "@/lib/tracking/order-tone";
-import { TrackingCard } from "@/components/ui/TrackingCard";
 
 export function TrackOrderClient() {
+  const authStatus = useAccountStore((s) => s.status);
+  return (
+    <main className="bg-canvas">
+      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8 lg:px-10">
+        <DashMotion>
+          <Stagger className="space-y-4 sm:space-y-5">
+            <StaggerItem>
+              <DashHero
+                as="h1"
+                eyebrow="Order tracking"
+                title="Where is my order?"
+                subtitle="Enter your order code and phone number to see where it is and who is bringing it."
+              />
+            </StaggerItem>
+            <StaggerItem>
+              <LookupForm />
+            </StaggerItem>
+            {authStatus === "signed_in" && (
+              <StaggerItem>
+                <MyOrders />
+              </StaggerItem>
+            )}
+            <StaggerItem className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+              {authStatus === "signed_out" && <LoginCard />}
+              <DashCard title="Can't find your order code?">
+                <p className="-mt-1 mb-4 text-sm text-[#5D5952]">
+                  It starts with OGB. Look in your payment email, or ask us and we will find it.
+                </p>
+                <WhatsAppLink large label="Ask on WhatsApp" href={buildWhatsAppUrl("Hello 9ja Boutique Stores! Please help me find my order code.")} />
+              </DashCard>
+            </StaggerItem>
+          </Stagger>
+        </DashMotion>
+      </div>
+    </main>
+  );
+}
+
+function LookupForm() {
   const router = useRouter();
   const [orderCode, setOrderCode] = useState("");
   const [phone, setPhone] = useState("");
-  const [notFoundError, setNotFoundError] = useState(false);
-  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: string; text: string } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const signedIn = useAccountStore((s) => s.status === "signed_in");
-  const [myOrders, setMyOrders] = useState<Order[] | null>(null);
-  const [myOrdersError, setMyOrdersError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!signedIn) return;
-    let cancelled = false;
-    fetchMyOrders()
-      .then((orders) => {
-        if (!cancelled) setMyOrders(orders);
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setMyOrdersError(error instanceof Error ? error.message : "Could not load your orders.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [signedIn]);
 
   async function handleLookup(event: React.FormEvent) {
     event.preventDefault();
     setIsLoading(true);
-    setLookupError(null);
-    setNotFoundError(false);
+    setError(null);
     try {
       const order = await lookupOrder(orderCode.trim(), phone.trim());
       saveTrackingSession({ orderCode: order.orderCode, phone: phone.trim() });
       // The button stays in its loading state until the order page opens.
       router.push(`/orders/${order.id}`);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      if (message === "Order not found.") {
-        setNotFoundError(true);
-      } else {
-        setLookupError(message || "Could not look up your order. Try again.");
-      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      setError(
+        message === "Order not found."
+          ? { title: "Order not found", text: "Check the code, and use the same phone number you gave at checkout." }
+          : { title: "We could not look up your order", text: message || "Please try again." },
+      );
       setIsLoading(false);
     }
   }
 
   return (
-    <main className="bg-surface">
-      <h1 className="sr-only">Track your order</h1>
-      {/* Editorial Warm-Stone Header Band */}
-      <section className="border-b border-[#ECE8E1] bg-[#F7F5F2] ">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-          
-
-          <div className="">
-            <p className="mt-2 max-w-xl text-xs leading-relaxed text-[#5D5952] sm:text-sm">
-              Enter your Order Code and checkout phone number to see where your
-              package is and who is delivering it.
-            </p>
-          </div>
-
-          {/* Rounded Lookup Bar */}
-          <form
-            onSubmit={handleLookup}
-            className="mt-7 grid gap-3 rounded-2xl border border-[#ECE8E1] bg-white p-3 shadow-xs sm:grid-cols-12"
-          >
-            <div className="relative sm:col-span-5">
-              <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#6E6A63]" />
-              <input
-                type="text"
-                required
-                value={orderCode}
-                onChange={(e) => setOrderCode(e.target.value)}
-                placeholder="Order Code (e.g. OGB-2026-7KQ4MX9T)"
-                aria-label="Order Code"
-                className="h-11 w-full rounded-xl bg-[#F7F5F2] pr-3 pl-10 font-mono text-xs font-semibold text-[#111111] uppercase placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:text-[#9E9990] focus:outline-none sm:text-sm"
-              />
+    <form onSubmit={handleLookup} className="rounded-2xl border border-[#E7E3DB] bg-white p-4 sm:p-5">
+      <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+        <TrackField code label="Order code" value={orderCode} onChange={setOrderCode} placeholder="OGB-2026-7KQ4MX9T" />
+        <TrackField label="Phone number" type="tel" autoComplete="tel" value={phone} onChange={setPhone} placeholder="08031234567" />
+        <button type="submit" disabled={isLoading} className={`${trackButtonClass} md:min-w-40`}>
+          {isLoading ? "Searching…" : "Track order"}
+          {isLoading ? <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : <ArrowRight className="h-4 w-4" aria-hidden />}
+        </button>
+      </div>
+      <AnimatePresence initial={false}>
+        {error && (
+          <motion.div key="error" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+            <div role="alert" className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-900">
+              <p className="font-semibold">{error.title}</p>
+              <p className="mt-0.5">{error.text}</p>
             </div>
-
-            <div className="sm:col-span-4">
-              <input
-                type="tel"
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Phone Number (e.g. 08031234567)"
-                aria-label="Checkout Phone Number"
-                className="h-11 w-full rounded-xl bg-[#F7F5F2] px-4 text-xs text-[#111111] placeholder:text-[#9E9990] focus:outline-none sm:text-sm"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="h-11 rounded-xl bg-brand px-6 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-brand-hover disabled:opacity-60 sm:col-span-3"
-            >
-              {isLoading ? "Searching…" : "Track Order"}
-            </button>
-          </form>
-          {lookupError && (
-            <p role="alert" className="mt-3 text-xs text-red-700">
-              {lookupError}
-            </p>
-          )}
-        </div>
-      </section>
-
-      {/* Signed-in orders and the not-found message */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10">
-        {signedIn && (
-          <div className="mb-10">
-            <h2 className="font-sans text-base font-bold text-[#111111]">Your orders</h2>
-            {myOrdersError && (
-              <p role="alert" className="mt-3 text-xs text-red-700">
-                {myOrdersError}
-              </p>
-            )}
-            {!myOrdersError && myOrders === null && (
-              <p className="mt-3 text-sm text-[#6E6A63]">Loading your orders…</p>
-            )}
-            {myOrders?.length === 0 && (
-              <p className="mt-3 rounded-2xl border border-dashed border-[#DED9D0] p-6 text-center text-sm text-[#6E6A63]">
-                You have no orders yet.
-              </p>
-            )}
-            {myOrders && myOrders.length > 0 && (
-              <div className="mt-4 space-y-3">
-                {myOrders.map((order) => {
-                  const tone = orderTone(order);
-                  return (
-                    <TrackingCard
-                      key={order.id}
-                      compact
-                      code={order.orderCode}
-                      subtitle={new Date(order.createdAt).toLocaleString("en-NG", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
-                      location={order.currentLocation}
-                      status={tone === "waiting" ? "Payment awaiting confirmation" : TRACKING_STAGE_LABELS[order.trackingStatus]}
-                      active={tone === "active"}
-                      tone={tone}
-                      href={`/orders/${order.id}`}
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          </motion.div>
         )}
+      </AnimatePresence>
+    </form>
+  );
+}
 
-        {notFoundError && (
-          <div className="mx-auto max-w-lg rounded-2xl border border-[#ECE8E1] bg-[#F7F5F2] px-6 py-14 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#111111]">
-              <PackageSearch className="h-5 w-5" />
-            </div>
-            <h2 className="mt-4 font-sans text-lg font-bold text-[#111111]">
-              Order Not Found
-            </h2>
-            <p className="mt-1.5 text-xs text-[#5D5952] sm:text-sm">
-              We couldn&apos;t match{" "}
-              <span className="font-mono font-semibold text-[#111111]">
-                {orderCode}
-              </span>{" "}
-              with that phone number. Double-check both fields.
-            </p>
-          </div>
-        )}
-      </section>
-    </main>
+/** The signed-in customer's orders: the newest one still on its way in full, then the rest as rows. */
+function MyOrders() {
+  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchMyOrders()
+      .then((loaded) => {
+        if (!cancelled) setOrders(loaded);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load your orders.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (error) {
+    return (
+      <DashCard title="Your orders">
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      </DashCard>
+    );
+  }
+  if (!orders) return <DashLoading label="Loading your orders" rows={2} />;
+
+  const current = orders.find((order) => order.trackingStatus !== "cancelled" && !isOrderFinished(order));
+  const rest = orders.filter((order) => order !== current);
+  return (
+    <div className="space-y-4 sm:space-y-5">
+      {current && <CurrentOrderCard order={current} />}
+      {(rest.length > 0 || !current) && (
+        <DashCard title={current ? "Your other orders" : "Your orders"} count={rest.length || undefined}>
+          {rest.length > 0 ? <OrderRows orders={rest} /> : <NoOrders />}
+        </DashCard>
+      )}
+    </div>
+  );
+}
+
+function LoginCard() {
+  const openAuth = useAccountStore((s) => s.openAuth);
+  return (
+    <DashCard title="Have an account?">
+      <p className="-mt-1 mb-4 text-sm text-[#5D5952]">Log in to see the orders you placed with it, no code needed.</p>
+      <button
+        type="button"
+        onClick={() => openAuth("login")}
+        className="inline-flex h-11 w-full items-center justify-center rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-[#111111] transition hover:border-brand hover:bg-[#F6FAF8]"
+      >
+        Log in
+      </button>
+    </DashCard>
   );
 }

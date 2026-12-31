@@ -1,5 +1,7 @@
-import type { DotTone } from "@/components/ui/TrackingCard";
 import type { Order } from "@/types/store";
+
+/** "active" is moving, "ready" is paid but not moving yet, "waiting" needs payment, "idle" is complete, "failed" is cancelled. */
+export type DotTone = "active" | "ready" | "waiting" | "idle" | "failed";
 
 /** True once the buyer has the order, or it was closed. */
 export function isOrderFinished(order: Order): boolean {
