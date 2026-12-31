@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { ArrowRight, Check, Link2, MessageCircle, ShieldCheck, Store, Users } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Link2, MessageCircle, ShieldCheck, Store, Users } from "lucide-react";
 import { DashMotion, FadeSection, Stagger, StaggerItem } from "@/components/ui/motion";
 import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
 import { STORE_INFO } from "@/lib/constants/store";
@@ -30,6 +30,7 @@ const PREPARE = ["Phone and WhatsApp number", "Shop name, address and state", "A
 
 export function SellLanding() {
   const [joining, setJoining] = useState(false);
+  const [introOpen, setIntroOpen] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
 
   function startRegister() {
@@ -51,7 +52,18 @@ export function SellLanding() {
                   <h1 className="mt-5 font-sans text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl">
                     Put your shop in front of buyers across Nigeria.
                   </h1>
-                  <p className="mt-4 max-w-md text-base text-white/85">
+                  {/* Below lg the intro folds under this button so the photo sits higher; on desktop it always shows. */}
+                  <button
+                    type="button"
+                    onClick={() => setIntroOpen((open) => !open)}
+                    aria-expanded={introOpen}
+                    aria-controls="sell-intro"
+                    aria-label="More about selling here"
+                    className="mt-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/60 text-ink shadow-[0_4px_14px_rgba(0,0,0,0.12)] backdrop-blur-xl transition hover:bg-white/80 active:scale-95 lg:hidden"
+                  >
+                    <ChevronDown className={`h-5 w-5 transition-transform ${introOpen ? "rotate-180" : ""}`} aria-hidden />
+                  </button>
+                  <p id="sell-intro" className={`mt-4 max-w-md text-base text-white/85 lg:block ${introOpen ? "block" : "hidden"}`}>
                     Register your business, post your products and get your own shop link. We handle the payments and the delivery
                     coordination, so you can focus on what you sell.
                   </p>
@@ -74,8 +86,8 @@ export function SellLanding() {
                     </a>
                   </div>
                 </div>
-                <div className="relative hidden aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white/10 lg:block">
-                  <Image src="/images/sell_landing.png" alt="A smiling seller photographing her clothes to post them online" fill sizes="560px" className="object-cover" />
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white/10">
+                  <Image src="/images/sell_landing.png" alt="A smiling seller photographing her clothes to post them online" fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
                 </div>
               </div>
             </section>

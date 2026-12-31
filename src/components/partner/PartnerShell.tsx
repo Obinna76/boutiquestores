@@ -15,6 +15,7 @@ import { fetchMyOfficer } from "@/lib/officers/client";
 import { isPrivateWorkspacePath } from "@/lib/business/workspaces";
 import { STORE_INFO } from "@/lib/constants/store";
 import { StatusBadge } from "@/components/partner/ui";
+import { greeting } from "@/components/partner/workspace";
 import { profileHref, WorkspaceBottomNav, WorkspaceSideNav, type WorkspaceRole as Role } from "@/components/partner/WorkspaceNav";
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -162,6 +163,80 @@ export function PartnerShell({ children, wide = false }: { children: React.React
   // While the profile loads, keep the sidebar's space so the page does not jump sideways.
   const sidebar = !!role && (!!nav || (status === "loading" && isPrivateWorkspacePath(pathname)) || (status === "signed_in" && !profile && !profileError && !profileLoaded));
 
+  // Sellers see their profile button, a greeting and their shop name on the left, in place of the store name.
+  const identityLeft = role === "seller" && status === "signed_in" && (!!profile || !profileLoaded);
+  const profileMenu = (
+    <div ref={menuRef} className="relative min-w-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="group flex max-w-full items-center gap-3 rounded-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white transition group-hover:bg-brand-hover">
+          {profile ? (
+            <span aria-hidden className="text-xs font-bold">{initialsOf(profile.name)}</span>
+          ) : (
+            <CircleUser className="h-5 w-5" aria-hidden />
+          )}
+        </span>
+        <span className="sr-only">Your profile</span>
+        {identityLeft && profile && (
+          <span className="min-w-0">
+            <span className="block truncate text-xs text-[#6E6A63]">{greeting()}</span>
+            <span className="block truncate font-sans text-base leading-tight font-extrabold tracking-tight">{profile.name}</span>
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className={`absolute ${identityLeft ? "left-0" : "right-0"} mt-2 w-72 overflow-hidden rounded-2xl border border-[#ECE8E1] bg-white shadow-xl`}>
+          <div className="border-b border-[#ECE8E1] bg-[#F7F5F2] px-4 py-4">
+            <p className="font-sans text-sm font-bold">{profile?.name ?? "Your profile"}</p>
+            <p className="mt-0.5 truncate text-[11px] text-[#6E6A63]">{user?.email}</p>
+            {profile?.status && (
+              <div className="mt-2">
+                <StatusBadge status={profile.status} />
+              </div>
+            )}
+          </div>
+          {role && (
+            <div className="border-b border-[#ECE8E1] px-4 py-3">
+              <Link
+                href={profileHref(role)}
+                onClick={() => setOpen(false)}
+                className="block rounded-full bg-brand px-4 py-2 text-center text-xs font-semibold text-white hover:bg-brand-hover"
+              >
+                View and edit profile
+              </Link>
+            </div>
+          )}
+          <dl className="space-y-2.5 px-4 py-4 text-xs">
+            {(profile?.rows ?? [])
+              .filter(([, value]) => !!value)
+              .map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-4">
+                  <dt className="text-[#6E6A63]">{label}</dt>
+                  <dd className="text-right font-medium text-[#111111]">{value}</dd>
+                </div>
+              ))}
+            {profileError && <p className="text-red-700">{profileError}</p>}
+          </dl>
+          <div className="border-t border-[#ECE8E1] px-4 py-3">
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="flex w-full items-center justify-center gap-2 rounded-full border border-[#111111] px-4 py-2 text-xs font-semibold text-[#111111] hover:bg-brand hover:text-white"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden />
+              Sign out
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-[#F7F5F2] text-[#111111]">
       {sidebar && (
@@ -195,78 +270,22 @@ export function PartnerShell({ children, wide = false }: { children: React.React
       <div className={sidebar ? "lg:pl-64" : ""}>
         <header className="sticky top-0 z-30 border-b border-[#ECE8E1] bg-white/95 backdrop-blur">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            <Link
-              href="/business"
-              className={`min-w-0 font-sans text-sm leading-tight font-extrabold tracking-tight ${sidebar ? "lg:invisible" : ""}`}
-            >
-              <span className="block truncate">9ja Boutique Stores</span>
-              <span className="block truncate text-xs font-medium tracking-normal text-[#6E6A63]">{role ? ROLE_LABEL[role] : "Business"}</span>
-            </Link>
+            {identityLeft ? (
+              profileMenu
+            ) : (
+              <Link
+                href="/business"
+                className={`min-w-0 font-sans text-sm leading-tight font-extrabold tracking-tight ${sidebar ? "lg:invisible" : ""}`}
+              >
+                <span className="block truncate">9ja Boutique Stores</span>
+                <span className="block truncate text-xs font-medium tracking-normal text-[#6E6A63]">{role ? ROLE_LABEL[role] : "Business"}</span>
+              </Link>
+            )}
 
             <div className="flex shrink-0 items-center gap-2">
           {role && <InstallAppButton appName={APP_LABEL[role]} />}
           {status === "signed_in" ? (
-            <div ref={menuRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setOpen((v) => !v)}
-                aria-label="Your profile"
-                aria-expanded={open}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-white transition hover:bg-brand-hover"
-              >
-                {profile ? (
-                  <span className="text-xs font-bold">{initialsOf(profile.name)}</span>
-                ) : (
-                  <CircleUser className="h-5 w-5" aria-hidden />
-                )}
-              </button>
-
-              {open && (
-                <div className="absolute right-0 mt-2 w-72 overflow-hidden rounded-2xl border border-[#ECE8E1] bg-white shadow-xl">
-                  <div className="border-b border-[#ECE8E1] bg-[#F7F5F2] px-4 py-4">
-                    <p className="font-sans text-sm font-bold">{profile?.name ?? "Your profile"}</p>
-                    <p className="mt-0.5 truncate text-[11px] text-[#6E6A63]">{user?.email}</p>
-                    {profile?.status && (
-                      <div className="mt-2">
-                        <StatusBadge status={profile.status} />
-                      </div>
-                    )}
-                  </div>
-                  {role && (
-                    <div className="border-b border-[#ECE8E1] px-4 py-3">
-                      <Link
-                        href={profileHref(role)}
-                        onClick={() => setOpen(false)}
-                        className="block rounded-full bg-brand px-4 py-2 text-center text-xs font-semibold text-white hover:bg-brand-hover"
-                      >
-                        View and edit profile
-                      </Link>
-                    </div>
-                  )}
-                  <dl className="space-y-2.5 px-4 py-4 text-xs">
-                    {(profile?.rows ?? [])
-                      .filter(([, value]) => !!value)
-                      .map(([label, value]) => (
-                        <div key={label} className="flex justify-between gap-4">
-                          <dt className="text-[#6E6A63]">{label}</dt>
-                          <dd className="text-right font-medium text-[#111111]">{value}</dd>
-                        </div>
-                      ))}
-                    {profileError && <p className="text-red-700">{profileError}</p>}
-                  </dl>
-                  <div className="border-t border-[#ECE8E1] px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={handleSignOut}
-                      className="flex w-full items-center justify-center gap-2 rounded-full border border-[#111111] px-4 py-2 text-xs font-semibold text-[#111111] hover:bg-brand hover:text-white"
-                    >
-                      <LogOut className="h-3.5 w-3.5" aria-hidden />
-                      Sign out
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+            !identityLeft && profileMenu
           ) : status === "signed_out" ? (
             <button
               type="button"
