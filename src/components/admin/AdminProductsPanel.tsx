@@ -13,6 +13,7 @@ import { productTypeName, typesForCategory } from "@/lib/constants/product-types
 import { CATEGORIES } from "@/lib/constants/store";
 import { AUDIENCE_LABEL, AUDIENCE_OPTIONS, categoryAudience, productAudience } from "@/lib/utils/audience";
 import { getProductTotalStock } from "@/lib/utils/catalog";
+import { MAX_PRODUCT_COLORS } from "@/lib/products/color-limit";
 import { MAX_PRODUCT_IMAGES, uploadProductImages, type UploadPurpose } from "@/lib/cloudinary/upload";
 import { nextRandomStock } from "@/lib/products/random-stock";
 import { detectClothColor } from "@/lib/products/detect-color";
@@ -543,8 +544,12 @@ export function AdminProductsPanel({
     syncVariants(next, selectedColors);
   }
 
+  const colorLimitReached = selectedColors.length >= MAX_PRODUCT_COLORS;
+
   function toggleColor(color: string) {
-    const next = selectedColors.some((c) => sameText(c, color))
+    const selected = selectedColors.some((c) => sameText(c, color));
+    if (!selected && colorLimitReached) return;
+    const next = selected
       ? selectedColors.filter((c) => !sameText(c, color))
       : [...selectedColors, color];
     setSelectedColors(next);
@@ -564,7 +569,7 @@ export function AdminProductsPanel({
 
   function addCustomColor() {
     const name = customColor.name.trim();
-    if (!name) return;
+    if (!name || colorLimitReached) return;
     const options = colorOptions.some((o) => sameText(o.name, name))
       ? colorOptions
       : [...colorOptions, { name, colorHex: customColor.colorHex }];
@@ -593,7 +598,7 @@ export function AdminProductsPanel({
     }
     // The poster may have chosen colours while the photos were being read.
     if (found.length === 0 || picksRef.current.colors.length > 0) return;
-    const colors = found.map((f) => f.name);
+    const colors = found.slice(0, MAX_PRODUCT_COLORS).map((f) => f.name);
     setSelectedColors(colors);
     syncVariants(picksRef.current.sizes, colors);
     setVariants((prev) =>
@@ -663,6 +668,10 @@ export function AdminProductsPanel({
           ? "Add a photo so we can pick the colour, or choose a colour yourself."
           : "We could not read a colour from your photo. Choose one yourself.",
       );
+      return;
+    }
+    if (selectedColors.length > MAX_PRODUCT_COLORS) {
+      setSaveError(`A product can have up to ${MAX_PRODUCT_COLORS} colours. Remove ${selectedColors.length - MAX_PRODUCT_COLORS} to save.`);
       return;
     }
     if (variants.length === 0) {
@@ -1269,7 +1278,7 @@ export function AdminProductsPanel({
             <div className="rounded-xl border border-[#E9E5DC] bg-white p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-[#111111]">
-                  Colours (tap to select)
+                  Colours (tap to select) · {selectedColors.length}/{MAX_PRODUCT_COLORS}
                 </p>
                 <div className="relative w-44">
                   <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6A63]" />
@@ -1296,8 +1305,9 @@ export function AdminProductsPanel({
                         key={option.name}
                         type="button"
                         onClick={() => toggleColor(option.name)}
+                        disabled={!on && colorLimitReached}
                         aria-pressed={on}
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                        className={`disabled:cursor-not-allowed disabled:opacity-40 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                           on
                             ? "border-brand bg-brand text-white"
                             : "border-[#DED9D0] bg-white text-[#111111] hover:border-[#0F7A56]"
@@ -1320,6 +1330,12 @@ export function AdminProductsPanel({
                   </p>
                 )}
               </div>
+
+              {colorLimitReached && (
+                <p role="status" className="mt-3 text-xs font-semibold text-amber-700">
+                  You can choose up to {MAX_PRODUCT_COLORS} colours. Remove one to pick another.
+                </p>
+              )}
 
               {autoPicked && selectedColors.length > 0 && (
                 <p className="mt-3 text-[11px] font-semibold text-amber-700">
@@ -1350,7 +1366,8 @@ export function AdminProductsPanel({
                 <button
                   type="button"
                   onClick={addCustomColor}
-                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[#DED9D0] px-3.5 text-[11px] font-semibold text-[#111111] hover:border-[#0F7A56]"
+                  disabled={colorLimitReached}
+                  className="disabled:cursor-not-allowed disabled:opacity-40 inline-flex h-9 items-center gap-1 rounded-full border border-[#DED9D0] px-3.5 text-[11px] font-semibold text-[#111111] hover:border-[#0F7A56]"
                 >
                   <Plus className="h-3 w-3" />
                   Add colour

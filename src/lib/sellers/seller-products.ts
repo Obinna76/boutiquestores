@@ -5,6 +5,7 @@ import { categoryAudience, productAudience } from "@/lib/utils/audience";
 import { PRODUCT_TYPE_SLUGS, typesForCategory } from "@/lib/constants/product-types";
 import type { CategorySlug, Product, ProductLabels, ProductType } from "@/types/store";
 import { getSellerById } from "@/lib/sellers/sellers";
+import { MAX_PRODUCT_COLORS, countColors } from "@/lib/products/color-limit";
 import { discountTagColorSchema } from "@/lib/sellers/schema";
 import { discountedKobo, type DiscountTagColorId } from "@/lib/utils/discount";
 import type { Seller } from "@/types/store";
@@ -58,7 +59,11 @@ export const sellerProductSchema = z.object({
   discountPercent: z.number().int().min(1, "Discount must be at least 1%.").max(90, "Discount can be at most 90%.").optional(),
   discountTagColor: discountTagColorSchema.optional(),
   images: z.array(imageSchema).min(1, "Upload at least one product photo.").max(6),
-  variants: z.array(variantSchema).min(1, "Add at least one size and colour.").max(200),
+  variants: z
+    .array(variantSchema)
+    .min(1, "Add at least one size and colour.")
+    .max(200)
+    .refine((list) => countColors(list.map((v) => v.color)) <= MAX_PRODUCT_COLORS, `Choose up to ${MAX_PRODUCT_COLORS} colours.`),
   tags: z.array(z.string().max(40)).max(20),
 });
 

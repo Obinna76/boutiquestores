@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node tests/run.mjs",
+    "trim:colors": "node --conditions=react-server --import=tsx scripts/trim-product-colors.ts",
     "test:email": "node --conditions=react-server --import=tsx scripts/test-email.ts"
   },
   "engines": {
