@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { OfficerPortal } from "@/components/collection/OfficerPortal";
 import { BusinessLanding } from "@/components/business/BusinessLanding";
-import { COLLECT_LANDING } from "@/components/business/landing-content";
 import { WorkspaceEntry } from "@/components/partner/WorkspaceEntry";
 
 export const metadata: Metadata = {
@@ -23,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function CollectPage() {
   return (
-    <WorkspaceEntry landing={<BusinessLanding content={COLLECT_LANDING} />}>
+    <WorkspaceEntry landing={<BusinessLanding type="collection officer" />}>
       <OfficerPortal />
     </WorkspaceEntry>
   );

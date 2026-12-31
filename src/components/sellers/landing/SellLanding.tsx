@@ -45,14 +45,14 @@ export function SellLanding() {
         <DashMotion>
           {/* Hero */}
           <FadeSection>
-            <section className="relative overflow-hidden rounded-3xl bg-[#0B3D2E] px-6 py-12 text-white sm:px-12 sm:py-16">
+            <section className="relative overflow-hidden rounded-3xl bg-[#0B3D2E] px-6 pt-72 pb-8 text-white sm:px-12 sm:pt-80 sm:pb-12 lg:py-16">
               <div className="grid items-center gap-10 lg:grid-cols-2">
-                <div>
+                <div className="relative z-10">
                   <p className="inline-flex rounded-full bg-lime px-3 py-1 text-xs font-bold text-[#0B3D2E]">Free to register</p>
                   <h1 className="mt-5 font-sans text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl">
                     Put your shop in front of buyers across Nigeria.
                   </h1>
-                  {/* Below lg the intro folds under this button so the photo sits higher; on desktop it always shows. */}
+                  {/* Below lg the intro folds under this button so it covers less of the photo; on desktop it always shows. */}
                   <button
                     type="button"
                     onClick={() => setIntroOpen((open) => !open)}
@@ -86,8 +86,10 @@ export function SellLanding() {
                     </a>
                   </div>
                 </div>
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white/10">
-                  <Image src="/images/sell_landing.png" alt="A smiling seller photographing her clothes to post them online" fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
+                {/* Below lg the photo is the card's background, faded to green behind the text; on desktop it sits beside it. */}
+                <div className="absolute inset-0 overflow-hidden lg:relative lg:inset-auto lg:aspect-[4/3] lg:w-full lg:rounded-2xl lg:bg-white/10">
+                  <Image src="/images/sell_landing.png" alt="A smiling seller photographing her clothes to post them online" fill sizes="(min-width: 1024px) 560px, 1080px" className="object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0B3D2E] from-35% via-[#0B3D2E]/80 via-60% to-transparent to-85% lg:hidden" aria-hidden />
                 </div>
               </div>
             </section>

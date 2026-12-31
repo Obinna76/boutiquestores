@@ -8,10 +8,14 @@ import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
 import { frostedIconButton } from "@/components/partner/duty";
 import { DashMotion, FadeSection, Stagger, StaggerItem } from "@/components/ui/motion";
 import { STORE_INFO } from "@/lib/constants/store";
-import type { LandingContent } from "@/components/business/landing-content";
+import { COLLECT_LANDING, RIDE_LANDING } from "@/components/business/landing-content";
+import { StepWalkthrough } from "@/components/business/landing/StepWalkthrough";
+
+const LANDINGS = { rider: RIDE_LANDING, "collection officer": COLLECT_LANDING };
 
 /** Landing page for a business type that is not free to start from scratch: rider or collection officer. */
-export function BusinessLanding({ content }: { content: LandingContent }) {
+export function BusinessLanding({ type }: { type: keyof typeof LANDINGS }) {
+  const content = LANDINGS[type];
   const [form, setForm] = useState<"join" | "login" | null>(null);
   const [introOpen, setIntroOpen] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
@@ -26,11 +30,11 @@ export function BusinessLanding({ content }: { content: LandingContent }) {
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
         <DashMotion>
           <FadeSection>
-            <section className="grid items-center gap-8 overflow-hidden rounded-3xl bg-[#0B3D2E] p-6 text-white sm:p-12 lg:grid-cols-2">
-              <div>
+            <section className="relative grid items-center gap-8 overflow-hidden rounded-3xl bg-[#0B3D2E] px-6 pt-72 pb-8 text-white sm:px-12 sm:pt-80 sm:pb-12 lg:grid-cols-2 lg:pt-12">
+              <div className="relative z-10">
                 <p className="inline-flex rounded-full bg-lime px-3 py-1 text-xs font-bold text-[#0B3D2E]">{content.eyebrow}</p>
                 <h1 className="mt-5 font-sans text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl">{content.title}</h1>
-                {/* Below lg the intro folds under this button so the photo sits higher; on desktop it always shows. */}
+                {/* Below lg the intro folds under this button so it covers less of the photo; on desktop it always shows. */}
                 <button
                   type="button"
                   onClick={() => setIntroOpen((v) => !v)}
@@ -61,18 +65,25 @@ export function BusinessLanding({ content }: { content: LandingContent }) {
                   </button>
                 </div>
               </div>
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white/10">
-                <Image src={content.image} alt={content.imageAlt} fill sizes="(max-width: 1024px) 100vw, 560px" className="object-cover" />
+              {/* Below lg the photo is the card's background, faded to green behind the text; on desktop it sits beside it. */}
+              <div className="absolute inset-0 overflow-hidden lg:relative lg:inset-auto lg:aspect-[4/3] lg:w-full lg:rounded-2xl lg:bg-white/10">
+                <Image src={content.image} alt={content.imageAlt} fill sizes="(min-width: 1024px) 560px, 1080px" className={`object-cover ${content.imageClass}`} />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B3D2E] from-35% via-[#0B3D2E]/80 via-60% to-transparent to-85% lg:hidden" aria-hidden />
               </div>
             </section>
           </FadeSection>
 
           <Stagger className="grid gap-3 sm:grid-cols-2">
-            {content.perks.map((perk) => (
-              <StaggerItem key={perk.title} className="h-full">
-                <div className="h-full rounded-2xl border border-[#ECE8E1] bg-white p-5">
-                  <h2 className="font-sans text-base font-bold text-[#111111]">{perk.title}</h2>
-                  <p className="mt-1 text-sm text-[#4D4942]">{perk.text}</p>
+            {content.perks.map(({ icon: Icon, title, text }) => (
+              <StaggerItem key={title} className="h-full">
+                <div className="flex h-full items-start gap-4 rounded-2xl border border-[#ECE8E1] bg-white p-5">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F1F7FE] text-[#1F5FA8]">
+                    <Icon className="h-5 w-5" aria-hidden />
+                  </span>
+                  <div>
+                    <h2 className="font-sans text-base font-bold text-[#111111]">{title}</h2>
+                    <p className="mt-1 text-sm text-[#4D4942]">{text}</p>
+                  </div>
                 </div>
               </StaggerItem>
             ))}
@@ -80,41 +91,46 @@ export function BusinessLanding({ content }: { content: LandingContent }) {
 
           <section className="rounded-3xl border border-[#ECE8E1] bg-[#FBFAF7] p-6 sm:p-10">
             <p className="text-xs font-semibold tracking-wider text-[#6E6A63] uppercase">How it works</p>
-            <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {content.steps.map((step, index) => (
-                <li key={step.title} className="rounded-2xl bg-white p-4">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B3D2E] text-xs font-bold text-lime">{index + 1}</span>
-                  <p className="mt-3 font-sans text-sm font-bold text-[#111111]">{step.title}</p>
-                  <p className="mt-1 text-xs text-[#4D4942]">{step.text}</p>
-                </li>
-              ))}
-            </ol>
+            <h2 className="mt-2 font-sans text-2xl font-extrabold tracking-tight text-[#111111] sm:text-3xl">{content.stepsTitle}</h2>
+            <div className="mt-8">
+              <StepWalkthrough steps={content.steps} />
+            </div>
           </section>
 
-          <div className={`grid gap-6 ${content.rules ? "lg:grid-cols-2" : ""}`}>
-            <section className="rounded-3xl bg-[#F6F4FD] p-6 sm:p-8">
-              <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">What to have ready</h2>
+          <section className="rounded-3xl border border-[#ECE8E1] bg-white p-6 sm:p-10">
+            <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">{content.appTitle}</h2>
+            <p className="mt-2 text-sm text-[#4D4942]">Tap the tabs to look around. This is an example.</p>
+            <div className="mt-6">{content.appPreview}</div>
+          </section>
+
+          <section className="grid gap-6 lg:grid-cols-2">
+            <div className="space-y-3">
+              <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">{content.extraTitle}</h2>
+              {content.extra}
+            </div>
+            <div className="rounded-3xl border border-[#ECE8E1] bg-white p-6 sm:p-8">
+              <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">The rules, plainly</h2>
               <ul className="mt-5 space-y-3 text-sm text-[#4D4942]">
-                {content.prepare.map((item) => (
-                  <li key={item} className="flex gap-3">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#4A3AA7]" aria-hidden /> <span>{item}</span>
+                {content.rules.map((rule) => (
+                  <li key={rule} className="flex gap-3">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden /> <span>{rule}</span>
                   </li>
                 ))}
               </ul>
-            </section>
-            {content.rules && (
-              <section className="rounded-3xl border border-[#ECE8E1] bg-white p-6 sm:p-8">
-                <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">The rules, plainly</h2>
-                <ul className="mt-5 space-y-3 text-sm text-[#4D4942]">
-                  {content.rules.map((rule) => (
-                    <li key={rule} className="flex gap-3">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden /> <span>{rule}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </div>
+            </div>
+          </section>
+
+          <section className="rounded-3xl bg-[#F6F4FD] p-6 sm:p-10">
+            <h2 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">What to have ready</h2>
+            <p className="mt-2 text-sm text-[#4D4942]">Registration takes a few minutes if you have these:</p>
+            <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+              {content.prepare.map((item) => (
+                <li key={item} className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 text-sm text-[#111111]">
+                  <Check className="h-4 w-4 shrink-0 text-[#4A3AA7]" aria-hidden /> {item}
+                </li>
+              ))}
+            </ul>
+          </section>
 
           <section ref={formRef} className="scroll-mt-6 space-y-4 rounded-3xl border border-[#ECE8E1] bg-white p-6 sm:p-10">
             {form ? (

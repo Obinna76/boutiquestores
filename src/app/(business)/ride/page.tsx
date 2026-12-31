@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { RiderDashboard } from "@/components/rider/RiderDashboard";
 import { BusinessLanding } from "@/components/business/BusinessLanding";
-import { RIDE_LANDING } from "@/components/business/landing-content";
 import { WorkspaceEntry } from "@/components/partner/WorkspaceEntry";
 
 export const metadata: Metadata = {
@@ -23,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function RidePage() {
   return (
-    <WorkspaceEntry landing={<BusinessLanding content={RIDE_LANDING} />}>
+    <WorkspaceEntry landing={<BusinessLanding type="rider" />}>
       <RiderDashboard />
     </WorkspaceEntry>
   );
