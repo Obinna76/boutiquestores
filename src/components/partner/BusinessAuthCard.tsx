@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useAccountStore } from "@/lib/store/account-store";
 import { describeAuthError, logInWithEmail, sendPasswordReset } from "@/lib/firebase/account";
+import { emailProblem } from "@/lib/validation/email";
 import { PartnerCard, ErrorLine, NoticeLine } from "@/components/partner/ui";
 
 type View = "login" | "join" | "reset";
@@ -64,7 +65,9 @@ export function BusinessAuthCard({
 
   async function handleJoin(event: FormEvent) {
     event.preventDefault();
-    setError(null);
+    const problem = emailProblem(email);
+    setError(problem);
+    if (problem) return;
     setBusy(true);
     try {
       const response = await fetch("/api/partner/register", {
