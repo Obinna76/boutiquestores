@@ -5,6 +5,7 @@ import { settleDueReferrals } from "@/lib/referrals/referrals";
 import { finishMissingPayouts, retryDuePayouts } from "@/lib/payouts/payouts";
 import { completeDueOrders } from "@/lib/sellers/order-completion";
 import { alertAdmin, errorText } from "@/lib/notifications/admin-alert";
+import { weeklyImageCleanup } from "@/lib/cloudinary/cleanup";
 import { clearOldLimits } from "@/lib/utils/rate-limit";
 import { retryFailedNotifications } from "@/lib/notifications/notify";
 
@@ -25,6 +26,7 @@ const STEPS: [name: string, run: () => Promise<number>][] = [
   ["Pay referral rewards", settleDueReferrals],
   ["Send failed emails again", () => retryFailedNotifications()],
   ["Remove old request counters", clearOldLimits],
+  ["Delete pictures unused for 15 days (Sundays)", () => weeklyImageCleanup()],
 ];
 
 /**

@@ -8,6 +8,7 @@ interface Ref {
   update: (data: Data) => Promise<void>;
   create: (data: Data) => Promise<void>;
   delete: () => Promise<void>;
+  listCollections: () => Promise<unknown[]>;
 }
 interface Snap {
   id: string;
@@ -97,6 +98,8 @@ function docRef(col: string, id = `auto${(autoId += 1)}`): Ref {
     },
     create: async (data) => makeCreate(ref, data)(),
     delete: async () => void table(col).delete(id),
+    // A nested collection is kept under its full path, such as "promotions/p1/recipients".
+    listCollections: async () => collectionsIn(`${col}/${id}/`),
   };
   return ref;
 }
@@ -133,9 +136,18 @@ function query(col: string, tests: ((data: Data) => boolean)[], max = Infinity) 
   };
 }
 
+const collectionRef = (col: string) => ({
+  ...query(col, []),
+  id: col.split("/").pop()!,
+  doc: (id?: string) => docRef(col, id),
+});
+const collectionsIn = (path: string) =>
+  [...store.keys()].filter((col) => col.startsWith(path) && !col.slice(path.length).includes("/")).map(collectionRef);
+
 let line: Promise<unknown> = Promise.resolve();
 const db = {
-  collection: (col: string) => ({ ...query(col, []), doc: (id?: string) => docRef(col, id) }),
+  collection: collectionRef,
+  listCollections: async () => collectionsIn(""),
   getAll: async (...refs: Ref[]) => refs.map(snapOf),
   batch: () => {
     const writes: Write[] = [];
