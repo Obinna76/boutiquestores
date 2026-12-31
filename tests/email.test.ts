@@ -21,6 +21,27 @@ test("common typing mistakes are caught", () => {
   }
 });
 
+test("misspelled providers get the right suggestion", () => {
+  const cases: Record<string, string> = {
+    "gmail.com": "gmaik gmial gmai gamil gnail gmal gmaill gmali ggmail gmil gmaii",
+    "yahoo.com": "yahoooo yaho yahooo yhoo yahho",
+    "hotmail.com": "hotmaul hotmial hotmai hotmil hotmaill",
+    "outlook.com": "outlokk outlok outloook outllook",
+    "icloud.com": "icloudd iclouddd iclud iclod icoud icloude",
+  };
+  for (const [right, names] of Object.entries(cases)) {
+    for (const name of names.split(" ")) {
+      assert.equal(emailProblem(`mean@${name}.com`), `This email looks wrong. Did you mean mean@${right}?`, name);
+    }
+  }
+});
+
+test("Nigerian addresses and real look-alikes are never questioned", () => {
+  for (const domain of ["jumia.com.ng", "cbn.gov.ng", "yahoo.com.ng", "ui.edu.ng", "mtn.ng", "abc.org.ng", "gtbank.com", "konga.com", "mail.com", "ymail.com", "email.com", "email.co", "fmail.com", "zmail.com", "cloud.com", "gmx.com", "live.com", "aol.com", "yahoo.community"]) {
+    assert.equal(emailProblem(`ada@${domain}`), null, domain);
+  }
+});
+
 test("real addresses are accepted", () => {
   for (const email of ["ada@gmail.com", " Ada.Obi+shop@Gmail.com ", "a@yahoo.com", "a@yahoo.co.uk", "a@ymail.com", "a@mail.com", "a@hotmail.co.uk", "a@hotmail.fr", "a@live.com", "a@outlook.fr", "a@boutiquestores.ng", "a@unn.edu.ng", "a@shop.company", "a@icloud.com", "a@proton.me"]) {
     assert.equal(emailProblem(email), null, email);
