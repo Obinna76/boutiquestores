@@ -56,10 +56,17 @@ async function fetchPublishedProductBySlug(
   return { ...(doc.data() as Omit<Product, "id">), id: doc.id } as Product;
 }
 
-/** Cached per slug, so repeat views of the same product cost no reads. */
+/**
+ * One product, taken from the cached list so product pages cost no reads of their own. A build renders every
+ * product page, and a read for each one can use up the daily quota and fail the deploy. Only a product missing
+ * from the list, such as one published in the last few minutes, is read directly. That is cached per slug.
+ */
 export async function getPublishedProductBySlug(
   slug: string,
 ): Promise<Product | undefined> {
+  const listed = (await getPublishedProducts()).find((product) => product.slug === slug);
+  if (listed) return listed;
+
   return unstable_cache(
     () => fetchPublishedProductBySlug(slug),
     ["published-product", slug],
