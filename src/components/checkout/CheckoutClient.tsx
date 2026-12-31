@@ -43,7 +43,7 @@ import {
   type CheckoutStepDef,
 } from "@/components/checkout/CheckoutSteps";
 import { DashHero } from "@/components/ui/dashboard-cards";
-import { DashMotion, FadeSection } from "@/components/ui/motion";
+import { DashMotion, FadeSection, Stagger, StaggerItem } from "@/components/ui/motion";
 
 /** Delivery to the buyer's address is the only option, and Paystack the only payment method. */
 const FULFILLMENT: FulfillmentType = "delivery";
@@ -59,7 +59,7 @@ const REVIEW = 2;
 const STEPS: readonly CheckoutStepDef[] = [
   { title: "Contact", description: "Who should we contact about this order?" },
   { title: "Delivery", description: "Where should we send your order?" },
-  { title: "Review", description: "Check your details, then pay securely with Paystack." },
+  { title: "Review", description: "Make sure everything is right, then pay." },
 ];
 
 type FieldErrors = Partial<Record<keyof CheckoutFormValues, string>>;
@@ -319,6 +319,9 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
       : previewFeeKobo === 0
         ? "Free"
         : formatNaira(previewFeeKobo);
+  // Until the fee is known, no amount may be shown as the final price. The server adds the fee either way.
+  const feeMissing = deliveryState !== "" && previewFeeKobo === null;
+  const walletCoversAll = dueKobo === 0 && !feeMissing;
   const deliveryLabel = `Delivery to ${stateName(deliveryState) || "your state"}`;
   const itemCount = items.reduce((count, item) => count + item.quantity, 0);
 
@@ -672,8 +675,8 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
           />
           <div className="mt-4 grid gap-6 sm:mt-6 lg:grid-cols-12 lg:items-start">
             <div className="min-w-0 space-y-4 lg:col-span-7">
-              {/* Phone: the order summary folds away above the step */}
-              <details className="group rounded-2xl border border-[#CBE9DD] bg-white lg:hidden">
+              {/* Phone: the order summary folds away above the step. Review shows it in full instead. */}
+              <details className={`group rounded-2xl border border-[#CBE9DD] bg-white lg:hidden ${isReview ? "hidden" : ""}`}>
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl bg-[#EFFAF5] px-5 py-4 [&::-webkit-details-marker]:hidden">
                   <span className="flex items-center gap-2 text-sm font-semibold text-[#0B5A40]">
                     <ShoppingBag className="h-4 w-4" aria-hidden />
@@ -691,6 +694,7 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
                     deliveryFeeLabel={deliveryFeeLabel}
                     totalKobo={totalKobo}
                     walletKobo={walletKobo}
+                    feeMissing={feeMissing}
                   />
                 </div>
               </details>
@@ -897,35 +901,30 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
 
                     {/* Review: the Paystack button sits here, at the end of the last step */}
                     {currentStep === REVIEW && (
-                      <div className="space-y-5">
-                        <div className="space-y-3">
-                          <ReviewSection
-                            title="Contact"
-                            icon={UserRound}
-                            tone="blue"
-                            onEdit={isSignedIn ? undefined : () => goToStep(CONTACT)}
-                          >
-                            <p className="font-semibold text-[#111111]">{resolvedName}</p>
+                      <Stagger className="space-y-6">
+                        <StaggerItem className="divide-y divide-[#ECE8E1]">
+                          <ReviewSection title="Deliver to" icon={MapPin} onEdit={() => goToStep(DELIVERY)}>
+                            <p className="text-[#111111]">{deliveryAddress}</p>
+                            <p>{stateName(deliveryState)}</p>
+                            {deliveryNote.trim() && <p>Note for the rider: {deliveryNote.trim()}</p>}
+                          </ReviewSection>
+                          <ReviewSection title="Contact" icon={UserRound} onEdit={isSignedIn ? undefined : () => goToStep(CONTACT)}>
+                            <p className="text-[#111111]">{resolvedName}</p>
                             <p>{resolvedPhone}</p>
                             {resolvedEmail && <p>{resolvedEmail}</p>}
                           </ReviewSection>
-                          <ReviewSection title="Delivery" icon={MapPin} tone="green" onEdit={() => goToStep(DELIVERY)}>
-                            <p className="font-semibold text-[#111111]">{stateName(deliveryState)}</p>
-                            <p>{deliveryAddress}</p>
-                            {deliveryNote.trim() && <p className="text-[#6E6A63] italic">“{deliveryNote.trim()}”</p>}
-                          </ReviewSection>
-                        </div>
+                        </StaggerItem>
 
                         {canUseWallet && wallet && (walletBalanceKobo > 0 || wallet.heldKobo > 0) && (
-                          <div className="rounded-2xl bg-[#4A3AA7] p-4 text-white sm:p-5">
+                          <StaggerItem className="rounded-2xl border border-[#CBE9DD] bg-[#EFFAF5] p-4">
                             {walletBalanceKobo > 0 && (
                               <label className="flex cursor-pointer items-center gap-3.5">
-                                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-lime text-brand">
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-lime">
                                   <Wallet className="h-5 w-5" aria-hidden />
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                  <span className="block text-sm font-bold">Use my wallet</span>
-                                  <span className="block text-sm text-white/85">
+                                  <span className="block text-sm font-bold text-[#111111]">Use my wallet</span>
+                                  <span className="block text-sm text-[#4D4942]">
                                     {walletKobo > 0
                                       ? `${formatNaira(walletKobo)} off this order`
                                       : `${formatNaira(walletBalanceKobo)} available`}
@@ -941,12 +940,14 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
                                 />
                                 <span
                                   aria-hidden
-                                  className="relative h-7 w-12 shrink-0 rounded-full bg-white/30 transition peer-checked:bg-lime peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white after:absolute after:top-1 after:left-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5 peer-checked:after:bg-brand"
+                                  className="relative h-7 w-12 shrink-0 rounded-full bg-[#8A857C] transition peer-checked:bg-[#0F7A56] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0F7A56] after:absolute after:top-1 after:left-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5"
                                 />
                               </label>
                             )}
                             {wallet.heldKobo > 0 && (
-                              <div className={`flex flex-wrap items-center gap-3 text-sm ${walletBalanceKobo > 0 ? "mt-4 border-t border-white/25 pt-4" : ""}`}>
+                              <div
+                                className={`flex flex-wrap items-center gap-3 text-sm text-[#4D4942] ${walletBalanceKobo > 0 ? "mt-4 border-t border-[#CBE9DD] pt-4" : ""}`}
+                              >
                                 <p className="min-w-0 flex-1 basis-52">
                                   {formatNaira(wallet.heldKobo)} of your wallet is in an order you have not paid for.
                                 </p>
@@ -954,60 +955,80 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
                                   type="button"
                                   onClick={() => void getHeldMoneyBack()}
                                   disabled={releasing || isSubmitting}
-                                  className="h-10 rounded-full bg-white px-4 text-xs font-semibold text-[#3A2D86] transition hover:bg-lime disabled:opacity-60"
+                                  className="h-11 rounded-full border border-[#0F7A56] bg-white px-4 text-sm font-semibold text-[#0B5A40] transition hover:bg-[#EFFAF5] disabled:opacity-60"
                                 >
                                   {releasing ? "Checking…" : "Cancel it and use the money"}
                                 </button>
                               </div>
                             )}
                             {walletNote && (
-                              <p role="alert" className="mt-3 text-sm">
+                              <p role="alert" className="mt-3 text-sm text-[#111111]">
                                 {walletNote}
                               </p>
                             )}
-                          </div>
+                          </StaggerItem>
                         )}
 
-                        <dl>
-                          <TotalRow label="Total to pay" totalKobo={dueKobo} />
-                        </dl>
+                        {/* Phone: what is being bought and the full price. On desktop the sidebar shows this. */}
+                        <StaggerItem className="border-t border-[#ECE8E1] pt-5 lg:hidden">
+                          <h3 className="font-sans text-base font-bold text-[#111111]">
+                            {itemCount} {itemCount === 1 ? "item" : "items"}
+                          </h3>
+                          <OrderSummary
+                            items={items}
+                            subtotalKobo={subtotalKobo}
+                            deliveryLabel={deliveryLabel}
+                            deliveryFeeLabel={deliveryFeeLabel}
+                            totalKobo={totalKobo}
+                            walletKobo={walletKobo}
+                            feeMissing={feeMissing}
+                          />
+                        </StaggerItem>
 
-                        {!isStoreOpen && (
-                          <p
-                            role="status"
-                            className="rounded-xl border border-[#F2D58A] bg-[#FFF9EA] px-4 py-3 text-sm text-[#6B4300]"
-                          >
-                            {STORE_CLOSED_MESSAGE}
+                        <StaggerItem className="space-y-4">
+                          <dl className="hidden lg:block">
+                            <TotalRow label="Total to pay" totalKobo={dueKobo} feeMissing={feeMissing} />
+                          </dl>
+
+                          {!isStoreOpen && (
+                            <p
+                              role="status"
+                              className="rounded-xl border border-[#F2D58A] bg-[#FFF9EA] px-4 py-3 text-sm text-[#6B4300]"
+                            >
+                              {STORE_CLOSED_MESSAGE}
+                            </p>
+                          )}
+
+                          {isStoreOpen && submitError && (
+                            <p
+                              role="alert"
+                              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+                            >
+                              {submitError}
+                            </p>
+                          )}
+
+                          <button type="submit" disabled={isSubmitting || !isStoreOpen} className={primaryButtonClass}>
+                            {!isSubmitting && <Lock className="h-4 w-4" aria-hidden />}
+                            {isSubmitting
+                              ? walletCoversAll
+                                ? "Placing your order…"
+                                : "Opening Paystack…"
+                              : !isStoreOpen
+                                ? "Closed for online orders"
+                                : walletCoversAll
+                                  ? "Pay with my wallet"
+                                  : feeMissing
+                                    ? "Pay with Paystack"
+                                    : `Pay ${formatNaira(dueKobo)} with Paystack`}
+                          </button>
+                          <p className="text-center text-xs text-[#6E6A63]">
+                            {walletCoversAll
+                              ? "Your wallet covers this order, so there is nothing else to pay."
+                              : "Pay by card, bank transfer or USSD on Paystack's secure page."}
                           </p>
-                        )}
-
-                        {isStoreOpen && submitError && (
-                          <p
-                            role="alert"
-                            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-                          >
-                            {submitError}
-                          </p>
-                        )}
-
-                        <button type="submit" disabled={isSubmitting || !isStoreOpen} className={primaryButtonClass}>
-                          {!isSubmitting && <Lock className="h-4 w-4" aria-hidden />}
-                          {isSubmitting
-                            ? dueKobo === 0
-                              ? "Placing your order…"
-                              : "Opening Paystack…"
-                            : !isStoreOpen
-                              ? "Closed for online orders"
-                              : dueKobo === 0
-                                ? "Pay with my wallet"
-                                : `Pay with Paystack · ${formatNaira(dueKobo)}`}
-                        </button>
-                        <p className="text-center text-xs text-[#6E6A63]">
-                          {dueKobo === 0
-                            ? "Your wallet covers this order, so there is nothing else to pay."
-                            : "You will be taken to Paystack's secure page to pay by card, bank transfer or USSD."}
-                        </p>
-                      </div>
+                        </StaggerItem>
+                      </Stagger>
                     )}
                   </FadeSection>
                 </div>
@@ -1030,6 +1051,7 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
                   deliveryFeeLabel={deliveryFeeLabel}
                   totalKobo={totalKobo}
                   walletKobo={walletKobo}
+                  feeMissing={feeMissing}
                 />
               </div>
               <TrustPoints />

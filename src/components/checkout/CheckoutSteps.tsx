@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import type { ComponentType, ReactNode } from "react";
-import { Check, Lock, Pencil } from "lucide-react";
+import { Check, Lock } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { formatNaira } from "@/lib/utils/currency";
 import type { CartItem } from "@/types/store";
 
@@ -100,6 +101,7 @@ export function OrderSummary({
   deliveryFeeLabel,
   totalKobo,
   walletKobo = 0,
+  feeMissing = false,
 }: {
   items: CartItem[];
   subtotalKobo: number;
@@ -108,6 +110,8 @@ export function OrderSummary({
   /** Before the wallet. */
   totalKobo: number;
   walletKobo?: number;
+  /** The delivery fee has not loaded, so the total says it is still to be added. */
+  feeMissing?: boolean;
 }) {
   return (
     <div>
@@ -150,50 +154,54 @@ export function OrderSummary({
           <dt className="min-w-0 truncate">{deliveryLabel}</dt>
           <dd className="shrink-0 font-medium text-[#111111]">{deliveryFeeLabel}</dd>
         </div>
-        {walletKobo > 0 && (
-          <div className="flex justify-between font-medium text-[#0B5A40]">
-            <dt>From your wallet</dt>
-            <dd>−{formatNaira(walletKobo)}</dd>
-          </div>
-        )}
-        <TotalRow label={walletKobo > 0 ? "Left to pay" : "Total"} totalKobo={totalKobo - walletKobo} />
+        <AnimatePresence initial={false}>
+          {walletKobo > 0 && (
+            <motion.div
+              key="wallet"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="flex justify-between overflow-hidden font-medium text-[#0B5A40]"
+            >
+              <dt>From your wallet</dt>
+              <dd>−{formatNaira(walletKobo)}</dd>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <TotalRow label={walletKobo > 0 ? "Left to pay" : "Total"} totalKobo={totalKobo - walletKobo} feeMissing={feeMissing} />
       </dl>
     </div>
   );
 }
 
 /** The highlighted total. Must sit inside a <dl>. */
-export function TotalRow({ label, totalKobo }: { label: string; totalKobo: number }) {
+export function TotalRow({ label, totalKobo, feeMissing = false }: { label: string; totalKobo: number; feeMissing?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl bg-[#EFFAF5] px-4 py-3.5 text-[#0B5A40]">
       <dt className="text-sm font-semibold">{label}</dt>
-      <dd className="text-xl font-extrabold">{formatNaira(totalKobo)}</dd>
+      <dd className="text-right text-xl font-extrabold tabular-nums">
+        {formatNaira(totalKobo)}
+        {feeMissing && <span className="block text-xs font-semibold">plus delivery</span>}
+      </dd>
     </div>
   );
 }
 
-const REVIEW_TONES = {
-  blue: "bg-[#DDEBFB] text-[#184F90]",
-  green: "bg-[#D9F2E7] text-[#0B5A40]",
-};
-
-/** One block of the Review step, with an Edit button that returns to the step it came from. */
+/** One row of the Review step, with an Edit button that returns to the step it came from. */
 export function ReviewSection({
   title,
   icon: Icon,
-  tone,
   onEdit,
   children,
 }: {
   title: string;
   icon: ComponentType<{ className?: string }>;
-  tone: keyof typeof REVIEW_TONES;
   onEdit?: () => void;
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-3.5 rounded-2xl border border-[#ECE8E1] p-4 sm:p-5">
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${REVIEW_TONES[tone]}`}>
+    <section className="flex items-start gap-3.5 py-4 first:pt-0 last:pb-0">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EFFAF5] text-[#0F7A56]">
         <Icon className="h-5 w-5" />
       </span>
       <div className="min-w-0 flex-1">
@@ -205,12 +213,11 @@ export function ReviewSection({
           type="button"
           onClick={onEdit}
           aria-label={`Edit ${title.toLowerCase()}`}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#CBE9DD] px-3.5 text-xs font-semibold text-[#0B5A40] transition hover:border-[#0F7A56] hover:bg-[#EFFAF5]"
+          className="-mt-2.5 -mr-3 inline-flex h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-[#0B5A40] underline-offset-4 transition hover:bg-[#EFFAF5] hover:underline focus-visible:outline-2 focus-visible:outline-[#0F7A56]"
         >
-          <Pencil className="h-3.5 w-3.5" aria-hidden />
           Edit
         </button>
       )}
-    </div>
+    </section>
   );
 }
