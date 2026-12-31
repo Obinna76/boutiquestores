@@ -17,7 +17,7 @@ import { DiscountTag } from "@/components/shop/DiscountTag";
 interface ProductCardProps {
   product: Product;
   showQuickSelect?: boolean;
-  /** For narrow cards on phones: smaller like button, no photo arrows, location under the name. No effect from tablets up. */
+  /** For narrow cards on phones: smaller like button, no photo arrows, location under the name. From tablets up, only the smaller discount tag and its position apply. */
   compact?: boolean;
 }
 
@@ -164,19 +164,36 @@ export function ProductCard({
             </p>
           )}
         </div>
-        <div className="mt-0.5 flex items-start justify-between gap-2 px-1">
-          <div className="flex min-w-0 flex-col">
+        {compact ? (
+          // Narrow cards: sale price on its own line, then the old price on the left and the tag on the right.
+          <div className="mt-0.5 flex flex-col pl-1 sm:pr-1">
             <span className="text-sm font-bold text-[#0B5A40]">
               {formatNaira(product.priceKobo)}
             </span>
             {discount && (
-              <span className="text-xs text-[#9E9990] line-through">
-                {formatNaira(discount.originalKobo)}
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5">
+                <span className="text-xs text-[#9E9990] line-through max-sm:text-[10px]">
+                  {formatNaira(discount.originalKobo)}
+                </span>
+                <DiscountTag percent={discount.percent} color={discount.color} small className="shrink-0" />
+              </div>
             )}
           </div>
-          {discount && <DiscountTag percent={discount.percent} color={discount.color} className="shrink-0" />}
-        </div>
+        ) : (
+          <div className="mt-0.5 flex items-start justify-between gap-2 px-1">
+            <div className="flex min-w-0 flex-col">
+              <span className="text-sm font-bold text-[#0B5A40]">
+                {formatNaira(product.priceKobo)}
+              </span>
+              {discount && (
+                <span className="text-xs text-[#9E9990] line-through">
+                  {formatNaira(discount.originalKobo)}
+                </span>
+              )}
+            </div>
+            {discount && <DiscountTag percent={discount.percent} color={discount.color} className="shrink-0" />}
+          </div>
+        )}
         {uniqueColors.length > 0 && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1">
             {uniqueColors.map((swatch) => {

@@ -157,72 +157,75 @@ export function SellerShopCatalogView({
           </p>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <AudienceTabs
-            tabs={tabs}
-            active={categoryAudience(category) ?? audience}
-            onSelect={(target) => openFilter(targetFilters(target))}
-          />
+        {/* Stays directly under the top nav while the items scroll. The filter panel is inside so it always opens in view. */}
+        <div className="sticky top-[var(--header-h,8rem)] z-30 mt-2 bg-surface py-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <AudienceTabs
+              tabs={tabs}
+              active={categoryAudience(category) ?? audience}
+              onSelect={(target) => openFilter(targetFilters(target))}
+            />
 
-          {/* Filters and sort share one bordered control, as on the shop page. */}
-          <div className="inline-flex h-12 items-center overflow-hidden rounded-full border border-[#CBE9DD] bg-white text-sm font-semibold whitespace-nowrap text-[#0B5A40]">
-            <button
-              type="button"
-              onClick={() => setFilterOpen((open) => !open)}
-              aria-expanded={filterOpen}
-              aria-controls="seller-filters"
-              className="inline-flex h-full items-center gap-2 pr-4 pl-5 transition hover:bg-[#EFFAF5]"
-            >
-              <SlidersHorizontal className="h-4 w-4" aria-hidden />
-              Filters
-              {filterCount > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-lime px-1 text-xs font-bold text-brand">
-                  {filterCount}
-                  <span className="sr-only"> active</span>
-                </span>
-              )}
-            </button>
-            <span className="h-5 w-px bg-[#CBE9DD]" aria-hidden />
-            <div className="relative h-full">
-              <select
-                aria-label="Sort items"
-                value={sort}
-                onChange={(event) => changeSort(event.target.value)}
-                className="h-full cursor-pointer appearance-none bg-transparent pr-10 pl-4 transition hover:bg-[#EFFAF5] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F7A56]"
+            {/* Filters and sort share one bordered control, as on the shop page. */}
+            <div className="inline-flex h-12 items-center overflow-hidden rounded-full border border-[#CBE9DD] bg-white text-sm font-semibold whitespace-nowrap text-[#0B5A40]">
+              <button
+                type="button"
+                onClick={() => setFilterOpen((open) => !open)}
+                aria-expanded={filterOpen}
+                aria-controls="seller-filters"
+                className="inline-flex h-full items-center gap-2 pr-4 pl-5 transition hover:bg-[#EFFAF5]"
               >
-                {SORTS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2" />
+                <SlidersHorizontal className="h-4 w-4" aria-hidden />
+                Filters
+                {filterCount > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-lime px-1 text-xs font-bold text-brand">
+                    {filterCount}
+                    <span className="sr-only"> active</span>
+                  </span>
+                )}
+              </button>
+              <span className="h-5 w-px bg-[#CBE9DD]" aria-hidden />
+              <div className="relative h-full">
+                <select
+                  aria-label="Sort items"
+                  value={sort}
+                  onChange={(event) => changeSort(event.target.value)}
+                  className="h-full cursor-pointer appearance-none bg-transparent pr-10 pl-4 transition hover:bg-[#EFFAF5] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F7A56]"
+                >
+                  {SORTS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2" />
+              </div>
             </div>
           </div>
+
+          {filterOpen && (
+            <div
+              id="seller-filters"
+              role="group"
+              aria-label="Filter items"
+              className="mt-3 max-h-[min(70svh,calc(100svh-var(--header-h,8rem)-9rem))] overflow-y-auto rounded-3xl border border-[#CBE9DD] bg-surface"
+            >
+              <ProductFilterPanel
+                sizes={getUniqueSizes(variants)}
+                colors={getUniqueColors(variants)}
+                value={filters}
+                onApply={({ size, color, inStockOnly }) => {
+                  setFilterOpen(false);
+                  openFilter({ size: size || undefined, color: color || undefined, stock: inStockOnly ? "1" : undefined });
+                }}
+              />
+            </div>
+          )}
         </div>
 
         {types.length > 0 && (
-          <div className="mt-3">
+          <div className="mt-1">
             <ProductTypeLinks types={types} active={productType} hrefFor={typeHrefs} onSelect={(type) => openFilter({ type })} />
-          </div>
-        )}
-
-        {filterOpen && (
-          <div
-            id="seller-filters"
-            role="group"
-            aria-label="Filter items"
-            className="mt-4 max-h-[70svh] overflow-y-auto rounded-3xl border border-[#CBE9DD] bg-surface"
-          >
-            <ProductFilterPanel
-              sizes={getUniqueSizes(variants)}
-              colors={getUniqueColors(variants)}
-              value={filters}
-              onApply={({ size, color, inStockOnly }) => {
-                setFilterOpen(false);
-                openFilter({ size: size || undefined, color: color || undefined, stock: inStockOnly ? "1" : undefined });
-              }}
-            />
           </div>
         )}
 

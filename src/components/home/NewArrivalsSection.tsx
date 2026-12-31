@@ -77,7 +77,7 @@ export async function NewArrivalsSection() {
                   <div className="mt-4 hidden grid-cols-4 gap-4 lg:grid">
                     {items.map((product) => (
                       <div key={product.id} className="rounded-2xl bg-white p-2 pb-3">
-                        <ProductCard product={product} />
+                        <ProductCard product={product} compact />
                       </div>
                     ))}
                   </div>

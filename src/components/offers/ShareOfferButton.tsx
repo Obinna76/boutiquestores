@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Share2 } from "lucide-react";
 
 /** Shares an offer's own page: the native share sheet where available, otherwise copies the link. */
-export function ShareOfferButton({ path, title }: { path: string; title: string }) {
+export function ShareOfferButton({ path, title, className = "" }: { path: string; title: string; className?: string }) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
@@ -30,7 +30,7 @@ export function ShareOfferButton({ path, title }: { path: string; title: string 
     <button
       type="button"
       onClick={share}
-      className="inline-flex h-11 items-center gap-2 rounded-full border border-[#DED9D0] bg-white px-6 text-sm font-semibold text-ink transition hover:border-ink"
+      className={`inline-flex h-11 items-center gap-2 rounded-full border border-[#DED9D0] bg-white px-6 text-sm font-semibold text-ink transition hover:border-ink ${className}`}
     >
       <Share2 className="h-4 w-4" />
       {copied ? "Link copied" : "Share"}
