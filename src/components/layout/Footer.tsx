@@ -25,7 +25,7 @@ export function Footer() {
                 alt="9ja Boutique Stores"
                 width={1000}
                 height={648}
-                className="h-28 w-auto"
+                className="h-16 w-auto"
               />
             </Link>
             <p className="mt-3 max-w-md text-xs leading-relaxed text-ink-muted sm:text-sm">

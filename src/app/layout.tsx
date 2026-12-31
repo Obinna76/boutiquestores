@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   description: STORE_INFO.description,
   applicationName: "9ja Bshops",
   appleWebApp: { capable: true, title: "9ja Bshops", statusBarStyle: "default" },
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  icons: { apple: "/icons/app-icon-apple-180.png" },
   openGraph: {
     type: "website",
     locale: "en_NG",

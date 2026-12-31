@@ -5,7 +5,7 @@ import { WorkspaceLayout } from "@/components/partner/WorkspaceLayout";
 export const metadata: Metadata = {
   manifest: "/sell/manifest.webmanifest",
   icons: {
-    apple: "/icons/apple-touch-icon.png",
+    apple: "/icons/app-icon-apple-180.png",
   },
   appleWebApp: {
     capable: true,
