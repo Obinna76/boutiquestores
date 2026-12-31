@@ -30,6 +30,7 @@ import { previewDeliveryFeeKobo, useDeliveryTable } from "@/lib/collection/clien
 import { selectCartSubtotalKobo, useCartStore } from "@/lib/store/cart-store";
 import { fetchWallet, releaseHeldWallet, type WalletSummary } from "@/lib/referrals/client";
 import { walletSplit } from "@/lib/wallet/split";
+import { saveTrackingSession } from "@/lib/tracking/order-lookup";
 import { formatNaira } from "@/lib/utils/currency";
 import { buildTransferProofWhatsAppUrl } from "@/lib/utils/whatsapp";
 import { checkoutFormSchema, type CheckoutFormValues } from "@/lib/validation/checkout";
@@ -401,6 +402,8 @@ export function CheckoutClient({ originStates }: CheckoutClientProps) {
         setSubmitError(data.error ?? "We could not place your order. Please try again.");
         return;
       }
+      // Lets "Track my order" open the order directly, also for guests and after the trip to Paystack.
+      saveTrackingSession({ orderCode: data.order.orderCode, phone: parsed.data.phone });
       // A changed address or state is remembered on the account for next time. This must finish before the Paystack redirect,
       // because leaving the page cancels it. A failure or a slow connection never blocks the order.
       if ((addressChangedFromSaved || stateChangedFromSaved) && accountUser) {

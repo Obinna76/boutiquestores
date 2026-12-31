@@ -46,7 +46,7 @@ export async function lookupOrder(orderCode: string, phone: string): Promise<Ord
   return data.order;
 }
 
-/** Remembers the last successful lookup so the order detail page can reload it. */
+/** Remembers the order just placed or looked up, so the order page can open and reload without asking again. */
 export function saveTrackingSession(session: TrackingSession): void {
   try {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -61,6 +61,19 @@ export function getTrackingSession(): TrackingSession | null {
     return raw ? (JSON.parse(raw) as TrackingSession) : null;
   } catch {
     return null;
+  }
+}
+
+/** Pages that keep the remembered order: the order itself, and checkout, which leads to it. */
+const KEEPS_TRACKING = /^\/(orders|checkout)(\/|$)/;
+
+/** Call on every page view. Forgets the remembered order once the customer moves on to another page. */
+export function forgetTrackingOutsideOrder(pathname: string): void {
+  if (KEEPS_TRACKING.test(pathname)) return;
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Storage is unavailable, so nothing was remembered.
   }
 }
 

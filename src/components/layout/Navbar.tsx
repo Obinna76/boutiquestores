@@ -11,6 +11,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import { ShopMenu } from "@/components/layout/ShopMenu";
 import { ACCESSORY_MENU, SHOP_MENU } from "@/lib/utils/audience";
 import { recordPageView } from "@/lib/navigation/visit-trail";
+import { forgetTrackingOutsideOrder } from "@/lib/tracking/order-lookup";
 
 /** The same for everyone. The shop never links to the business or admin areas. */
 const NAV_LINKS = [
@@ -56,7 +57,10 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const isLanding = pathname === "/";
-  useEffect(() => recordPageView(pathname), [pathname]);
+  useEffect(() => {
+    recordPageView(pathname);
+    forgetTrackingOutsideOrder(pathname);
+  }, [pathname]);
   const cartCount = useCartStore(selectCartCount);
   const openDrawer = useCartStore((state) => state.openDrawer);
   const accountStatus = useAccountStore((state) => state.status);
