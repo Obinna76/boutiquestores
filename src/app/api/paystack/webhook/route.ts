@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getOrder, markOrderPaid } from "@/lib/checkout/payments";
+import { alertAdmin } from "@/lib/notifications/admin-alert";
 import { isValidWebhookSignature, verifyTransaction } from "@/lib/paystack/client";
 import { settlePayoutByReference } from "@/lib/payouts/payouts";
 import { amountDueKobo } from "@/lib/wallet/split";
@@ -36,7 +37,13 @@ export async function POST(request: Request) {
   try {
     const reference = event.data.reference;
     const order = await getOrder(reference.toLowerCase());
-    if (!order) return NextResponse.json({ received: true });
+    if (!order) {
+      await alertAdmin(`no-order:${reference}`, "A payment has no order", [
+        `Paystack received a payment with reference ${reference}, but there is no such order. It may have been deleted while the buyer was paying.`,
+        "Find it in your Paystack dashboard, then refund the buyer or place the order for them.",
+      ]);
+      return NextResponse.json({ received: true });
+    }
 
     // Confirm with Paystack before marking paid, and check the amount.
     const transaction = await verifyTransaction(reference);
@@ -46,6 +53,11 @@ export async function POST(request: Request) {
       transaction.currency === "NGN"
     ) {
       await markOrderPaid(order.id, reference);
+    } else if (transaction.status === "success") {
+      await alertAdmin(`wrong-amount:${reference}`, `Order ${order.orderCode} was paid with a different amount`, [
+        `Paystack received ${transaction.currency} ${transaction.amount / 100}, but the order needs NGN ${amountDueKobo(order) / 100}.`,
+        "The order is not marked as paid. Check it in your Paystack dashboard.",
+      ]);
     }
     return NextResponse.json({ received: true });
   } catch (error) {

@@ -51,7 +51,8 @@ export async function markPackageOutForDelivery(orderId: string, sellerId: strin
       trackingStatus: next.trackingStatus,
       currentLocation: next.currentLocation,
       trackingHistory: next.trackingHistory,
-      updatedAt: next.updatedAt,
+      // Always stamped, even when the order was already out for delivery with another package.
+      updatedAt: timestamp,
     });
   });
   await notifyOrderStage(orderId, "out_for_delivery").catch(() => undefined);

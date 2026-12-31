@@ -5,7 +5,7 @@ import { DashLoading } from "@/components/ui/motion";
 import { PageHead } from "@/components/partner/workspace";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { subscribeToAdminOrders } from "@/lib/data/admin-sync";
+import { useAdminStore } from "@/lib/store/admin-store";
 import { fetchAdminSellers } from "@/lib/sellers/client";
 import type { CollectionCenterView, DeliveryTableView } from "@/lib/collection/centers";
 import { FALLBACK_DEFAULTS, type DeliveryDefaults } from "@/lib/collection/fees";
@@ -22,7 +22,7 @@ import { buildSellerWhatsAppUrl } from "@/lib/utils/whatsapp";
 import { WhatsAppLink } from "@/components/ui/WhatsAppLink";
 import { AdminCentreBucketPanel } from "@/components/admin/AdminCentreBucketPanel";
 import { isWaitingForBucket } from "@/lib/collection/schedule";
-import type { Order, Seller } from "@/types/store";
+import type { Seller } from "@/types/store";
 
 type Tab = "confirm" | "submit" | "bucket";
 
@@ -38,7 +38,10 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
   const [allCenters, setAllCenters] = useState<CollectionCenterView[]>([]);
   const [defaults, setDefaults] = useState<DeliveryDefaults>(FALLBACK_DEFAULTS);
   const [sellers, setSellers] = useState<Seller[]>([]);
-  const [orders, setOrders] = useState<Order[] | null>(null);
+  // The admin frame already keeps the orders in sync, so this page shares them.
+  const allOrders = useAdminStore((s) => s.orders);
+  const ordersLoaded = useAdminStore((s) => s.ordersLoaded);
+  const orders = ordersLoaded ? allOrders : null;
   const [draft, setDraft] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -65,13 +68,6 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load this collection centre."))
       .finally(() => setLoading(false));
   }, [stateId]);
-
-  useEffect(() => {
-    return subscribeToAdminOrders(
-      (list) => setOrders(list),
-      (err) => setError(err.message),
-    );
-  }, []);
 
   // Tab 1: goods the seller has already brought to this centre, waiting for 9ja Boutique Stores to confirm.
   const awaiting: AwaitingGoods[] = useMemo(

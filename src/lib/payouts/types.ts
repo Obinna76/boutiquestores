@@ -17,8 +17,13 @@ export interface Payout {
   /** Paystack transfer fee taken from a seller's payout. Riders pay no fee; the store covers it. */
   feeKobo: number;
   status: PayoutStatus;
-  /** Paystack transfer reference. Unique, so Paystack refuses a second transfer for the same payout. */
+  /**
+   * Paystack transfer reference. Unique, so Paystack refuses a second transfer for the same try.
+   * It changes only after Paystack itself says the transfer failed, because a used reference is refused.
+   */
   reference: string;
+  /** How many transfers Paystack has reported as failed. Part of the reference. */
+  failedTransfers?: number;
   attempts: number;
   /** Why the payout is held, waiting for an account, or failed. */
   reason: string | null;
@@ -34,6 +39,9 @@ export const MAX_AUTO_PAYOUT_KOBO = 30_000_000;
 
 /** A new or changed bank account waits this long before any payout goes to it. */
 export const BANK_CHANGE_HOLD_MS = 24 * 60 * 60 * 1000;
+
+/** After this many transfers fail at Paystack, a payout waits for an admin. Each try can cost a fee. */
+export const MAX_FAILED_TRANSFERS = 3;
 
 /** Statuses the daily job retries. */
 export const RETRYABLE_STATUSES: PayoutStatus[] = ["queued", "held", "no_bank", "failed"];

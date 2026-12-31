@@ -6,7 +6,7 @@ import { PageHead } from "@/components/partner/workspace";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { subscribeToAdminOrders } from "@/lib/data/admin-sync";
+import { useAdminStore } from "@/lib/store/admin-store";
 import { fetchAdminSellers } from "@/lib/sellers/client";
 import type { CollectionCenterView, DeliveryTableView } from "@/lib/collection/centers";
 import { postAdmin } from "@/lib/collection/admin-client";
@@ -18,7 +18,7 @@ import {
   outForDeliveryAt,
 } from "@/lib/collection/schedule";
 import { receivedAt } from "@/lib/tracking/received-at";
-import type { Order, Seller } from "@/types/store";
+import type { Seller } from "@/types/store";
 
 type Tab = "buckets" | "out" | "done";
 type PackageStatus = "waiting" | "handed" | "in_transit" | "out" | "delivered";
@@ -50,14 +50,16 @@ interface Bucket {
 /** One state's delivery page: buckets to send, packages out for delivery, and delivered or completed orders. */
 export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
   const [center, setCenter] = useState<CollectionCenterView | null>(null);
-  const [orders, setOrders] = useState<Order[] | null>(null);
+  // The admin frame already keeps the orders in sync, so this page shares them.
+  const allOrders = useAdminStore((s) => s.orders);
+  const ordersLoaded = useAdminStore((s) => s.ordersLoaded);
+  const orders = ordersLoaded ? allOrders : null;
   const [sellers, setSellers] = useState<Seller[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("buckets");
-  const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
     fetch("/api/collection-centers")
@@ -76,18 +78,9 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load sellers."));
   }, []);
 
-  useEffect(() => {
-    return subscribeToAdminOrders(
-      (list) => {
-        setOrders(list);
-        setNow(new Date());
-      },
-      (err) => setError(err.message),
-    );
-  }, []);
-
   const packages: DeliveryPackage[] = useMemo(() => {
     if (!orders || !center || !sellers) return [];
+    const now = new Date();
     const names = new Map(sellers.map((s) => [s.id, s.businessName]));
     const list: DeliveryPackage[] = [];
     for (const order of orders) {
@@ -137,7 +130,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
       }
     }
     return list;
-  }, [orders, sellers, center, stateId, now]);
+  }, [orders, sellers, center, stateId]);
 
   // Buckets hold only packages not yet in transit: the collective of all waybills for one delivery day.
   const buckets: Bucket[] = useMemo(() => {
@@ -195,7 +188,7 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
   }
 
   const dayLabel = center.deliveryDays.map((d) => WEEKDAY_NAMES[d]).join(" & ") || "not set";
-  const today = lagosDateKey(now);
+  const today = lagosDateKey(new Date());
   const tabs: { id: Tab; label: string; count: number }[] = [
     { id: "buckets", label: "Buckets", count: buckets.reduce((n, b) => n + b.packages.length, 0) },
     { id: "out", label: "Out for delivery", count: inTransitPackages.length },

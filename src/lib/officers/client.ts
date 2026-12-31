@@ -3,7 +3,8 @@
 import { getClientAuth } from "@/lib/firebase/client";
 import type { CollectionOfficer, RiderStatus } from "@/types/store";
 import type { OfficerApplicationInput, OfficerProfileInput } from "@/lib/officers/schema";
-import type { OfficerCentreData } from "@/lib/officers/centre-data";
+import { mergeById } from "@/lib/data/changed-since";
+import type { OfficerCentreChanges, OfficerCentreData } from "@/lib/officers/centre-data";
 
 async function authedFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const user = getClientAuth().currentUser;
@@ -30,9 +31,23 @@ export async function submitOfficerApplication(input: OfficerApplicationInput): 
   return (await authedFetch<{ officer: CollectionOfficer }>("/api/collection-officers", { method: "POST", body: JSON.stringify(input) })).officer;
 }
 
-/** The officer's own state centre. The server returns only that state's data. */
-export async function fetchOfficerCentre(): Promise<OfficerCentreData> {
-  return authedFetch<OfficerCentreData>("/api/officer/centre");
+/**
+ * The officer's own state centre. The server returns only that state's data.
+ * With the data already on screen, only changed orders are fetched and put over the old ones.
+ */
+export async function fetchOfficerCentre(current?: OfficerCentreData | null): Promise<OfficerCentreData> {
+  if (!current) return authedFetch<OfficerCentreData>("/api/officer/centre");
+  const changes = await authedFetch<OfficerCentreChanges | OfficerCentreData>(
+    `/api/officer/centre?since=${encodeURIComponent(current.asOf)}`,
+  );
+  // The server sends everything when the last check was too long ago.
+  if ("centres" in changes) return changes;
+  return {
+    ...current,
+    asOf: changes.asOf,
+    sellers: mergeById(current.sellers, changes.sellers),
+    orders: mergeById(current.orders, changes.orders),
+  };
 }
 
 export async function confirmOfficerCollected(orderId: string, sellerId: string): Promise<void> {

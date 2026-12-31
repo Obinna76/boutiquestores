@@ -1,12 +1,15 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { getAdminDb } from "@/lib/firebase/admin";
+import { StepProblems } from "@/lib/utils/step-problems";
+import { alertAdmin } from "@/lib/notifications/admin-alert";
 import { notifyPayout } from "@/lib/notifications/events";
 import { initiateTransfer, verifyTransfer } from "@/lib/paystack/client";
 import { sellerPayoutKobo, splitDeliveryFee } from "@/lib/payouts/fees";
 import {
   BANK_CHANGE_HOLD_MS,
   MAX_AUTO_PAYOUT_KOBO,
+  MAX_FAILED_TRANSFERS,
   RETRYABLE_STATUSES,
   type Payout,
   type PayoutStatus,
@@ -24,9 +27,10 @@ function requireDb() {
   return db;
 }
 
-/** Deterministic reference: the same payout always maps to the same Paystack reference. */
-function referenceFor(payoutId: string): string {
-  return `ogo_${createHash("sha256").update(payoutId).digest("hex").slice(0, 40)}`;
+/** Deterministic reference: the same payout and number of failed transfers always give the same Paystack reference. */
+function referenceFor(payoutId: string, failedTransfers = 0): string {
+  const source = failedTransfers === 0 ? payoutId : `${payoutId}__${failedTransfers}`;
+  return `ogo_${createHash("sha256").update(source).digest("hex").slice(0, 40)}`;
 }
 
 function payoutId(orderId: string, type: PayoutType, payeeId: string): string {
@@ -135,6 +139,10 @@ export async function createOrderPayouts(orderId: string): Promise<string[]> {
       if ((error as { code?: number }).code !== ALREADY_EXISTS) throw error;
     }
   }
+  // Every record exists, so the daily job no longer has to look at this order.
+  if (order.payoutsDue) {
+    await db.collection("orders").doc(orderId).update({ payoutsDue: false, updatedAt: new Date().toISOString() });
+  }
   return created;
 }
 
@@ -152,48 +160,91 @@ async function mirrorSettlement(payout: Payout, status: PayoutStatus) {
     await requireDb()
       .collection("orders")
       .doc(payout.orderId)
-      .update({ [`sellerSettlements.${payout.payeeId}.status`]: settlementStatus });
+      .update({ [`sellerSettlements.${payout.payeeId}.status`]: settlementStatus, updatedAt: new Date().toISOString() });
   } catch (error) {
     console.error("[payout-settlement-mirror]", payout.id, error);
   }
 }
 
-async function setStatus(
+/**
+ * Saves the result of one transfer. The result only counts while the payout still uses that transfer's
+ * reference: an old or repeated answer must never touch a newer transfer, or a payee could be paid twice.
+ */
+async function saveResult(
   id: string,
-  status: PayoutStatus,
-  reason: string | null,
-  extra: Record<string, unknown> = {},
-): Promise<void> {
+  reference: string,
+  change: (payout: Payout) => Partial<Payout>,
+): Promise<{ status: PayoutStatus; saved: boolean }> {
   const db = requireDb();
-  const now = new Date().toISOString();
-  await db.collection("payouts").doc(id).update({ status, reason, updatedAt: now, ...extra });
-  const snap = await db.collection("payouts").doc(id).get();
-  if (snap.exists) await mirrorSettlement(snap.data() as Payout, status);
+  const ref = db.collection("payouts").doc(id);
+  const result = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new Error("Payout not found.");
+    const payout = { ...(snap.data() as Omit<Payout, "id">), id: snap.id } as Payout;
+    if (payout.reference !== reference) return { payout, saved: false };
+    const update = { ...change(payout), updatedAt: new Date().toISOString() };
+    tx.update(ref, update);
+    return { payout: { ...payout, ...update }, saved: true };
+  });
+  if (result.saved) await mirrorSettlement(result.payout, result.payout.status);
+  return { status: result.payout.status, saved: result.saved };
 }
 
 /** Maps Paystack's transfer status onto a payout. Only "success" counts as paid. */
-async function applyPaystackStatus(id: string, paystackStatus: string): Promise<PayoutStatus> {
+async function applyPaystackStatus(id: string, reference: string, paystackStatus: string): Promise<PayoutStatus> {
   if (paystackStatus === "success") {
-    await setStatus(id, "paid", null, { paidAt: new Date().toISOString() });
-    await notifyPayout(id, "paid").catch(() => undefined);
-    return "paid";
+    const { status, saved } = await saveResult(id, reference, () => ({
+      status: "paid",
+      reason: null,
+      paidAt: new Date().toISOString(),
+    }));
+    if (saved) await notifyPayout(id, "paid").catch(() => undefined);
+    return status;
   }
   if (paystackStatus === "failed" || paystackStatus === "reversed") {
-    await setStatus(id, "failed", `Paystack reported ${paystackStatus}.`);
-    await notifyPayout(id, "failed").catch(() => undefined);
-    return "failed";
+    const { status, saved } = await saveResult(id, reference, (payout) => {
+      const failedTransfers = (payout.failedTransfers ?? 0) + 1;
+      return {
+        status: "failed",
+        reason: `Paystack reported ${paystackStatus}.`,
+        paidAt: null,
+        // This transfer is finished and moved no money, so the next try needs a new reference.
+        failedTransfers,
+        // An admin's release covers one try after the limit, not every try after it.
+        ...(failedTransfers >= MAX_FAILED_TRANSFERS && payout.amountKobo < MAX_AUTO_PAYOUT_KOBO ? { adminReleased: false } : {}),
+        reference: referenceFor(id, failedTransfers),
+      };
+    });
+    if (saved) {
+      await notifyPayout(id, "failed").catch(() => undefined);
+      await alertAdmin(`payout-failed:${reference}`, "A payout failed", [
+        `Paystack reported "${paystackStatus}" for payout ${id}.`,
+        `It is tried again each day, up to ${MAX_FAILED_TRANSFERS} times. Check the payee's account and your Paystack balance.`,
+      ]);
+    }
+    return status;
   }
   if (paystackStatus === "otp") {
-    await setStatus(
-      id,
-      "failed",
-      "Paystack asked for an OTP. Turn off transfer OTP in the Paystack dashboard, then retry.",
-    );
-    return "failed";
+    // The transfer still exists at Paystack and could go through, so the reference stays the same.
+    const { status } = await saveResult(id, reference, () => ({
+      status: "failed",
+      reason: "Paystack asked for an OTP. Turn off transfer OTP in the Paystack dashboard, then retry.",
+    }));
+    return status;
   }
   // pending, processing, queued, received: wait for the webhook or the cron check.
-  await requireDb().collection("payouts").doc(id).update({ updatedAt: new Date().toISOString() });
-  return "processing";
+  const { status } = await saveResult(id, reference, (payout) => ({
+    status: payout.status === "paid" ? "paid" : "processing",
+  }));
+  return status;
+}
+
+/** Marks a transfer failed when it is not known whether Paystack got it. The reference stays, so it can never be sent twice. */
+async function markUnconfirmed(id: string, reference: string, reason: string): Promise<PayoutStatus> {
+  const { status } = await saveResult(id, reference, (payout) =>
+    payout.status === "processing" ? { status: "failed", reason } : { status: payout.status },
+  );
+  return status;
 }
 
 type Claim =
@@ -220,6 +271,15 @@ export async function processPayout(id: string): Promise<PayoutStatus> {
 
     if (payout.amountKobo >= MAX_AUTO_PAYOUT_KOBO && !payout.adminReleased) {
       tx.update(ref, { status: "held", reason: "₦300,000 or more: waiting for admin release.", updatedAt: new Date().toISOString() });
+      return { action: "stop", status: "held" };
+    }
+
+    if ((payout.failedTransfers ?? 0) >= MAX_FAILED_TRANSFERS && !payout.adminReleased) {
+      tx.update(ref, {
+        status: "held",
+        reason: `Paystack could not send this ${MAX_FAILED_TRANSFERS} times. Check the payout account, then release it.`,
+        updatedAt: new Date().toISOString(),
+      });
       return { action: "stop", status: "held" };
     }
 
@@ -268,16 +328,15 @@ export async function processPayout(id: string): Promise<PayoutStatus> {
       reference: payout.reference,
       reason: `9ja Boutique Stores ${payout.type === "seller" ? "sale" : "delivery"} ${payout.orderCode}`,
     });
-    return applyPaystackStatus(id, transfer.status);
+    return await applyPaystackStatus(id, payout.reference, transfer.status);
   } catch (error) {
     // The request may have reached Paystack even though this side failed. Check before marking failed.
     try {
       const existing = await verifyTransfer(payout.reference);
-      return applyPaystackStatus(id, existing.status);
+      return await applyPaystackStatus(id, payout.reference, existing.status);
     } catch {
       const message = error instanceof Error ? error.message : "Transfer failed.";
-      await setStatus(id, "failed", message.slice(0, 300));
-      return "failed";
+      return markUnconfirmed(id, payout.reference, message.slice(0, 300));
     }
   }
 }
@@ -287,13 +346,9 @@ export async function settlePayoutByReference(reference: string): Promise<Payout
   const db = requireDb();
   const snap = await db.collection("payouts").where("reference", "==", reference).limit(1).get();
   if (snap.empty) return null;
-  const id = snap.docs[0].id;
-  try {
-    const transfer = await verifyTransfer(reference);
-    return applyPaystackStatus(id, transfer.status);
-  } catch {
-    return null;
-  }
+  // A problem here is thrown, so the webhook answers with an error and Paystack sends the event again.
+  const transfer = await verifyTransfer(reference);
+  return applyPaystackStatus(snap.docs[0].id, reference, transfer.status);
 }
 
 /** Daily job: sends every payout that is queued, held (now due), waiting for an account, or failed, and checks old ones still processing. */
@@ -301,12 +356,13 @@ export async function retryDuePayouts(): Promise<number> {
   const db = requireDb();
   const due = await db.collection("payouts").where("status", "in", RETRYABLE_STATUSES).limit(100).get();
   let sent = 0;
+  const problems = new StepProblems("payout-retry");
   for (const doc of due.docs) {
     try {
       const status = await processPayout(doc.id);
       if (status === "paid" || status === "processing") sent += 1;
     } catch (error) {
-      console.error("[payout-retry]", doc.id, error);
+      problems.add(doc.id, error);
     }
   }
 
@@ -316,13 +372,31 @@ export async function retryDuePayouts(): Promise<number> {
     const payout = doc.data() as Payout;
     if (Date.parse(payout.updatedAt) > cutoff) continue;
     try {
-      await verifyTransfer(payout.reference).then((transfer) => applyPaystackStatus(doc.id, transfer.status));
+      await verifyTransfer(payout.reference).then((transfer) => applyPaystackStatus(doc.id, payout.reference, transfer.status));
     } catch {
       // Paystack has no record of it. Mark failed so the next run can send it again.
-      await setStatus(doc.id, "failed", "Paystack has no record of this transfer.");
+      await markUnconfirmed(doc.id, payout.reference, "Paystack has no record of this transfer.");
     }
   }
+  problems.throwIfAny();
   return sent;
+}
+
+/** Daily job: orders that closed but whose payout records were never made, for example during a database outage. */
+export async function finishMissingPayouts(): Promise<number> {
+  const snap = await requireDb().collection("orders").where("payoutsDue", "==", true).limit(100).get();
+  let finished = 0;
+  const problems = new StepProblems("payout-missing");
+  for (const doc of snap.docs) {
+    try {
+      await payOutOrder(doc.id);
+      finished += 1;
+    } catch (error) {
+      problems.add(doc.id, error);
+    }
+  }
+  problems.throwIfAny();
+  return finished;
 }
 
 /** Runs after an order closes: creates its payouts and sends the ones that are ready. Never throws past the caller's try/catch. */

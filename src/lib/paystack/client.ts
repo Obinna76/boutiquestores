@@ -80,6 +80,11 @@ export async function verifyTransaction(reference: string): Promise<VerifiedTran
   return { status: data.status, reference: data.reference, amount: data.amount, currency: data.currency };
 }
 
+/** Paystack has not finished with this payment, so it may still succeed. */
+export function isStillPaying(status: string): boolean {
+  return ["ongoing", "pending", "processing", "queued"].includes(status);
+}
+
 /** Checks the x-paystack-signature header: HMAC-SHA512 of the raw body with the secret key. */
 export function isValidWebhookSignature(rawBody: string, signature: string | null): boolean {
   if (!signature) return false;

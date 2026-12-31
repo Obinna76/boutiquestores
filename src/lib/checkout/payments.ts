@@ -1,12 +1,12 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import type { Firestore, Transaction } from "firebase-admin/firestore";
 import { TRACKING_STAGE_LABELS } from "@/lib/constants/store";
+import { isStockReturned, readStockChange, shouldReturnStock } from "@/lib/checkout/stock";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { notifyOrderPaid, notifyRefundsOwed } from "@/lib/notifications/events";
 import { amountDueKobo, walletStillUsedKobo } from "@/lib/wallet/split";
 import { openWallet, openWalletForReturn, postEntry, returnToWallet } from "@/lib/wallet/wallet";
-import type { Order, OrderRefund, Product, ProductVariant, TrackingEvent } from "@/types/store";
+import type { Order, OrderRefund, TrackingEvent } from "@/types/store";
 
 function requireDb() {
   const db = getAdminDb();
@@ -18,29 +18,6 @@ export async function getOrder(orderId: string): Promise<Order | null> {
   const snap = await requireDb().collection("orders").doc(orderId).get();
   if (!snap.exists) return null;
   return { ...(snap.data() as Omit<Order, "id">), id: snap.id } as Order;
-}
-
-/** Every product in the order with the order's quantities added to (1) or taken from (-1) its stock. */
-async function readStockChange(db: Firestore, tx: Transaction, order: Order, direction: 1 | -1) {
-  const productIds = Array.from(new Set(order.items.map((item) => item.productId)));
-  const snaps = await Promise.all(productIds.map((id) => tx.get(db.collection("products").doc(id))));
-  let enough = snaps.every((snap) => snap.exists);
-  const changes = snaps
-    .filter((snap) => snap.exists)
-    .map((snap) => {
-      const items = order.items.filter((item) => item.productId === snap.id);
-      const current = (snap.data() as Product).variants;
-      if (items.some((item) => !current.some((v) => v.sku === item.sku))) enough = false;
-      const variants: ProductVariant[] = current.map((variant) => {
-        const quantity = items.filter((i) => i.sku === variant.sku).reduce((sum, i) => sum + i.quantity, 0);
-        if (quantity === 0) return variant;
-        const stock = variant.stock + direction * quantity;
-        if (stock < 0) enough = false;
-        return { ...variant, stock };
-      });
-      return { ref: snap.ref, variants };
-    });
-  return { enough, changes };
 }
 
 /**
@@ -63,7 +40,7 @@ export async function markOrderPaid(orderId: string, reference: string): Promise
     const now = new Date().toISOString();
     let restored: Partial<Order> = {};
     if (order.paymentStatus === "failed" || order.trackingStatus === "cancelled") {
-      const stock = await readStockChange(db, tx, order, -1);
+      const stock = isStockReturned(order) ? await readStockChange(db, tx, order, -1) : { enough: true, changes: [] };
       const owedKobo = order.walletReturnedKobo ?? 0;
       const wallet = owedKobo > 0 && order.userId ? await openWallet(db, tx, order.userId) : null;
       const canRestore = order.paymentStatus === "failed" && stock.enough && (!wallet || wallet.balanceKobo >= owedKobo);
@@ -118,6 +95,8 @@ export async function markOrderPaid(orderId: string, reference: string): Promise
       trackingHistory: [event, ...order.trackingHistory],
       updatedAt: now,
     };
+    // The items were taken from stock again above.
+    delete next.stockReturnedAt;
     const data = Object.fromEntries(Object.entries(next).filter(([key]) => key !== "id"));
     tx.set(ref, data);
     return next;
@@ -129,8 +108,8 @@ export async function markOrderPaid(orderId: string, reference: string): Promise
 }
 
 /**
- * Cancels an unpaid Paystack order and returns its reserved stock and wallet money. Only acts
- * while the order is still pending, so repeated calls are harmless.
+ * Cancels an unpaid card or bank transfer order and returns its reserved stock and wallet money. Only acts
+ * while the order is still waiting for money, so repeated calls are harmless.
  */
 export async function releaseUnpaidOrder(orderId: string, reason: string): Promise<void> {
   const db = requireDb();
@@ -140,9 +119,10 @@ export async function releaseUnpaidOrder(orderId: string, reason: string): Promi
     const snap = await tx.get(ref);
     if (!snap.exists) return;
     const order = { ...(snap.data() as Omit<Order, "id">), id: snap.id } as Order;
-    if (order.paymentStatus !== "pending" || order.paymentMethod !== "paystack") return;
+    if (order.paymentStatus !== "pending" && order.paymentStatus !== "awaiting_transfer") return;
 
-    const { changes } = await readStockChange(db, tx, order, 1);
+    const returnStock = shouldReturnStock(order);
+    const { changes } = returnStock ? await readStockChange(db, tx, order, 1) : { changes: [] };
     const wallet = await openWalletForReturn(db, tx, order);
 
     const now = new Date().toISOString();
@@ -157,6 +137,7 @@ export async function releaseUnpaidOrder(orderId: string, reason: string): Promi
     };
     tx.update(ref, {
       paymentStatus: "failed",
+      ...(returnStock ? { stockReturnedAt: now } : {}),
       ...(wallet
         ? { walletReturnedKobo: returnToWallet(db, tx, wallet, order, walletStillUsedKobo(order), "Returned: payment not completed", now) }
         : {}),

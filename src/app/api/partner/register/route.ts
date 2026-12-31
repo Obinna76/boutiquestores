@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
+import { limitRequests } from "@/lib/utils/rate-limit";
 import { createPartnerAccount } from "@/lib/partner/partner-accounts";
 
 export const dynamic = "force-dynamic";
 
 /** Creates a partner account. The client then signs in with the same email and password. */
 export async function POST(request: Request) {
+  const limited = limitRequests(request, "partner-register", 10);
+  if (limited) return limited;
+
   const body = (await request.json().catch(() => null)) as { name?: unknown; email?: unknown; password?: unknown } | null;
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";

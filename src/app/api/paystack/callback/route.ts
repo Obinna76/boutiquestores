@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getOrder, markOrderPaid, releaseUnpaidOrder } from "@/lib/checkout/payments";
 import { SITE_URL } from "@/lib/constants/site";
-import { verifyTransaction } from "@/lib/paystack/client";
+import { isStillPaying, verifyTransaction } from "@/lib/paystack/client";
 import { amountDueKobo } from "@/lib/wallet/split";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +33,10 @@ export async function GET(request: Request) {
       transaction.currency === "NGN";
 
     if (!verified) {
+      // Bank transfers and some cards take a while. Paystack's webhook finishes the order when the money arrives.
+      if (isStillPaying(transaction.status)) {
+        return redirectTo(`/checkout/payment-complete?code=${encodeURIComponent(order.orderCode)}&status=processing`);
+      }
       if (transaction.status !== "success") {
         await releaseUnpaidOrder(order.id, `Paystack payment ${transaction.status}.`);
       }

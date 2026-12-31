@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { limitRequests } from "@/lib/utils/rate-limit";
 import { z } from "zod";
 import { verifyUserRequest } from "@/lib/firebase/require-user";
 import {
@@ -22,6 +23,9 @@ const startSchema = z.object({
  * Signed-in customers are identified from their token. Guests must send a name and email.
  */
 export async function POST(request: Request) {
+  const limited = limitRequests(request, "support-start", 10);
+  if (limited) return limited;
+
   let body: unknown = {};
   try {
     body = await request.json();

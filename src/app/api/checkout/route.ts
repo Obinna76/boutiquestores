@@ -6,9 +6,14 @@ import { SITE_URL } from "@/lib/constants/site";
 import { verifyUserRequest } from "@/lib/firebase/require-user";
 import { initializeTransaction } from "@/lib/paystack/client";
 import { amountDueKobo } from "@/lib/wallet/split";
+import { alertAdmin } from "@/lib/notifications/admin-alert";
+import { limitPerHour } from "@/lib/utils/rate-limit";
 import { checkoutFormSchema } from "@/lib/validation/checkout";
 
 export const dynamic = "force-dynamic";
+
+/** Orders one network may place in an hour. Kept high, because many phone users can share one network address. */
+const MAX_ORDERS_PER_HOUR = 20;
 
 const checkoutRequestSchema = z.object({
   form: checkoutFormSchema,
@@ -43,6 +48,15 @@ export async function POST(request: Request) {
     const message = parsed.error.issues[0]?.message ?? "Please check your details.";
     return NextResponse.json({ error: message }, { status: 400 });
   }
+
+  const { blocked, reached } = await limitPerHour(request, "checkout", MAX_ORDERS_PER_HOUR);
+  if (reached) {
+    await alertAdmin("checkout-limit", "Many orders from one network", [
+      `One network placed more than ${MAX_ORDERS_PER_HOUR} orders in an hour, so more orders from it are blocked for now.`,
+      "Check your newest unpaid orders. Cancel any that look fake, so their items go back on sale.",
+    ]);
+  }
+  if (blocked) return blocked;
 
   // Guests can still check out. A signed-in buyer's order is linked to their account.
   const hasToken = Boolean(request.headers.get("authorization"));

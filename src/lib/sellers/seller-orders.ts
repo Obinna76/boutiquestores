@@ -127,13 +127,18 @@ async function sellerStateOf(sellerId: string): Promise<string | undefined> {
   return (snap.data()?.state as string | undefined) ?? undefined;
 }
 
-/** Orders that contain this seller's items, newest first. */
-export async function listSellerOrders(sellerId: string): Promise<SellerOrderView[]> {
-  const [snapshot, sellerState] = await Promise.all([
-    requireDb().collection("orders").where("sellerIds", "array-contains", sellerId).get(),
-    sellerStateOf(sellerId),
-  ]);
+/** Orders that contain this seller's items, newest first. With `since`, only those changed after that time. */
+export async function listSellerOrders(
+  sellerId: string,
+  sellerState: string | undefined,
+  since?: string,
+): Promise<SellerOrderView[]> {
+  const orders = requireDb().collection("orders");
+  const snapshot = since
+    ? await orders.where("updatedAt", ">=", since).get()
+    : await orders.where("sellerIds", "array-contains", sellerId).get();
   return snapshot.docs
+    .filter((doc) => (doc.data().sellerIds as string[] | undefined)?.includes(sellerId))
     .map((doc) => toView({ ...(doc.data() as Omit<Order, "id">), id: doc.id } as Order, sellerId, sellerState))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -201,9 +206,10 @@ export async function advanceSellerDelivery(
             trackingStatus: packedTracking.trackingStatus,
             currentLocation: packedTracking.currentLocation,
             trackingHistory: packedTracking.trackingHistory,
-            updatedAt: now,
           }
         : {}),
+      // Always stamped: open screens ask only for orders changed since their last check.
+      updatedAt: now,
     });
     return toView({ ...order, sellerDeliveries: deliveries }, sellerId, sellerState);
   });

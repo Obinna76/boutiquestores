@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { fetchPublicBanks, submitRefundDetails, type PublicBank } from "@/lib/tracking/order-lookup";
+import { BuyerCodeField } from "@/components/tracking/BuyerCodeField";
+import { BuyerCodeNeeded, fetchPublicBanks, submitRefundDetails, type PublicBank } from "@/lib/tracking/order-lookup";
 import { formatNaira } from "@/lib/utils/currency";
 import type { OrderRefund } from "@/types/store";
 
@@ -64,6 +65,8 @@ function RefundForm({
   const [accountNumber, setAccountNumber] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [askCode, setAskCode] = useState(false);
+  const [code, setCode] = useState("");
 
   useEffect(() => {
     fetchPublicBanks()
@@ -89,10 +92,15 @@ function RefundForm({
           bankCode,
           bankName,
           accountNumber,
+          buyerCode: code || undefined,
         }),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send your bank details.");
+      // The first time, the code box says what is needed, so no error is shown.
+      if (err instanceof BuyerCodeNeeded) setAskCode(true);
+      if (askCode || !(err instanceof BuyerCodeNeeded)) {
+        setError(err instanceof Error ? err.message : "Could not send your bank details.");
+      }
     } finally {
       setBusy(false);
     }
@@ -137,6 +145,7 @@ function RefundForm({
           className={inputClass}
         />
       </label>
+      {askCode && <BuyerCodeField orderCode={orderCode} phone={phone} value={code} onChange={setCode} />}
       {error && (
         <p role="alert" className="text-red-700">
           {error}
@@ -144,7 +153,7 @@ function RefundForm({
       )}
       <button
         type="submit"
-        disabled={busy}
+        disabled={busy || (askCode && !code.trim())}
         className="h-12 w-full rounded-full bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60 sm:w-auto"
       >
         {busy ? "Sending…" : "Send bank details"}

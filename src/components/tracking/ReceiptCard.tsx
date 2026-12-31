@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { PackageCheck } from "lucide-react";
-import { confirmOrderReceived } from "@/lib/tracking/order-lookup";
+import { BuyerCodeField } from "@/components/tracking/BuyerCodeField";
+import { BuyerCodeNeeded, confirmOrderReceived } from "@/lib/tracking/order-lookup";
 import type { Order } from "@/types/store";
 
 /** Customer can confirm once the order is out for delivery or delivered, and payment is in. */
@@ -18,14 +19,20 @@ export function canConfirmReceipt(order: Order): boolean {
 export function ReceiptCard({ order, onConfirmed }: { order: Order; onConfirmed: (completedAt: string) => void }) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [askCode, setAskCode] = useState(false);
+  const [code, setCode] = useState("");
 
   async function handleConfirm() {
     setConfirming(true);
     setError(null);
     try {
-      onConfirmed(await confirmOrderReceived(order.orderCode, order.customer.phone));
+      onConfirmed(await confirmOrderReceived(order.orderCode, order.customer.phone, code || undefined));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not confirm receipt.");
+      // The first time, the code box says what is needed, so no error is shown.
+      if (err instanceof BuyerCodeNeeded) setAskCode(true);
+      if (askCode || !(err instanceof BuyerCodeNeeded)) {
+        setError(err instanceof Error ? err.message : "Could not confirm receipt.");
+      }
       setConfirming(false);
     }
   }
@@ -47,12 +54,17 @@ export function ReceiptCard({ order, onConfirmed }: { order: Order; onConfirmed:
         <button
           type="button"
           onClick={handleConfirm}
-          disabled={confirming}
+          disabled={confirming || (askCode && !code.trim())}
           className="h-12 shrink-0 rounded-full bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-hover active:scale-[0.98] disabled:opacity-60"
         >
           {confirming ? "Confirming…" : "I received my order"}
         </button>
       </div>
+      {askCode && (
+        <div className="mt-4">
+          <BuyerCodeField orderCode={order.orderCode} phone={order.customer.phone} value={code} onChange={setCode} />
+        </div>
+      )}
       {error && (
         <p role="alert" className="mt-3 text-sm text-red-700">
           {error}

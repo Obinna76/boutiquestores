@@ -72,9 +72,10 @@ export async function markSellerCollected(orderId: string, sellerId: string): Pr
             trackingStatus: advanced.trackingStatus,
             currentLocation: advanced.currentLocation,
             trackingHistory: advanced.trackingHistory,
-            updatedAt: advanced.updatedAt,
           }
         : {}),
+      // Always stamped: open screens ask only for orders changed since their last check.
+      updatedAt: now,
     });
   });
 }

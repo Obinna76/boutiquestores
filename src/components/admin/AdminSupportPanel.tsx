@@ -5,14 +5,13 @@ import { ArrowLeft } from "lucide-react";
 import {
   deleteSupportChat,
   fetchAdminSupportChat,
-  fetchOpenSupportChats,
   runSupportAction,
   type AdminSupportChat,
 } from "@/lib/support/admin-client";
+import { useAdminSupport } from "@/components/admin/admin-support";
 import { PageHead } from "@/components/partner/workspace";
 import type { SupportMessage } from "@/lib/support/client";
 
-const LIST_MS = 30000;
 const THREAD_MS = 15000;
 
 function timeLabel(iso: string) {
@@ -33,24 +32,16 @@ const STATUS_LABEL: Record<AdminSupportChat["status"], string> = {
 
 /** Admin inbox for live support. Waiting chats wait for a specialist to join. Chats are removed 24 hours after their last activity. */
 export function AdminSupportPanel() {
-  const [chats, setChats] = useState<AdminSupportChat[]>([]);
+  const { chats, loadError, refresh: refreshList } = useAdminSupport();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [chat, setChat] = useState<AdminSupportChat | null>(null);
   const [draft, setDraft] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? loadError;
   const [busy, setBusy] = useState(false);
   const lastAtRef = useRef<string | undefined>(undefined);
   const listRef = useRef<HTMLDivElement>(null);
-
-  async function refreshList() {
-    try {
-      setChats(await fetchOpenSupportChats());
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load chats.");
-    }
-  }
 
   async function refreshThread(chatId: string) {
     try {
@@ -64,17 +55,11 @@ export function AdminSupportPanel() {
         });
       }
       setChat(result.chat);
+      setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load this chat.");
     }
   }
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load of the chat list, then polling
-    refreshList();
-    const timer = window.setInterval(() => { if (!document.hidden) refreshList(); }, LIST_MS);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -90,9 +75,7 @@ export function AdminSupportPanel() {
   // Refresh straight away when the tab comes back into view, instead of waiting for the next tick.
   useEffect(() => {
     function onVisible() {
-      if (document.hidden) return;
-      refreshList();
-      if (selectedId) refreshThread(selectedId);
+      if (!document.hidden && selectedId) refreshThread(selectedId);
     }
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
@@ -110,7 +93,7 @@ export function AdminSupportPanel() {
     try {
       await deleteSupportChat(selectedId);
       setSelectedId(null);
-      await refreshList();
+      await refreshList(true).catch(() => undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete this chat. Try again.");
     } finally {
@@ -128,7 +111,7 @@ export function AdminSupportPanel() {
       lastAtRef.current = undefined;
       setMessages([]);
       await refreshThread(selectedId);
-      await refreshList();
+      await refreshList().catch(() => undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "That did not work. Try again.");
     } finally {
@@ -155,7 +138,7 @@ export function AdminSupportPanel() {
             <li key={item.id}>
               <button
                 type="button"
-                onClick={() => setSelectedId(item.id)}
+                onClick={() => { setError(null); setSelectedId(item.id); }}
                 className={`w-full px-4 py-3 text-left hover:bg-[#F7F5F2] ${selectedId === item.id ? "bg-[#F7F5F2]" : ""}`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -183,7 +166,7 @@ export function AdminSupportPanel() {
           <>
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9E5DC] px-4 py-3">
               <div>
-                <button type="button" onClick={() => setSelectedId(null)} className="-ml-2 mb-1 inline-flex h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-[#4D4942] hover:text-brand lg:hidden">
+                <button type="button" onClick={() => { setError(null); setSelectedId(null); }} className="-ml-2 mb-1 inline-flex h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-[#4D4942] hover:text-brand lg:hidden">
                   <ArrowLeft className="h-4 w-4" aria-hidden />
                   All chats
                 </button>

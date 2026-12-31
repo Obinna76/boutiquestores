@@ -4,6 +4,7 @@ import { adminPath } from "@/lib/utils/admin-path";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged, signOut } from "firebase/auth";
+import { clearSavedCopies } from "@/lib/data/record-cache";
 import { getClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
 
 type GateState = "checking" | "admin" | "forbidden" | "unconfigured" | "error";
@@ -25,12 +26,15 @@ export function AdminAuthGate({ children }: { children: ReactNode }) {
     const auth = getClientAuth();
     return onAuthStateChanged(auth, async (user) => {
       if (!user) {
+        // Signed out: remove the saved customer details from this browser.
+        clearSavedCopies();
         router.replace(adminPath("/login"));
         return;
       }
       try {
         // Force a refresh so claims granted after the last sign-in are picked up.
         const result = await user.getIdTokenResult(true);
+        if (result.claims.admin !== true) clearSavedCopies();
         setState(result.claims.admin === true ? "admin" : "forbidden");
       } catch {
         setState("error");

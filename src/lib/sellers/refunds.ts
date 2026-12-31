@@ -1,5 +1,6 @@
 import "server-only";
 import { getAdminDb } from "@/lib/firebase/admin";
+import { checkBuyer, type BuyerProof } from "@/lib/checkout/buyer-proof";
 import { findOrderByCodeAndPhone } from "@/lib/checkout/lookup-order";
 import { resolveBankAccount } from "@/lib/paystack/client";
 import type { Order, OrderRefund } from "@/types/store";
@@ -27,9 +28,12 @@ export async function submitRefundBankDetails(input: {
   bankCode: string;
   bankName: string;
   accountNumber: string;
+  proof: BuyerProof;
 }): Promise<OrderRefund> {
   const found = await findOrderByCodeAndPhone(input.orderCode, input.phone);
   if (!found) throw new RefundError("Order not found.", 404);
+  const buyer = checkBuyer(found, input.proof);
+  if (!buyer.ok) throw new RefundError(buyer.error, 403);
 
   let accountName: string;
   try {

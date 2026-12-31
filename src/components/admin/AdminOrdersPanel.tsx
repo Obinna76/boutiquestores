@@ -154,8 +154,8 @@ export function AdminOrdersPanel({
 
             <p className="mt-3 text-sm text-[#5D5952]">
               {showClearAll
-                ? `This permanently deletes all ${orders.length} order(s). This cannot be undone.`
-                : `Order ${pendingDelete?.orderCode} for ${pendingDelete?.customer.fullName} will be permanently deleted. This cannot be undone.`}
+                ? `This permanently deletes all ${orders.length} order(s). Items that have not been sent out go back on sale. This cannot be undone.`
+                : `Order ${pendingDelete?.orderCode} for ${pendingDelete?.customer.fullName} will be permanently deleted. Items that have not been sent out go back on sale. This cannot be undone.`}
             </p>
 
             {dialogError && (

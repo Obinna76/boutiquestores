@@ -4,6 +4,7 @@ import { sendEmail, type EmailMessage } from "@/lib/notifications/send";
 
 const RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
 const RETRY_BATCH = 100;
+const ALREADY_EXISTS = 6;
 
 /**
  * Sends an email once per key. The record `notifications/{key}` is created first with create(),
@@ -20,8 +21,12 @@ export async function notifyOnce(key: string, build: () => EmailMessage | null):
     const now = new Date().toISOString();
     try {
       await ref.create({ key, ...message, status: "pending", attempts: 1, createdAt: now, updatedAt: now });
-    } catch {
-      return; // already sent, or being sent now
+    } catch (error) {
+      if ((error as { code?: number }).code === ALREADY_EXISTS) return; // already sent, or being sent now
+      // The database is unavailable. Sending without a record is better than losing the email.
+      console.error("[notify] No record saved.", error);
+      await sendEmail(message);
+      return;
     }
     const ok = await sendEmail(message);
     await ref.update({ status: ok ? "sent" : "failed", updatedAt: new Date().toISOString() });

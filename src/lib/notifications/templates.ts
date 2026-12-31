@@ -45,11 +45,32 @@ function text(lines: string[]): string {
   return lines.join("\n");
 }
 
-export function orderPaidToCustomer(input: { to: string; orderCode: string; totalKobo: number; lines: OrderEmailLine[] }): EmailMessage {
+/** The buyer's private code, for confirming delivery or a refund without signing in. */
+function codeHtml(code: string | null): string {
+  if (!code) return "";
+  return `<div style="margin:18px 0 0;padding:14px 16px;background:#EFFAF5;border:1px solid #CBE9DD;border-radius:12px"><p style="margin:0;font-size:13px">Your private code</p><p style="margin:4px 0;font-size:22px;font-weight:700;letter-spacing:.18em">${escapeHtml(code)}</p><p style="margin:0;font-size:13px">Use it only on our website, after you have checked your items. Never give it to a rider or anyone else.</p></div>`;
+}
+
+function codeText(code: string | null): string[] {
+  return code ? [`Your private code: ${code}. Use it only on our website, after you have checked your items. Never give it to a rider or anyone else.`] : [];
+}
+
+export function buyerCodeEmail(input: { to: string; orderCode: string; code: string }): EmailMessage {
+  const html = layout(
+    "Your private code",
+    `<p style="margin:0">Here is the code for order <strong>${escapeHtml(input.orderCode)}</strong>.</p>${codeHtml(input.code)}`,
+    `${SITE_URL}/track`,
+    "Open my order",
+  );
+  const body = text([`Here is the code for order ${input.orderCode}.`, ...codeText(input.code), `Open your order: ${SITE_URL}/track`]);
+  return { category: "orders", to: input.to, subject: `Your code for order ${input.orderCode}`, html, text: body };
+}
+
+export function orderPaidToCustomer(input: { to: string; orderCode: string; totalKobo: number; lines: OrderEmailLine[]; code: string | null }): EmailMessage {
   const subject = `Payment received for order ${input.orderCode}`;
   const html = layout(
     "Payment received",
-    `<p style="margin:0 0 12px">Thank you. We have received your payment for order <strong>${escapeHtml(input.orderCode)}</strong>.</p>${linesTable(input.lines)}<p style="margin:14px 0 0"><strong>Total: ${formatNaira(input.totalKobo)}</strong></p>`,
+    `<p style="margin:0 0 12px">Thank you. We have received your payment for order <strong>${escapeHtml(input.orderCode)}</strong>.</p>${linesTable(input.lines)}<p style="margin:14px 0 0"><strong>Total: ${formatNaira(input.totalKobo)}</strong></p>${codeHtml(input.code)}`,
     `${SITE_URL}/track`,
     "Track your order",
   );
@@ -57,6 +78,7 @@ export function orderPaidToCustomer(input: { to: string; orderCode: string; tota
     `We have received your payment for order ${input.orderCode}.`,
     ...input.lines.map((l) => `${l.name} x${l.quantity}: ${formatNaira(l.lineKobo)}`),
     `Total: ${formatNaira(input.totalKobo)}`,
+    ...codeText(input.code),
     `Track your order: ${SITE_URL}/track`,
   ]);
   return { category: "orders", to: input.to, subject, html, text: body };
@@ -156,24 +178,26 @@ export function orderStageToCustomer(input: {
   orderCode: string;
   stage: "out_for_delivery" | "delivered";
   totalKobo: number;
+  code: string | null;
 }): EmailMessage {
   const delivered = input.stage === "delivered";
   const subject = delivered
     ? `Order ${input.orderCode} has been delivered`
     : `Order ${input.orderCode} is out for delivery`;
   const message = delivered
-    ? `Your order <strong>${escapeHtml(input.orderCode)}</strong> has been delivered. Please confirm you received it in your tracking page.`
+    ? `Your order <strong>${escapeHtml(input.orderCode)}</strong> has been marked as delivered. Please confirm on your tracking page that you received it. <strong>If it has not reached you, reply to this email within 3 days.</strong> After that the order closes and the seller and rider are paid.`
     : `Your order <strong>${escapeHtml(input.orderCode)}</strong> is out for delivery and on its way to you.`;
   const html = layout(
     delivered ? "Delivered" : "Out for delivery",
-    `<p style="margin:0 0 12px">${message}</p>`,
+    `<p style="margin:0">${message}</p>${codeHtml(input.code)}`,
     `${SITE_URL}/track`,
     "Track your order",
   );
   const body = text([
     delivered
-      ? `Your order ${input.orderCode} has been delivered. Please confirm receipt at ${SITE_URL}/track`
+      ? `Your order ${input.orderCode} has been marked as delivered. Confirm that you received it at ${SITE_URL}/track. If it has not reached you, reply to this email within 3 days. After that the order closes and the seller and rider are paid.`
       : `Your order ${input.orderCode} is out for delivery.`,
+    ...codeText(input.code),
   ]);
   return { category: "orders", to: input.to, subject, html, text: body };
 }
@@ -192,6 +216,18 @@ export function adminNewApplication(input: { to: string; role: ApplicantRole; ap
     `Review it: ${ADMIN_URL}`,
   ]);
   return { category: "accounts", to: input.to, subject, html, text: body };
+}
+
+/** Tells the store admin about a problem that needs a person. */
+export function adminProblem(input: { to: string; title: string; lines: string[] }): EmailMessage {
+  const html = layout(
+    input.title,
+    input.lines.map((line) => `<p style="margin:0 0 12px">${escapeHtml(line)}</p>`).join(""),
+    ADMIN_URL,
+    "Open admin dashboard",
+  );
+  const body = text([...input.lines, `Open admin: ${ADMIN_URL}`]);
+  return { category: "orders", to: input.to, subject: `Needs attention: ${input.title}`, html, text: body };
 }
 
 export interface WelcomeDetails {
@@ -263,7 +299,7 @@ export function applicationReceived(input: { to: string; name: string; role: App
 }
 
 /** Tells a customer that items from their order were cancelled and a refund is owed. */
-export function refundOwed(input: { to: string; name: string; orderCode: string; amountKobo: number; latePayment?: boolean }): EmailMessage {
+export function refundOwed(input: { to: string; name: string; orderCode: string; amountKobo: number; latePayment?: boolean; code: string | null }): EmailMessage {
   const name = input.name.trim() || "there";
   const amount = formatNaira(input.amountKobo);
   const trackUrl = `${SITE_URL}/track`;
@@ -275,7 +311,7 @@ export function refundOwed(input: { to: string; name: string; orderCode: string;
     "A refund is due on your order",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(name)},</p>` +
       `<p style="margin:0 0 12px">${escapeHtml(reason)}</p>` +
-      `<p style="margin:0 0 12px">To receive the refund, add your bank account on the tracking page using your order code and phone number. Nothing else is needed.</p>`,
+      `<p style="margin:0 0 12px">To receive the refund, add your bank account on the tracking page using your order code, phone number and private code.</p>${codeHtml(input.code)}`,
     trackUrl,
     "Add my bank details",
   );
@@ -284,7 +320,8 @@ export function refundOwed(input: { to: string; name: string; orderCode: string;
     "",
     reason,
     "",
-    `To receive the refund, add your bank account on the tracking page using your order code and phone number: ${trackUrl}`,
+    `To receive the refund, add your bank account on the tracking page using your order code, phone number and private code: ${trackUrl}`,
+    ...codeText(input.code),
   ]);
   return { category: "orders", to: input.to, subject, html, text: body };
 }

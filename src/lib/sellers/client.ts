@@ -1,3 +1,4 @@
+import { mergeById } from "@/lib/data/changed-since";
 import { getClientAuth } from "@/lib/firebase/client";
 import type { PayoutBankAccount, Product, ProductLabels, Seller, SellerDeliveryStatus, SellerStatus } from "@/types/store";
 import type { SellerOrderView } from "@/lib/sellers/seller-orders";
@@ -159,9 +160,37 @@ export async function setSellerVariantStockRequest(productId: string, sku: strin
   return data.product;
 }
 
-export async function fetchSellerOrders(): Promise<SellerOrderView[]> {
-  const data = await authedFetch<{ orders: SellerOrderView[] }>("/api/seller/orders");
-  return data.orders;
+export interface SellerOrderList {
+  orders: SellerOrderView[];
+  /** When this list was loaded, for asking only what changed since. */
+  asOf: string;
+}
+
+/** The last list loaded, so moving between the dashboard and an order does not load every order again. */
+let lastOrders: { uid: string; list: SellerOrderList; fullAt: number } | null = null;
+const FULL_RELOAD_MS = 2 * 60 * 60_000;
+
+/** Makes the next load fetch every order again, for when the list may be wrong. */
+export function forgetSellerOrders(): void {
+  lastOrders = null;
+}
+
+/** The seller's orders, newest first. Once they are loaded, only changed orders are fetched and put over the old ones. */
+export async function fetchSellerOrders(): Promise<SellerOrderList> {
+  const uid = getClientAuth().currentUser?.uid ?? "";
+  const known = lastOrders?.uid === uid && Date.now() - lastOrders.fullAt < FULL_RELOAD_MS ? lastOrders : null;
+  const query = known ? `?since=${encodeURIComponent(known.list.asOf)}` : "";
+  const data = await authedFetch<SellerOrderList & { everything: boolean }>(`/api/seller/orders${query}`);
+  // The server sends everything when the last check was too long ago.
+  const merged = known && !data.everything ? known : null;
+  const list: SellerOrderList = {
+    asOf: data.asOf,
+    orders: merged
+      ? [...mergeById(merged.list.orders, data.orders)].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      : data.orders,
+  };
+  lastOrders = { uid, list, fullAt: merged?.fullAt ?? Date.now() };
+  return list;
 }
 
 export async function postSellerDelivery(

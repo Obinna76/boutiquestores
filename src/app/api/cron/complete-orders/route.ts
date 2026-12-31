@@ -1,19 +1,35 @@
 import { NextResponse } from "next/server";
 import { cancelOverdueSellerItems } from "@/lib/sellers/delivery-deadline";
-import { releaseStaleOrders } from "@/lib/checkout/release-orders";
+import { releaseStaleOrders, releaseStaleTransfers } from "@/lib/checkout/release-orders";
 import { settleDueReferrals } from "@/lib/referrals/referrals";
-import { retryDuePayouts } from "@/lib/payouts/payouts";
+import { finishMissingPayouts, retryDuePayouts } from "@/lib/payouts/payouts";
 import { completeDueOrders } from "@/lib/sellers/order-completion";
+import { alertAdmin, errorText } from "@/lib/notifications/admin-alert";
+import { clearOldLimits } from "@/lib/utils/rate-limit";
 import { retryFailedNotifications } from "@/lib/notifications/notify";
 
 export const dynamic = "force-dynamic";
 
+/** The whole job can take a while on a busy day. */
+export const maxDuration = 300;
+
+/** Each step runs on its own, so a problem in one never stops the next. */
+const STEPS: [name: string, run: () => Promise<number>][] = [
+  ["Cancel items from sellers who missed the deadline, and open refunds", () => cancelOverdueSellerItems()],
+  ["Close orders whose 3-day confirmation window has ended", () => completeDueOrders()],
+  ["Create payouts missing from closed orders", finishMissingPayouts],
+  // Payouts that were held, waiting for an account, or failed, and old transfers still processing.
+  ["Send waiting payouts", retryDuePayouts],
+  ["Cancel unpaid card orders and return their stock", () => releaseStaleOrders()],
+  ["Cancel unpaid bank transfer orders and return their stock", () => releaseStaleTransfers()],
+  ["Pay referral rewards", settleDueReferrals],
+  ["Send failed emails again", () => retryFailedNotifications()],
+  ["Remove old request counters", clearOldLimits],
+];
+
 /**
  * Daily job (scheduled in vercel.json). Vercel sends `Authorization: Bearer <CRON_SECRET>`.
- * 1. Cancels sellers who missed the 48-hour delivery deadline and opens refunds.
- * 2. Closes orders whose 3-day confirmation window has ended.
- * 3. Cancels card orders that were never paid, returning their stock and wallet money.
- * 4. Pays referral rewards whose 3-day wait has ended.
+ * It runs at 08:30 UTC, just after the free database limit resets, so it always has reads to use.
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -21,13 +37,21 @@ export async function GET(request: Request) {
   if (request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const cancelled = await cancelOverdueSellerItems();
-  const completed = await completeDueOrders();
-  // Sends payouts that were held, waiting for an account, or failed, and checks old transfers still processing.
-  const paidOut = await retryDuePayouts();
-  const released = await releaseStaleOrders();
-  const referralsPaid = await settleDueReferrals();
-  // Resends emails that failed in the last 24 hours.
-  const emailsResent = await retryFailedNotifications();
-  return NextResponse.json({ cancelled, completed, paidOut, released, referralsPaid, emailsResent });
+  const done: Record<string, number> = {};
+  const problems: string[] = [];
+  for (const [name, run] of STEPS) {
+    try {
+      done[name] = await run();
+    } catch (error) {
+      console.error("[daily-job]", name, error);
+      problems.push(`${name}: ${errorText(error)}`);
+    }
+  }
+  if (problems.length > 0) {
+    await alertAdmin("daily-job", "Part of the daily job failed", [
+      "The other parts still ran. The failed parts are tried again tomorrow.",
+      ...problems,
+    ]);
+  }
+  return NextResponse.json({ done, problems }, { status: problems.length > 0 ? 500 : 200 });
 }

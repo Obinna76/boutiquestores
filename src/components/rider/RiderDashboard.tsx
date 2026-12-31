@@ -19,6 +19,7 @@ import {
   mapsUrl,
   nextStepOf,
   openDeliveries,
+  fetchRiderPackages,
   riderFetch,
   shopPlace,
   stateLabel,
@@ -26,9 +27,11 @@ import {
   statusTone,
   type RiderBucket,
   type RiderPackage,
+  type RiderPackageList,
 } from "@/components/rider/rider-model";
 import type { RiderSectionKey } from "@/components/rider/rider-sections";
 import { fetchMyRider } from "@/lib/riders/client";
+import { useLiveData } from "@/lib/data/use-live-data";
 import { PayoutAccountPrompt } from "@/components/partner/PayoutAccountCard";
 import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
 import { Progress } from "@/components/partner/Progress";
@@ -73,8 +76,14 @@ export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }
   const tabParam = useSearchParams().get("tab");
   const [application, setApplication] = useState<Rider | null>(null);
   const [gate, setGate] = useState<GateState>(() => (isFirebaseClientConfigured() ? "checking" : "signed_out"));
-  const [packages, setPackages] = useState<RiderPackage[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // Checks for new offers every minute while the page is open.
+  const { data, loadError, refresh: load } = useLiveData<RiderPackageList>({
+    enabled: gate === "rider",
+    intervalMs: REFRESH_MS,
+    fetchData: fetchRiderPackages,
+    failMessage: "Could not load your deliveries.",
+  });
+  const packages = data?.packages ?? null;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -122,36 +131,6 @@ export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }
     });
   }, []);
 
-  const load = useCallback(async () => {
-    const data = await riderFetch<{ packages: RiderPackage[] }>("/api/rider/packages");
-    setPackages(data.packages);
-    setLoadError(null);
-  }, []);
-
-  // Loads once the rider is confirmed, then every minute while the page is open, so new offers appear.
-  useEffect(() => {
-    if (gate !== "rider") return;
-    let active = true;
-    const refresh = () =>
-      riderFetch<{ packages: RiderPackage[] }>("/api/rider/packages")
-        .then((data) => {
-          if (!active) return;
-          setPackages(data.packages);
-          setLoadError(null);
-        })
-        .catch((err: unknown) => {
-          if (active) setLoadError(err instanceof Error ? err.message : "Could not load your deliveries.");
-        });
-    void refresh();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void refresh();
-    }, REFRESH_MS);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [gate]);
-
   async function act(key: string, path: string, body: unknown, done: string) {
     setBusy(key);
     closeToast();
@@ -161,6 +140,8 @@ export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }
       await load().catch(() => setError("Saved, but the list did not refresh. Reload the page."));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update this delivery.");
+      // The list may be out of date, for example if the order was deleted. Load it all again.
+      void load(true).catch(() => undefined);
     } finally {
       setBusy(null);
     }

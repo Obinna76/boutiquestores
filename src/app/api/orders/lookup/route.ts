@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { limitRequests } from "@/lib/utils/rate-limit";
 import { z } from "zod";
 import { findOrderByCodeAndPhone, withoutHandovers } from "@/lib/checkout/lookup-order";
 
@@ -11,6 +12,9 @@ const lookupSchema = z.object({
 
 /** Public order lookup: order code + checkout phone number. */
 export async function POST(request: Request) {
+  const limited = limitRequests(request, "order-lookup", 40);
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();

@@ -4,36 +4,131 @@ import {
   collection,
   deleteField,
   doc,
+  getCountFromServer,
+  getDocFromServer,
+  getDocsFromServer,
   onSnapshot,
+  query,
   setDoc,
   updateDoc,
+  where,
+  type DocumentReference,
+  type DocumentSnapshot,
   type Unsubscribe,
 } from "firebase/firestore";
 import { getClientAuth, getClientDb } from "@/lib/firebase/client";
+import { recordCacheFor } from "@/lib/data/record-cache";
+import { syncRecords, type RecordSync, type SyncedRecord } from "@/lib/data/record-sync";
+import { loadServerClock, serverNow } from "@/lib/data/server-clock";
 import { STORE_SETTINGS_COLLECTION, STORE_SETTINGS_DOC_ID } from "@/lib/constants/store-status";
 import type { Order, Product, ProductLabels, ProductVariant, StoreSettings } from "@/types/store";
 import { discountPricing } from "@/lib/utils/discount";
 
 export const SETTINGS_DOC_PATH = [STORE_SETTINGS_COLLECTION, STORE_SETTINGS_DOC_ID] as const;
 
+/** Looks for deleted records again when the admin comes back to the tab, at most this often. */
+const DELETED_CHECK_MS = 5 * 60_000;
+
+type AdminSync<T> = Omit<RecordSync<T>, "checkDeleted">;
+
 /**
- * Live subscription to every product (published and draft). Admin read access
- * is granted by the Firestore rules via the `admin` custom claim.
+ * Keeps every order or product in sync. They are all read only once per browser: after that a saved copy
+ * is used and only new and changed ones are read. Admin read access is granted by the rules.
  */
-export function subscribeToAdminProducts(
-  onChange: (products: Product[]) => void,
+function syncCollection<T extends SyncedRecord>(
+  kind: "orders" | "products",
+  showSavedFirst: boolean,
+  onChange: (records: T[]) => void,
   onError: (error: Error) => void,
-): Unsubscribe {
-  return onSnapshot(
-    collection(getClientDb(), "products"),
-    (snapshot) => {
-      const products = snapshot.docs
-        .map((d) => ({ ...(d.data() as Omit<Product, "id">), id: d.id }) as Product)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      onChange(products);
+): AdminSync<T> {
+  const auth = getClientAuth();
+  const uid = auth.currentUser?.uid ?? "";
+  const all = collection(getClientDb(), kind);
+  const toRecord = (d: DocumentSnapshot) => ({ ...d.data(), id: d.id }) as unknown as T;
+
+  const sync = syncRecords<T>({
+    source: {
+      prepare: loadServerClock,
+      now: serverNow,
+      loadAll: async () => (await getDocsFromServer(all)).docs.map(toRecord),
+      listen: (since, onChanges, onFailed) =>
+        onSnapshot(
+          query(all, where("updatedAt", ">=", since)),
+          { includeMetadataChanges: true },
+          (snapshot) => {
+            const changes = snapshot.docChanges({ includeMetadataChanges: true });
+            const upToDate = !snapshot.metadata.fromCache;
+            // A change made here counts once the server has it. Until then it could still be refused.
+            const changed = changes.filter((c) => c.type !== "removed" && !c.doc.metadata.hasPendingWrites).map((c) => toRecord(c.doc));
+            onChanges({ changed, deletedIds: [], upToDate });
+
+            // A record leaves this list when it is deleted, or when a change made here was refused. Look to be sure.
+            for (const { doc: gone } of changes.filter((c) => c.type === "removed")) {
+              getDocFromServer(gone.ref)
+                .then((found) => onChanges({ changed: found.exists() ? [toRecord(found)] : [], deletedIds: found.exists() ? [] : [gone.id], upToDate }))
+                .catch(() => undefined);
+            }
+          },
+          onFailed,
+        ),
+      count: async () => (await getCountFromServer(all)).data().count,
     },
+    cache: recordCacheFor<T>(kind, uid, () => uid !== "" && auth.currentUser?.uid === uid),
+    onChange,
     onError,
-  );
+    showSavedFirst,
+  });
+
+  let checkedAt = Date.now();
+  const onVisible = () => {
+    if (document.visibilityState !== "visible" || Date.now() - checkedAt < DELETED_CHECK_MS) return;
+    checkedAt = Date.now();
+    void sync.checkDeleted();
+  };
+  document.addEventListener("visibilitychange", onVisible);
+
+  return {
+    ...sync,
+    stop: () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      sync.stop();
+    },
+  };
+}
+
+export function syncAdminOrders(onChange: (orders: Order[]) => void, onError: (error: Error) => void): AdminSync<Order> {
+  return syncCollection("orders", true, onChange, onError);
+}
+
+/** The products on screen, so a save can update them straight away. */
+let productSync: AdminSync<Product> | null = null;
+
+/** Every product, published and draft. Stock is edited from this list, so an old saved copy is never shown. */
+export function syncAdminProducts(onChange: (products: Product[]) => void, onError: (error: Error) => void): AdminSync<Product> {
+  const sync = syncCollection<Product>("products", false, onChange, onError);
+  productSync = sync;
+  return {
+    ...sync,
+    stop: () => {
+      if (productSync === sync) productSync = null;
+      sync.stop();
+    },
+  };
+}
+
+/** Saves a product, then puts what the server now holds on screen: the new values, or the old ones if the save failed. */
+async function writeProduct(productId: string, write: (ref: DocumentReference, updatedAt: string) => Promise<void>): Promise<void> {
+  const ref = doc(getClientDb(), "products", productId);
+  await loadServerClock();
+  try {
+    await write(ref, new Date(serverNow()).toISOString());
+  } finally {
+    const saved = await getDocFromServer(ref).catch(() => null);
+    // Another save is on its way. It does this again when it finishes.
+    if (saved?.exists() && !saved.metadata.hasPendingWrites) {
+      productSync?.put({ ...(saved.data() as Omit<Product, "id">), id: saved.id });
+    }
+  }
 }
 
 export function subscribeToStoreSettings(
@@ -48,76 +143,49 @@ export function subscribeToStoreSettings(
 }
 
 /**
- * Saves a product from the admin form. Merges, so the server-maintained
- * `likeCount` is never overwritten by an admin save.
+ * Saves a product from the admin form. Merges and leaves out the
+ * server-maintained `likeCount`, so an admin save never overwrites it.
  */
 export async function saveProduct(product: Product): Promise<void> {
-  const { id, ...data } = product;
+  const data: Partial<Product> & Pick<Product, "priceKobo"> = { ...product };
+  delete data.id;
+  delete data.likeCount;
   // `product.priceKobo` is the normal price. A "custom" discount turns it into the sale price.
   const discounted = (data.discountMode === "custom" || data.discountMode === "default") && !!data.discountPercent;
   const pricing = discounted ? discountPricing(data.priceKobo, data.discountPercent ?? null) : { priceKobo: data.priceKobo };
-  await setDoc(
-    doc(getClientDb(), "products", id),
-    {
-      ...data,
-      priceKobo: pricing.priceKobo,
-      compareAtPriceKobo: "compareAtPriceKobo" in pricing ? pricing.compareAtPriceKobo : deleteField(),
-      discountMode: discounted ? data.discountMode : deleteField(),
-      discountPercent: discounted ? data.discountPercent : deleteField(),
-      discountTagColor: discounted ? (data.discountTagColor ?? deleteField()) : deleteField(),
-      productType: data.productType ?? deleteField(),
-    },
-    { merge: true },
+  await writeProduct(product.id, (ref, updatedAt) =>
+    setDoc(
+      ref,
+      {
+        ...data,
+        priceKobo: pricing.priceKobo,
+        compareAtPriceKobo: "compareAtPriceKobo" in pricing ? pricing.compareAtPriceKobo : deleteField(),
+        discountMode: discounted ? data.discountMode : deleteField(),
+        discountPercent: discounted ? data.discountPercent : deleteField(),
+        discountTagColor: discounted ? (data.discountTagColor ?? deleteField()) : deleteField(),
+        productType: data.productType ?? deleteField(),
+        updatedAt,
+      },
+      { merge: true },
+    ),
   );
 }
 
-export async function saveProductVariants(
-  productId: string,
-  variants: ProductVariant[],
-): Promise<void> {
-  await updateDoc(doc(getClientDb(), "products", productId), {
-    variants,
-    updatedAt: new Date().toISOString(),
-  });
+export async function saveProductVariants(productId: string, variants: ProductVariant[]): Promise<void> {
+  await writeProduct(productId, (ref, updatedAt) => updateDoc(ref, { variants, updatedAt }));
 }
 
-export async function saveProductPublished(
-  productId: string,
-  isPublished: boolean,
-): Promise<void> {
-  await updateDoc(doc(getClientDb(), "products", productId), {
-    isPublished,
-    updatedAt: new Date().toISOString(),
-  });
+export async function saveProductPublished(productId: string, isPublished: boolean): Promise<void> {
+  await writeProduct(productId, (ref, updatedAt) => updateDoc(ref, { isPublished, updatedAt }));
 }
 
 /** Sets who a product is for or its type, leaving everything else as it is. */
 export async function saveProductLabels(productId: string, labels: ProductLabels): Promise<void> {
-  await updateDoc(doc(getClientDb(), "products", productId), {
-    ...labels,
-    updatedAt: new Date().toISOString(),
-  });
+  await writeProduct(productId, (ref, updatedAt) => updateDoc(ref, { ...labels, updatedAt }));
 }
 
 export async function saveStoreSettings(settings: StoreSettings): Promise<void> {
   await setDoc(doc(getClientDb(), ...SETTINGS_DOC_PATH), settings, { merge: true });
-}
-
-/** Live subscription to all orders. Admin read access is granted by the rules. */
-export function subscribeToAdminOrders(
-  onChange: (orders: Order[]) => void,
-  onError: (error: Error) => void,
-): Unsubscribe {
-  return onSnapshot(
-    collection(getClientDb(), "orders"),
-    (snapshot) => {
-      const orders = snapshot.docs
-        .map((d) => ({ ...(d.data() as Omit<Order, "id">), id: d.id }) as Order)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      onChange(orders);
-    },
-    onError,
-  );
 }
 
 /**
@@ -178,13 +246,8 @@ export async function sendOrderUpdate(orderId: string, update: unknown): Promise
 }
 
 /** Admin decision on a seller's product. Approving also makes it visible in the shop. */
-export async function saveProductReview(
-  productId: string,
-  decision: "approved" | "rejected",
-): Promise<void> {
-  await updateDoc(doc(getClientDb(), "products", productId), {
-    reviewStatus: decision,
-    isPublished: decision === "approved",
-    updatedAt: new Date().toISOString(),
-  });
+export async function saveProductReview(productId: string, decision: "approved" | "rejected"): Promise<void> {
+  await writeProduct(productId, (ref, updatedAt) =>
+    updateDoc(ref, { reviewStatus: decision, isPublished: decision === "approved", updatedAt }),
+  );
 }

@@ -254,6 +254,8 @@ export interface Order {
   walletKobo?: number;
   /** How much of `walletKobo` has gone back to the wallet (payment not finished, or items cancelled). */
   walletReturnedKobo?: number;
+  /** When the items of a cancelled order went back on sale, so they are never returned twice. */
+  stockReturnedAt?: string;
   /** Set when the order was cancelled for non-payment, but the buyer's payment then arrived and is owed back. */
   latePaymentAt?: string;
   paymentMethod: PaymentMethod;
@@ -289,6 +291,8 @@ export interface Order {
   /** When the order was closed for payouts, and how. */
   completedAt?: string;
   completedBy?: "customer" | "auto";
+  /** True from the moment the order closes until its payout records exist. The daily job finishes any left behind. */
+  payoutsDue?: boolean;
   /** What each seller is owed for this order. Set when the order completes. */
   sellerSettlements?: Record<string, SellerSettlement>;
   createdAt: string;

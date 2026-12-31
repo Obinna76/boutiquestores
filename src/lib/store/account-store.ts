@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { ACCOUNT_TYPE_CLAIM, ACCOUNT_TYPE_PARTNER } from "@/lib/partner/account-type";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { collection, onSnapshot, type Unsubscribe } from "firebase/firestore";
+import { clearSavedCopies } from "@/lib/data/record-cache";
 import { getClientAuth, getClientDb, isFirebaseClientConfigured } from "@/lib/firebase/client";
 import { claimSavedReferral } from "@/lib/referrals/client";
 import {
@@ -188,6 +189,8 @@ export const useAccountStore = create<AccountState>()((set, get) => {
       const unsubscribeAuth = onAuthStateChanged(getClientAuth(), (user) => {
         if (!user) {
           stopLikesListener();
+          // An admin who signs out from the shop leaves no customer details in this browser.
+          clearSavedCopies();
           set((state) => ({
             status: "signed_out",
             // Signing out closes any popup left over from the old account. A login form in use stays open.

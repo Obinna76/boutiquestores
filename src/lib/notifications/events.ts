@@ -1,11 +1,13 @@
 import "server-only";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { stateName } from "@/lib/constants/nigeria-states";
+import { buyerCode } from "@/lib/checkout/buyer-proof";
 import { notifyOnce } from "@/lib/notifications/notify";
 import {
   adminNewApplication,
   applicationDecision,
   applicationReceived,
+  buyerCodeEmail,
   orderPaidToCustomer,
   orderPaidToSeller,
   orderStageToCustomer,
@@ -35,7 +37,7 @@ export async function notifyOrderPaid(order: Order): Promise<void> {
   const customerEmail = order.customer.email?.trim();
   if (customerEmail) {
     await notifyOnce(`order_paid__${order.id}__customer`, () =>
-      orderPaidToCustomer({ to: customerEmail, orderCode: order.orderCode, totalKobo: order.totalKobo, lines: linesFor(order) }),
+      orderPaidToCustomer({ to: customerEmail, orderCode: order.orderCode, totalKobo: order.totalKobo, lines: linesFor(order), code: buyerCode(order.id) }),
     );
   }
 
@@ -126,8 +128,22 @@ export async function notifyOrderStage(orderId: string, stage: "out_for_delivery
   const email = order.customer.email?.trim();
   if (!email) return;
   await notifyOnce(`order_stage__${orderId}__${stage}`, () =>
-    orderStageToCustomer({ to: email, orderCode: order.orderCode, stage, totalKobo: order.totalKobo }),
+    orderStageToCustomer({ to: email, orderCode: order.orderCode, stage, totalKobo: order.totalKobo, code: buyerCode(orderId) }),
   );
+}
+
+/** A code asked for again within this time is not emailed again, so nobody can flood the buyer's inbox. */
+const CODE_EMAIL_GAP_MS = 5 * 60 * 1000;
+
+/** Emails the buyer their private code. False when the order has no email address. */
+export async function sendBuyerCode(order: Pick<Order, "id" | "orderCode" | "customer">): Promise<boolean> {
+  const email = order.customer.email?.trim();
+  const code = buyerCode(order.id);
+  if (!email || !code) return false;
+  await notifyOnce(`buyer_code__${order.id}__${Math.floor(Date.now() / CODE_EMAIL_GAP_MS)}`, () =>
+    buyerCodeEmail({ to: email, orderCode: order.orderCode, code }),
+  );
+  return true;
 }
 
 /** Sends the welcome email with the details the customer saved. Reads the profile from the server, never from the request. */
@@ -191,7 +207,7 @@ export async function notifyRefundsOwed(orderId: string, now: Date = new Date())
   );
   for (const refund of fresh) {
     await notifyOnce(`refund_owed__${refund.id}`, () =>
-      refundOwed({ to: email, name: order.customer.fullName, orderCode: order.orderCode, amountKobo: refund.amountKobo, latePayment: refund.sellerId === "" }),
+      refundOwed({ to: email, name: order.customer.fullName, orderCode: order.orderCode, amountKobo: refund.amountKobo, latePayment: refund.sellerId === "", code: buyerCode(orderId) }),
     );
   }
 }

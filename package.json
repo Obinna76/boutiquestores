@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "node tests/run.mjs",
     "test:email": "node --conditions=react-server --import=tsx scripts/test-email.ts"
   },
   "engines": {

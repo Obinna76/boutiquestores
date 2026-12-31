@@ -70,7 +70,7 @@ export function SellerDashboard() {
     if (!approved) return;
     let active = true;
     fetchSellerOrders()
-      .then((list) => active && setOrders(list))
+      .then((list) => active && setOrders(list.orders))
       .catch((err: unknown) => active && setOrdersError(err instanceof Error ? err.message : "Could not load your orders."));
     return () => {
       active = false;

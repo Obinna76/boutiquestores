@@ -1,4 +1,5 @@
 import "server-only";
+import { StepProblems } from "@/lib/utils/step-problems";
 import { createHash, randomInt } from "node:crypto";
 import type { Firestore, Transaction } from "firebase-admin/firestore";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
@@ -300,6 +301,7 @@ async function settleReady(db: Firestore, referrals: Referral[]) {
   const pending = referrals.filter((r) => r.status === "pending");
   const orders = await ordersByUser(db, pending.map((r) => r.id));
   const updated: Referral[] = [];
+  const problems = new StepProblems("referral-settle");
   // One at a time: a referrer's rewards share one wallet, and each check looks at the ones before it.
   for (const referral of referrals) {
     const best = referral.status === "pending" ? bestOrder(orders.get(referral.id) ?? [], referral.minOrderKobo, Date.now()) : null;
@@ -310,11 +312,11 @@ async function settleReady(db: Firestore, referrals: Referral[]) {
     try {
       updated.push(await settle(db, referral, best.order));
     } catch (error) {
-      console.error("[referral-settle]", referral.id, error);
+      problems.add(referral.id, error);
       updated.push(referral);
     }
   }
-  return { referrals: updated, orders };
+  return { referrals: updated, orders, problems };
 }
 
 /** Called when a buyer taps Received, so their referrer is rewarded straight away. */
@@ -329,7 +331,8 @@ export async function settleReferralForBuyer(uid: string | undefined): Promise<v
 export async function settleDueReferrals(): Promise<number> {
   const db = requireDb();
   const snap = await db.collection(REFERRALS).where("status", "==", "pending").get();
-  const { referrals } = await settleReady(db, snap.docs.map((d) => toReferral(d.id, d.data())));
+  const { referrals, problems } = await settleReady(db, snap.docs.map((d) => toReferral(d.id, d.data())));
+  problems.throwIfAny();
   return referrals.filter((r) => r.status === "rewarded").length;
 }
 

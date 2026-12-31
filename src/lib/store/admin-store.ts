@@ -11,9 +11,9 @@ import {
   sendClearAllOrders,
   sendOrderDelete,
   sendOrderUpdate,
-  subscribeToAdminOrders,
-  subscribeToAdminProducts,
   subscribeToStoreSettings,
+  syncAdminOrders,
+  syncAdminProducts,
 } from "@/lib/data/admin-sync";
 import { nairaToKobo } from "@/lib/utils/currency";
 import type {
@@ -28,14 +28,20 @@ import type {
 interface AdminStoreState {
   products: Product[];
   productsLoaded: boolean;
+  /** Set when the products could not be loaded or stopped updating. */
+  productsError: string | null;
   orders: Order[];
   /** True once the first orders snapshot has arrived, or the sync failed. */
   ordersLoaded: boolean;
+  /** Set when the orders could not be loaded or stopped updating. */
+  ordersError: string | null;
   settings: StoreSettings;
   /** False until the saved settings arrive. Until then `settings` holds placeholder defaults. */
   settingsLoaded: boolean;
   syncError: string | null;
   startSync: () => () => void;
+  /** Takes a deleted seller's products off the screen. */
+  forgetSellerProducts: (sellerId: string) => void;
   updateVariantStock: (productId: string, sku: string, stock: number) => void;
   toggleProductPublished: (productId: string) => void;
   /** Rejects with a message if the save fails, so the form can stay open. */
@@ -83,36 +89,52 @@ export const useAdminStore = create<AdminStoreState>()((set, get) => {
     set({ syncError: errorMessage(error) });
   };
 
+  /** Takes deleted orders off the screen. Set while the orders are syncing. */
+  let removeOrders: (orderIds: string[]) => void = () => undefined;
+  let removeProducts: (productIds: string[]) => void = () => undefined;
+  /** Shows a product change at once, before it is saved. */
+  let previewProduct: (product: Product) => void = () => undefined;
+
   return {
     products: [],
     productsLoaded: false,
+    productsError: null,
     orders: [],
     ordersLoaded: false,
+    ordersError: null,
     settings: DEFAULT_SETTINGS,
     settingsLoaded: false,
     syncError: null,
 
     startSync: () => {
       const onError = (error: Error) => report(error);
-      const unsubProducts = subscribeToAdminProducts(
-        (products) => set({ products, productsLoaded: true, syncError: null }),
-        onError,
+      const productSync = syncAdminProducts(
+        (products) => set({ products, productsLoaded: true, productsError: null, syncError: null }),
+        (error: Error) => {
+          report(error);
+          set({ productsError: errorMessage(error) });
+        },
       );
+      removeProducts = productSync.remove;
+      previewProduct = productSync.preview;
       const unsubSettings = subscribeToStoreSettings(
         (settings) => set({ settings: settings ?? DEFAULT_SETTINGS, settingsLoaded: true }),
         onError,
       );
-      const unsubOrders = subscribeToAdminOrders(
-        (orders) => set({ orders, ordersLoaded: true }),
+      const orderSync = syncAdminOrders(
+        (orders) => set({ orders, ordersLoaded: true, ordersError: null }),
         (error: Error) => {
           report(error);
-          set({ ordersLoaded: true });
+          set({ ordersLoaded: true, ordersError: errorMessage(error) });
         },
       );
+      removeOrders = orderSync.remove;
       return () => {
-        unsubProducts();
+        productSync.stop();
         unsubSettings();
-        unsubOrders();
+        orderSync.stop();
+        // Customer details do not stay in memory after sign-out.
+        set({ orders: [], ordersLoaded: false, ordersError: null });
       };
     },
 
@@ -122,18 +144,24 @@ export const useAdminStore = create<AdminStoreState>()((set, get) => {
       const variants = product.variants.map((variant) =>
         variant.sku === sku ? { ...variant, stock: Math.max(0, stock) } : variant,
       );
+      // Shown at once, so quick taps on + and − count up from the number on screen.
+      previewProduct({ ...product, variants });
       saveProductVariants(productId, variants).catch(report);
     },
 
     toggleProductPublished: (productId) => {
       const product = get().products.find((p) => p.id === productId);
       if (!product) return;
+      previewProduct({ ...product, isPublished: !product.isPublished });
       saveProductPublished(productId, !product.isPublished).catch(report);
     },
 
     addProduct: (product) => saveProduct(product),
 
-    updateProduct: (product) => saveProduct({ ...product, updatedAt: new Date().toISOString() }),
+    updateProduct: (product) => saveProduct(product),
+
+    forgetSellerProducts: (sellerId) =>
+      removeProducts(get().products.filter((p) => p.sellerId === sellerId).map((p) => p.id)),
 
     updateSettings: async (partial) => {
       const next = { ...get().settings, ...partial };
@@ -141,9 +169,17 @@ export const useAdminStore = create<AdminStoreState>()((set, get) => {
       set({ settings: next });
     },
 
-    deleteOrder: (orderId) => sendOrderDelete(orderId),
+    deleteOrder: async (orderId) => {
+      await sendOrderDelete(orderId);
+      removeOrders([orderId]);
+    },
 
-    clearAllOrders: () => sendClearAllOrders(),
+    clearAllOrders: async () => {
+      const listed = get().orders.map((order) => order.id);
+      const removed = await sendClearAllOrders();
+      removeOrders(listed);
+      return removed;
+    },
 
     updatePaymentStatus: (orderId, paymentStatus) => {
       sendOrderUpdate(orderId, { type: "payment", paymentStatus }).catch(report);

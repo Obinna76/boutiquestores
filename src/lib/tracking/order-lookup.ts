@@ -77,18 +77,38 @@ export function forgetTrackingOutsideOrder(pathname: string): void {
   }
 }
 
-/** Customer confirms receipt. Returns the completion time. */
-export async function confirmOrderReceived(orderCode: string, phone: string): Promise<string> {
-  const response = await fetch("/api/orders/received", {
+/** The server could not tell that this is the buyer, so the emailed code is needed. */
+export class BuyerCodeNeeded extends Error {}
+
+/** Sends something only the buyer may do. A signed-in buyer is recognised by their account. */
+async function postAsBuyer<T>(path: string, body: Record<string, unknown>, fallback: string): Promise<T> {
+  const token = await getClientAuth().currentUser?.getIdToken().catch(() => null);
+  const response = await fetch(path, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ orderCode, phone }),
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
   });
-  const data = (await response.json().catch(() => ({}))) as { completedAt?: string; error?: string };
-  if (!response.ok || !data.completedAt) {
-    throw new Error(data.error ?? "Could not confirm receipt. Try again.");
+  const data = (await response.json().catch(() => ({}))) as T & { error?: string; needsCode?: boolean };
+  if (!response.ok) {
+    const message = data.error ?? fallback;
+    throw data.needsCode ? new BuyerCodeNeeded(message) : new Error(message);
   }
+  return data;
+}
+
+/** Customer confirms receipt. Returns the completion time. */
+export async function confirmOrderReceived(orderCode: string, phone: string, buyerCode?: string): Promise<string> {
+  const data = await postAsBuyer<{ completedAt: string }>(
+    "/api/orders/received",
+    { orderCode, phone, buyerCode },
+    "Could not confirm receipt. Try again.",
+  );
   return data.completedAt;
+}
+
+/** Emails the buyer's private code to the address on the order. */
+export async function requestBuyerCode(orderCode: string, phone: string): Promise<void> {
+  await postAsBuyer("/api/orders/buyer-code", { orderCode, phone }, "Could not send your code. Try again.");
 }
 
 export interface PublicBank {
@@ -111,13 +131,12 @@ export async function submitRefundDetails(input: {
   bankCode: string;
   bankName: string;
   accountNumber: string;
+  buyerCode?: string;
 }): Promise<OrderRefund> {
-  const response = await fetch("/api/orders/refund-details", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  const data = (await response.json().catch(() => ({}))) as { refund?: OrderRefund; error?: string };
-  if (!response.ok || !data.refund) throw new Error(data.error ?? "Could not send your bank details.");
+  const data = await postAsBuyer<{ refund: OrderRefund }>(
+    "/api/orders/refund-details",
+    { ...input },
+    "Could not send your bank details.",
+  );
   return data.refund;
 }

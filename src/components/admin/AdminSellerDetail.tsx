@@ -3,7 +3,7 @@
 import { adminPath } from "@/lib/utils/admin-path";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Banknote, Package, ShoppingBag, TrendingUp } from "lucide-react";
 import { StateSelect } from "@/components/account/AuthModal";
 import { AdminOrderList } from "@/components/admin/AdminOrderList";
@@ -26,7 +26,7 @@ import {
 import { PillTabs } from "@/components/partner/ui";
 import { Card, Empty, Metric, Pill, Toast, primaryButton, secondaryButton, type PillTone } from "@/components/partner/workspace";
 import { stateName } from "@/lib/constants/nigeria-states";
-import { saveProductReview, subscribeToAdminProducts } from "@/lib/data/admin-sync";
+import { saveProductReview } from "@/lib/data/admin-sync";
 import { deleteSellerAdmin, fetchAdminSellers, setAdminSellerState, setAdminSellerStatus } from "@/lib/sellers/client";
 import { isReadyToPack } from "@/lib/sellers/order-readiness";
 import { useAdminStore } from "@/lib/store/admin-store";
@@ -63,8 +63,14 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
   const { record: seller, setRecord: setSeller, loading, loadError } = useAdminRecord(fetchAdminSellers, sellerId);
   const { busy, error, notice, closeMessage, run } = useProfileAction();
   const { payouts, payoutError, paidOut, stillToPay } = usePayeePayouts(sellerId);
-  const [products, setProducts] = useState<Product[] | null>(null);
-  const [productError, setProductError] = useState<string | null>(null);
+  // The admin frame already keeps the products in sync, so this page shares them.
+  const allProducts = useAdminStore((s) => s.products);
+  const productsLoaded = useAdminStore((s) => s.productsLoaded);
+  const productError = useAdminStore((s) => s.productsError);
+  const products = useMemo(
+    () => (productsLoaded ? allProducts.filter((p) => p.sellerId === sellerId) : null),
+    [allProducts, productsLoaded, sellerId],
+  );
   const [tab, setTab] = useState<Tab>("overview");
   const [stateDraft, setStateDraft] = useState("");
 
@@ -75,13 +81,6 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
     [allOrders, sellerId],
   );
   const sales = useMemo(() => orders.reduce((sum, o) => sum + saleKobo(o, sellerId), 0), [orders, sellerId]);
-
-  useEffect(() => {
-    return subscribeToAdminProducts(
-      (all) => setProducts(all.filter((p) => p.sellerId === sellerId)),
-      (err) => setProductError(err.message),
-    );
-  }, [sellerId]);
 
   if (!seller) return <ProfileFallback loading={loading} loadError={loadError} what="seller" />;
 
@@ -106,7 +105,10 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
 
   async function remove() {
     if (!window.confirm(`Delete ${businessName} and all their products? This cannot be undone.`)) return;
-    if (await run("delete", () => deleteSellerAdmin(id))) router.replace(LIST_HREF);
+    if (await run("delete", () => deleteSellerAdmin(id))) {
+      useAdminStore.getState().forgetSellerProducts(id);
+      router.replace(LIST_HREF);
+    }
   }
 
   return (

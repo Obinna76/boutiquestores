@@ -146,3 +146,35 @@ export async function riderFetch<T>(path: string, init?: RequestInit): Promise<T
   if (!response.ok) throw new Error(data.error ?? "Request failed.");
   return data;
 }
+
+export interface RiderPackageList {
+  packages: RiderPackage[];
+  /** When this list was loaded, for asking only what changed since. */
+  asOf: string;
+}
+
+/** Puts the packages of changed orders in place of the old ones. An offer another rider took has none left, so it goes. */
+export function mergePackages(current: RiderPackage[], changed: RiderPackage[], changedOrderIds: string[]): RiderPackage[] {
+  if (changedOrderIds.length === 0) return current;
+  const replaced = new Set(changedOrderIds);
+  const placed = new Set<string>();
+  const list: RiderPackage[] = [];
+  for (const pkg of current) {
+    if (!replaced.has(pkg.orderId)) {
+      list.push(pkg);
+    } else if (!placed.has(pkg.orderId)) {
+      placed.add(pkg.orderId);
+      list.push(...changed.filter((p) => p.orderId === pkg.orderId));
+    }
+  }
+  return [...list, ...changed.filter((p) => !placed.has(p.orderId))];
+}
+
+/** The rider's packages. With the list already on screen, only packages on changed orders are fetched. */
+export async function fetchRiderPackages(current?: RiderPackageList | null): Promise<RiderPackageList> {
+  const query = current ? `?since=${encodeURIComponent(current.asOf)}` : "";
+  const data = await riderFetch<RiderPackageList & { changedOrderIds?: string[] }>(`/api/rider/packages${query}`);
+  // The server sends everything when the last check was too long ago.
+  if (!current || !data.changedOrderIds) return { packages: data.packages, asOf: data.asOf };
+  return { packages: mergePackages(current.packages, data.packages, data.changedOrderIds), asOf: data.asOf };
+}

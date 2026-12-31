@@ -183,11 +183,15 @@ async function readMessages(chatId: string, after?: string): Promise<SupportMess
   });
 }
 
-/** Admin: waiting, live and recently closed chats (within the retention period), newest activity first. */
-export async function listOpenChats(): Promise<SupportChatSummary[]> {
+/**
+ * Admin: waiting, live and recently closed chats (within the retention period), newest activity first.
+ * With `since`, only chats with activity after that time.
+ */
+export async function listOpenChats(since?: string): Promise<SupportChatSummary[]> {
+  const cutoff = expiryCutoff();
   const snap = await db()
     .collection(CHATS)
-    .where("updatedAt", ">=", expiryCutoff())
+    .where("updatedAt", ">=", since && since > cutoff ? since : cutoff)
     .orderBy("updatedAt", "desc")
     .limit(100)
     .get();

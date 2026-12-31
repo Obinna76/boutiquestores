@@ -2,6 +2,7 @@ import "server-only";
 import { TRACKING_STAGE_LABELS } from "@/lib/constants/store";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { CheckoutError } from "@/lib/checkout/create-order";
+import { isStockReturned, readStockChange, shouldReturnStock } from "@/lib/checkout/stock";
 import { applyStage } from "@/lib/tracking/apply-stage";
 import { STAGE_RANK, isSameStateOrder } from "@/lib/tracking/stage-path";
 import { openWalletForReturn, returnToWallet } from "@/lib/wallet/wallet";
@@ -59,6 +60,10 @@ export async function updateOrder(orderId: string, update: OrderUpdate): Promise
         updatedAt: now,
       };
       if (update.paymentStatus === "paid") {
+        if (order.paymentStatus !== "paid" && order.trackingStatus === "cancelled") {
+          // The money came after the order was cancelled for not paying, so the order opens again.
+          next = { ...next, trackingStatus: "order_placed" };
+        }
         next = applyStage(next, "payment_confirmed", "Payment confirmed at 9ja Boutique Stores", now);
       }
     } else if (update.type === "handed_to_transport") {
@@ -101,9 +106,22 @@ export async function updateOrder(orderId: string, update: OrderUpdate): Promise
       };
     }
 
-    // An order that failed, was refunded or was cancelled gives its wallet money back.
+    // A cancelled bank transfer order is no longer waiting for money.
+    if (next.trackingStatus === "cancelled" && next.paymentStatus === "awaiting_transfer") next.paymentStatus = "failed";
+
+    // An order that failed, was refunded or was cancelled gives its wallet money and its stock back.
     const ended =
       next.trackingStatus === "cancelled" || next.paymentStatus === "failed" || next.paymentStatus === "refunded";
+    if (ended && shouldReturnStock(order)) {
+      const { changes } = await readStockChange(db, tx, order, 1);
+      for (const change of changes) tx.update(change.ref, { variants: change.variants, updatedAt: now });
+      next.stockReturnedAt = now;
+    } else if (!ended && isStockReturned(order)) {
+      const { enough, changes } = await readStockChange(db, tx, order, -1);
+      if (!enough) throw new CheckoutError("These items have been sold since the order was cancelled, so it cannot be opened again.", 409);
+      for (const change of changes) tx.update(change.ref, { variants: change.variants, updatedAt: now });
+      next.stockReturnedAt = undefined;
+    }
     if (ended && wallet) {
       next.walletReturnedKobo = returnToWallet(db, tx, wallet, order, walletStillUsedKobo(order), "Returned: order cancelled", now);
     }

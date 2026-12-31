@@ -1,10 +1,13 @@
 import "server-only";
+import { checkBuyer, type BuyerProof } from "@/lib/checkout/buyer-proof";
 import { findOrderByCodeAndPhone } from "@/lib/checkout/lookup-order";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { payOutOrder } from "@/lib/payouts/payouts";
 import { settleReferralForBuyer } from "@/lib/referrals/referrals";
 import { markOrderDelivered } from "@/lib/tracking/mark-delivered";
 import { receivedAt } from "@/lib/tracking/received-at";
+import { lookBackFrom } from "@/lib/utils/daily-window";
+import { StepProblems } from "@/lib/utils/step-problems";
 import type { Order, SellerDeliveryStatus, SellerSettlement } from "@/types/store";
 
 /**
@@ -116,6 +119,7 @@ async function completeOrder(orderId: string, by: "customer" | "auto", dueBefore
       completedAt: now,
       completedBy: by,
       sellerSettlements: settlements,
+      payoutsDue: true,
       updatedAt: now,
     });
     return { ...order, completedAt: now, completedBy: by, sellerSettlements: settlements, updatedAt: now };
@@ -123,8 +127,8 @@ async function completeOrder(orderId: string, by: "customer" | "auto", dueBefore
 }
 
 /**
- * Starts the automatic payouts for a closed order. A payout problem is logged and retried by the
- * daily job; it never undoes the completed order.
+ * Starts the automatic payouts for a closed order. A payout problem is logged and never undoes the
+ * completed order. The order keeps `payoutsDue` until its payout records exist, so the daily job can finish it.
  */
 async function startPayouts(orderId: string): Promise<void> {
   try {
@@ -134,10 +138,12 @@ async function startPayouts(orderId: string): Promise<void> {
   }
 }
 
-/** The customer taps Received. Needs the order code and checkout phone number. */
-export async function confirmReceivedByCustomer(orderCode: string, phone: string): Promise<Order> {
+/** The customer taps Received. Needs the order code, checkout phone number, and proof that it is the buyer. */
+export async function confirmReceivedByCustomer(orderCode: string, phone: string, proof: BuyerProof): Promise<Order> {
   const order = await findOrderByCodeAndPhone(orderCode, phone);
   if (!order) throw new OrderCompletionError("Order not found.", 404);
+  const buyer = checkBuyer(order, proof);
+  if (!buyer.ok) throw new OrderCompletionError(buyer.error, 403);
   // Receiving the goods is the delivery: a package still out for delivery is marked delivered first.
   if (order.trackingStatus === "out_for_delivery") {
     await markOrderDelivered(order.id, "Received by customer");
@@ -154,9 +160,14 @@ export async function completeDueOrders(now: Date = new Date()): Promise<number>
   const cutoffMs = now.getTime() - AUTO_COMPLETE_DAYS * 24 * 60 * 60 * 1000;
   const dueBefore = new Date(cutoffMs).toISOString();
   // Finds orders the sellers handed over long enough ago. completeOrder then checks the real delivery date.
-  const snapshot = await requireDb().collection("orders").where("deliveredAt", "<=", dueBefore).get();
+  const snapshot = await requireDb()
+    .collection("orders")
+    .where("deliveredAt", ">=", lookBackFrom(now, 60))
+    .where("deliveredAt", "<=", dueBefore)
+    .get();
 
   let completed = 0;
+  const problems = new StepProblems("complete-order");
   for (const doc of snapshot.docs) {
     const data = { ...(doc.data() as Omit<Order, "id">), id: doc.id } as Order;
     if (data.completedAt || !data.sellerIds?.length) continue;
@@ -166,9 +177,11 @@ export async function completeDueOrders(now: Date = new Date()): Promise<number>
       await completeOrder(doc.id, "auto", dueBefore);
       completed += 1;
       await startPayouts(doc.id);
-    } catch {
-      // Skip orders that changed since the query; the next run will pick them up.
+    } catch (error) {
+      // An OrderCompletionError only means the order is not ready to close yet.
+      if (!(error instanceof OrderCompletionError)) problems.add(doc.id, error);
     }
   }
+  problems.throwIfAny();
   return completed;
 }

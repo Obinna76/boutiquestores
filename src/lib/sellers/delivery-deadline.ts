@@ -1,9 +1,12 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { Transaction } from "firebase-admin/firestore";
+import { isStockReturned } from "@/lib/checkout/stock";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { notifyRefundsOwed } from "@/lib/notifications/events";
 import { isHandedOver, isResolved } from "@/lib/sellers/order-completion";
+import { lookBackFrom } from "@/lib/utils/daily-window";
+import { StepProblems } from "@/lib/utils/step-problems";
 import { openWalletForReturn, returnToWallet } from "@/lib/wallet/wallet";
 import { walletStillUsedKobo } from "@/lib/wallet/split";
 import type { Order, OrderItem, OrderRefund, Product, SellerDelivery } from "@/types/store";
@@ -65,24 +68,29 @@ export async function cancelOverdueSellerItems(now: Date = new Date()): Promise<
 
   // The shortest deadline is 24 hours, so only orders paid before this can be overdue.
   const cutoff = new Date(now.getTime() - SAME_STATE_DEADLINE_HOURS * HOUR_MS).toISOString();
-  const snapshot = await db.collection("orders").where("paidAt", "<=", cutoff).get();
+  const snapshot = await db
+    .collection("orders")
+    .where("paidAt", ">=", lookBackFrom(now, 30))
+    .where("paidAt", "<=", cutoff)
+    .get();
 
   let changed = 0;
+  const problems = new StepProblems("overdue-seller");
   for (const doc of snapshot.docs) {
     const data = { ...(doc.data() as Omit<Order, "id">), id: doc.id } as Order;
-    if (!data.sellerIds?.length) continue;
-    const sellerStates = await loadSellerStates(db, data.sellerIds);
-    const overdue = overdueSellers(data, sellerStates, now);
-    if (overdue.length === 0) continue;
+    if (!data.sellerIds?.length || data.sellerIds.every((id) => handedOverFor(data, id))) continue;
     try {
+      const sellerStates = await loadSellerStates(db, data.sellerIds);
+      if (overdueSellers(data, sellerStates, now).length === 0) continue;
       await cancelInTransaction(doc.id, now);
       changed += 1;
       // Tells the customer about the refund. Never blocks the cancellation.
       await notifyRefundsOwed(doc.id, now).catch(() => undefined);
-    } catch {
-      // Order changed since the query; the next run will look at it again.
+    } catch (error) {
+      problems.add(doc.id, error);
     }
   }
+  problems.throwIfAny();
   return changed;
 }
 
@@ -145,7 +153,8 @@ async function cancelInTransaction(orderId: string, now: Date): Promise<void> {
           updatedAt: nowIso,
         });
       }
-      restoreStock(items, products);
+      // A cancelled order has already put its items back on sale.
+      if (!isStockReturned(order)) restoreStock(items, products);
     }
 
     // Write back the stock for every product we changed.

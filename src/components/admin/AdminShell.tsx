@@ -10,6 +10,7 @@ import { CircleUser, ExternalLink, LogOut, X } from "lucide-react";
 import { AdminAuthGate } from "@/components/admin/AdminAuthGate";
 import { AdminBottomNav, AdminSideNav, adminHref } from "@/components/admin/AdminNav";
 import { AdminCountsProvider, useLoadAdminCounts } from "@/components/admin/admin-counts";
+import { AdminSupportProvider, useLoadAdminSupport } from "@/components/admin/admin-support";
 import { SectionLink } from "@/components/partner/WorkspaceNav";
 import { TopBarBack, type BackTarget } from "@/components/ui/BackButton";
 import { recordPageView } from "@/lib/navigation/visit-trail";
@@ -124,7 +125,8 @@ function AccountMenu({ email }: { email: string | null | undefined }) {
  * Phones: a slim header, a bottom bar, and a menu for the rest.
  */
 function AdminShell({ children }: { children: ReactNode }) {
-  const counts = useLoadAdminCounts();
+  const support = useLoadAdminSupport();
+  const counts = useLoadAdminCounts(support.chats);
   const pathname = usePathname();
   const back = backTargetFor(useSelectedLayoutSegments());
   useEffect(() => recordPageView(pathname, "admin"), [pathname]);
@@ -243,7 +245,9 @@ function AdminShell({ children }: { children: ReactNode }) {
                 {syncError}
               </p>
             )}
-            <Suspense fallback={<WorkspaceSkeleton label="Loading" />}>{children}</Suspense>
+            <AdminSupportProvider value={support}>
+              <Suspense fallback={<WorkspaceSkeleton label="Loading" />}>{children}</Suspense>
+            </AdminSupportProvider>
           </div>
         </div>
 

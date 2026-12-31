@@ -2,6 +2,7 @@ import "server-only";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { COLLECTION_CENTERS_COLLECTION } from "@/lib/collection/centers";
 import { bucketKeyFor, isWaitingForBucket, normaliseDeliveryDays, outForDeliveryAt } from "@/lib/collection/schedule";
+import { nextSince } from "@/lib/data/changed-since";
 import { stateName } from "@/lib/constants/nigeria-states";
 import { applyStage } from "@/lib/tracking/apply-stage";
 import { IN_TRANSIT_SAME_STATE_LOCATION } from "@/lib/tracking/stage-path";
@@ -273,18 +274,40 @@ export interface RiderPackage {
   status: "available" | "to_pickup" | "transit" | "out" | "delivered";
 }
 
+export interface RiderPackages {
+  packages: RiderPackage[];
+  /** Set when only changes were asked for: the orders these packages replace. One may have no packages left. */
+  changedOrderIds?: string[];
+  /** Send back as `since` to get only what changed after this load. */
+  asOf: string;
+}
+
 /**
  * Every package this rider can see or has accepted, with buyer details once accepted.
+ * With `since`, only packages on orders changed after that time.
  * Rider-only; the client cannot read orders.
  */
-export async function packagesForRider(riderId: string): Promise<RiderPackage[]> {
+export async function packagesForRider(riderId: string, since?: string): Promise<RiderPackages> {
   const db = requireDb();
+  const asOf = nextSince();
   const riderSnap = await db.collection("riders").doc(riderId).get();
   const riderState = (riderSnap.data() as { state?: string } | undefined)?.state;
-  const [orders, sellers] = await Promise.all([db.collection("orders").get(), db.collection("sellers").get()]);
+  if (!riderState) return { packages: [], asOf };
+
+  // Riders are only offered orders going to their own state, so no other order is needed.
+  const collection = db.collection("orders");
+  const snap = since
+    ? await collection.where("updatedAt", ">=", since).get()
+    : await collection.where("deliveryState", "==", riderState).get();
+  const orderDocs = snap.docs.filter((d) => d.data().deliveryState === riderState);
+  const changed = since ? { changedOrderIds: orderDocs.map((d) => d.id) } : {};
+
+  const sellerIds = [...new Set(orderDocs.flatMap((d) => (d.data().sellerIds as string[] | undefined) ?? []))];
+  if (sellerIds.length === 0) return { packages: [], ...changed, asOf };
+  const sellerDocs = await db.getAll(...sellerIds.map((id) => db.collection("sellers").doc(id)));
   const sellerInfo = new Map(
-    sellers.docs.map((d) => {
-      const data = d.data();
+    sellerDocs.filter((d) => d.exists).map((d) => {
+      const data = d.data() ?? {};
       return [
         d.id,
         {
@@ -296,7 +319,7 @@ export async function packagesForRider(riderId: string): Promise<RiderPackage[]>
   );
 
   const list: RiderPackage[] = [];
-  for (const doc of orders.docs) {
+  for (const doc of orderDocs) {
     const order = { ...(doc.data() as Omit<Order, "id">), id: doc.id } as Order;
     const delivered = order.trackingStatus === "delivered" || !!order.completedAt;
     for (const sellerId of order.sellerIds ?? []) {
@@ -370,5 +393,5 @@ export async function packagesForRider(riderId: string): Promise<RiderPackage[]>
       });
     }
   }
-  return list;
+  return { packages: list, ...changed, asOf };
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Clock, Phone, Truck } from "lucide-react";
-import { fetchSellerOrders, postSellerDelivery } from "@/lib/sellers/client";
+import { fetchSellerOrders, forgetSellerOrders, postSellerDelivery, type SellerOrderList } from "@/lib/sellers/client";
+import { useLiveData } from "@/lib/data/use-live-data";
 import { SELLER_DELIVERY_LABELS } from "@/lib/sellers/delivery-steps";
 import { needsSeller, nextSellerStep, sellerOrderShortStatus } from "@/lib/sellers/order-view";
 import { formatNaira } from "@/lib/utils/currency";
@@ -20,30 +21,16 @@ import type { SellerOrderView, SellerRiderView } from "@/lib/sellers/seller-orde
 /** One order for the signed-in seller, on its own page. */
 export function SellerOrderDetail({ orderId }: { orderId: string }) {
   const status = useAccountStore((s) => s.status);
-  const [orders, setOrders] = useState<SellerOrderView[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // Checks every minute while the page is open, so the rider's accept, pickup and delivery show up without a refresh.
+  const { data, loadError, refresh } = useLiveData<SellerOrderList>({
+    enabled: status === "signed_in",
+    intervalMs: 60_000,
+    fetchData: fetchSellerOrders,
+    failMessage: "Could not load this order.",
+  });
+  const orders = data?.orders ?? null;
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (status !== "signed_in") return;
-    let active = true;
-    // Reloads every minute so the rider's accept, pickup and delivery show up without a refresh.
-    const load = () =>
-      fetchSellerOrders()
-        .then((list) => {
-          if (!active) return;
-          setOrders(list);
-          setLoadError(null);
-        })
-        .catch((err: unknown) => active && setLoadError(err instanceof Error ? err.message : "Could not load this order."));
-    void load();
-    const timer = window.setInterval(load, 60_000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [status, orderId]);
 
   usePublishBadge("orders", (orders ?? []).filter(needsSeller).length);
   const closeToast = useCallback(() => {
@@ -62,12 +49,18 @@ export function SellerOrderDetail({ orderId }: { orderId: string }) {
     <>
       <OrderView
         order={order}
-        onUpdated={(updated, message) => {
-          setOrders((list) => (list ?? []).map((o) => (o.id === updated.id ? updated : o)));
+        onUpdated={async (message) => {
           setError(null);
           setNotice(message);
+          await refresh().catch(() => setError("Saved, but the page did not refresh. Reload the page."));
         }}
-        onError={setError}
+        onError={(message) => {
+          setError(message);
+          if (!message) return;
+          // The order on screen may be out of date. Load them all again.
+          forgetSellerOrders();
+          void refresh().catch(() => undefined);
+        }}
       />
       <Toast error={error} notice={notice} onClose={closeToast} />
     </>
@@ -90,7 +83,8 @@ function OrderView({
   onError,
 }: {
   order: SellerOrderView;
-  onUpdated: (order: SellerOrderView, message: string) => void;
+  /** Finishes once the new status is on screen. */
+  onUpdated: (message: string) => Promise<void>;
   onError: (message: string | null) => void;
 }) {
   const [note, setNote] = useState("");
@@ -105,8 +99,9 @@ function OrderView({
     setBusy(true);
     onError(null);
     try {
-      onUpdated(await postSellerDelivery(order.id, next, note), action.done);
+      await postSellerDelivery(order.id, next, note);
       setNote("");
+      await onUpdated(action.done);
     } catch (err) {
       onError(err instanceof Error ? err.message : "Could not update this order.");
     } finally {

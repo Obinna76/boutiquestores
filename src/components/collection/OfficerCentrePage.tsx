@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, MapPin, Search } from "lucide-react";
 import { DashMotion, FadeSection } from "@/components/ui/motion";
 import { usePublishBadge } from "@/lib/store/workspace-badges";
 import { useAccountStore } from "@/lib/store/account-store";
+import { useLiveData } from "@/lib/data/use-live-data";
 import { confirmOfficerCollected, fetchOfficerCentre } from "@/lib/officers/client";
 import type { OfficerCentreData } from "@/lib/officers/centre-data";
 import { buildAwaitingByState, buildOutstandingByState, type AwaitingGoods, type OutstandingOrder } from "@/lib/collection/awaiting";
@@ -44,12 +45,16 @@ function matches(query: string, ...fields: string[]): boolean {
  */
 export function OfficerCentrePage({ stateSlug }: { stateSlug: string }) {
   const status = useAccountStore((s) => s.status);
-  const [data, setData] = useState<OfficerCentreData | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  // Officers have no live subscription, so the page checks for changes every 30 seconds while it is open.
+  const { data, loaded, loadError, refresh: load } = useLiveData<OfficerCentreData>({
+    enabled: status === "signed_in",
+    intervalMs: 30_000,
+    fetchData: fetchOfficerCentre,
+    failMessage: "Could not load your collection centre.",
+  });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const tabParam = useSearchParams().get("tab");
   const tab = tabParam === "confirm" || tabParam === "submit" || tabParam === "bucket" ? tabParam : "overview";
@@ -57,36 +62,6 @@ export function OfficerCentrePage({ stateSlug }: { stateSlug: string }) {
     setError(null);
     setNotice(null);
   }, []);
-
-  const load = useCallback(async () => {
-    setData(await fetchOfficerCentre());
-  }, []);
-
-  // Load once signed in, then refresh every 30 seconds (officers have no live subscription).
-  useEffect(() => {
-    if (status !== "signed_in") return;
-    let active = true;
-    const refresh = () => {
-      fetchOfficerCentre()
-        .then((centre) => {
-          if (!active) return;
-          setData(centre);
-          setLoadError(null);
-        })
-        .catch((err: unknown) => {
-          if (active) setLoadError(err instanceof Error ? err.message : "Could not load your collection centre.");
-        })
-        .finally(() => {
-          if (active) setLoaded(true);
-        });
-    };
-    refresh();
-    const id = setInterval(refresh, 30000);
-    return () => {
-      active = false;
-      clearInterval(id);
-    };
-  }, [status]);
 
   const sellers = useMemo(() => (data?.sellers ?? []) as unknown as Seller[], [data]);
   const orders = useMemo(() => (data?.orders ?? []) as unknown as Order[], [data]);
@@ -143,6 +118,8 @@ export function OfficerCentrePage({ stateSlug }: { stateSlug: string }) {
       await load().catch(() => setError("Confirmed, but the list did not refresh. Reload the page."));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not confirm these goods.");
+      // The list may be out of date, for example if the order was deleted. Load it all again.
+      void load(true).catch(() => undefined);
     } finally {
       setBusy(null);
     }
