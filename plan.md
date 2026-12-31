@@ -18,6 +18,15 @@
 - Phases 10–16 are built. Browser testing is still pending for all of them (see below).
 - Short business addresses (commit `15d73d3`): `/sell` (seller landing, `/sell/dashboard` for the dashboard), `/ride` (rider), `/collect` (collection officer), `/business` (chooser). Shop links are `/{business-name}`. Old `/business/...` and `/seller/{name}` addresses redirect.
 
+- **Customer, business and admin are separate areas** (`src/app/(shop)`, `src/app/(business)`, `src/app/admin`), each with its own layout and navigation. The shop has no links to business or admin. Setting `ADMIN_SITE_URL` moves admin to its own address (`src/proxy.ts`) and stops admin accounts signing in on the shop.
+
+**To switch on the admin address**
+1. Vercel: add `admin.boutiquestores.ng` to the project and create the DNS record it shows.
+2. Firebase: add it under Authentication > Authorized domains, and to the API key's website list if it has one.
+3. Vercel: set `ADMIN_SITE_URL=https://admin.boutiquestores.ng` for Production only, then redeploy. To undo, remove it and redeploy.
+
+**After that is live:** seller short links, where `ada.boutiquestores.ng` redirects to `boutiquestores.ng/ada`. Needs a wildcard domain (`*.boutiquestores.ng`), the domain's nameservers on Vercel, and more reserved shop names (`www`, `mail`, `support`, `pay`, `login` and similar).
+
 **Left to do, in order**
 1. **Fix the deleted old pages (new issue).** `src/app/rider/page.tsx`, `src/app/seller/page.tsx` and `src/app/seller/orders/[orderId]/page.tsx` are deleted from the working tree but still in git. Without them, `/seller` and old seller order links (`/seller/orders/{id}`) return 404. Decide: restore them as redirects, or keep them deleted and add redirects in `next.config.ts`.
 2. **Browser test the new landing and workspace pages:** `/sell`, `/ride`, `/collect`, `/business`, both signed-out and signed-in, at phone and desktop widths. Check each old address redirects, a shop opens at `/{name}`, and a referral code still shows the invite.

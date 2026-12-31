@@ -16,10 +16,6 @@ export function SellerPage() {
   const router = useRouter();
   const isAdmin = useAccountStore((s) => s.isAdmin);
   const status = useAccountStore((s) => s.status);
-  // Admins never see the seller page; they go to the admin dashboard.
-  useEffect(() => {
-    if (isAdmin) router.replace("/admin");
-  }, [isAdmin, router]);
   const [seller, setSeller] = useState<Seller | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -46,7 +42,9 @@ export function SellerPage() {
     if (!isAdmin && seller?.status === "approved") router.replace("/sell/dashboard");
   }, [isAdmin, seller, router]);
 
-  if (isAdmin) return null;
+  if (isAdmin) {
+    return <MessagePanel icon={CircleAlert} title="This account can't be used here" text="Sign in with a business account to sell." />;
+  }
 
   // Visitors who are not signed in see the landing page that explains selling.
   if (status === "signed_out") return <SellLanding />;

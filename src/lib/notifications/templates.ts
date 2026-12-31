@@ -1,4 +1,5 @@
 import "server-only";
+import { ADMIN_URL } from "@/lib/constants/admin-site";
 import { SITE_URL } from "@/lib/constants/site";
 import type { EmailMessage } from "@/lib/notifications/send";
 import { formatNaira } from "@/lib/utils/currency";
@@ -183,12 +184,12 @@ export function adminNewApplication(input: { to: string; role: ApplicantRole; ap
   const html = layout(
     `New ${label} application`,
     `<p style="margin:0 0 12px">${escapeHtml(input.applicantName || "An applicant")} (${escapeHtml(input.email)}) has applied as a ${label}. Review it in the admin dashboard.</p>`,
-    `${SITE_URL}/admin`,
+    `${ADMIN_URL}/admin`,
     "Open admin dashboard",
   );
   const body = text([
     `${input.applicantName || "An applicant"} (${input.email}) has applied as a ${label}.`,
-    `Review it: ${SITE_URL}/admin`,
+    `Review it: ${ADMIN_URL}/admin`,
   ]);
   return { category: "accounts", to: input.to, subject, html, text: body };
 }

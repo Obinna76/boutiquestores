@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useAccountStore } from "@/lib/store/account-store";
 import { describeAuthError, logInWithEmail, sendPasswordReset } from "@/lib/firebase/account";
@@ -21,13 +22,18 @@ export function BusinessAuthCard({
   businessType,
   as: Heading = "h1",
   initialView = "login",
+  onLeave,
 }: {
-  businessType: "seller" | "rider" | "collection officer";
+  /** Leave out where the person has not chosen a business yet. They can then log in, but not join. */
+  businessType?: "seller" | "rider" | "collection officer";
   /** Use "h2" when the page already has its own main heading. */
   as?: "h1" | "h2";
   initialView?: View;
+  /** Called when a link in the card opens another page. */
+  onLeave?: () => void;
 }) {
   const status = useAccountStore((s) => s.status);
+  const refusal = useAccountStore((s) => s.authNotice);
   const [view, setView] = useState<View>(initialView);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -96,7 +102,7 @@ export function BusinessAuthCard({
   return (
     <PartnerCard className="mx-auto w-full max-w-md p-7">
       <Heading className="font-sans text-lg font-extrabold text-[#111111]">
-        {view === "login" && `Log in to your ${businessType} account`}
+        {view === "login" && `Log in to your ${businessType ?? "business"} account`}
         {view === "join" && `Join as a ${businessType}`}
         {view === "reset" && "Reset your password"}
       </Heading>
@@ -119,12 +125,18 @@ export function BusinessAuthCard({
           <button type="submit" disabled={busy} className={buttonClass}>
             {busy ? "Logging in…" : "Log In"}
           </button>
-          <ErrorLine message={error} />
+          <ErrorLine message={error ?? refusal} />
           <p className="pt-2 text-center text-xs text-[#6E6A63]">
             New here?{" "}
-            <button type="button" onClick={() => switchView("join")} className="font-semibold text-[#111111] hover:underline">
-              Join as a {businessType}
-            </button>
+            {businessType ? (
+              <button type="button" onClick={() => switchView("join")} className="font-semibold text-[#111111] hover:underline">
+                Join as a {businessType}
+              </button>
+            ) : (
+              <Link href="/business#choose" onClick={onLeave} className="font-semibold text-[#111111] hover:underline">
+                Choose your business
+              </Link>
+            )}
           </p>
         </form>
       )}

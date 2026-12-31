@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PolicyPage, PolicySection } from "@/components/policy/PolicyPage";
 import { STORE_INFO } from "@/lib/constants/store";
 
@@ -29,7 +30,7 @@ export default function TermsPage() {
       <PolicySection heading="Delivery and confirmation">
         <p>Sellers must hand their items over for delivery within 48 hours of your order being paid. Once your order is delivered, please confirm receipt on the tracking page. If you do not confirm, the order closes automatically three days after delivery.</p>
         <p>
-          Details of delivery problems, cancellations and refunds are in our <a className="font-semibold text-ink underline" href="/returns">Returns and refunds policy</a>.
+          Details of delivery problems, cancellations and refunds are in our <Link className="font-semibold text-ink underline" href="/returns">Returns and refunds policy</Link>.
         </p>
       </PolicySection>
 

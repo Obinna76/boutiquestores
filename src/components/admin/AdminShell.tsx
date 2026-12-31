@@ -12,6 +12,7 @@ import { AdminCountsProvider, useLoadAdminCounts } from "@/components/admin/admi
 import { WorkspaceSkeleton } from "@/components/partner/workspace";
 import { DashMotion } from "@/components/ui/motion";
 import { getClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
+import { shopLink } from "@/lib/utils/shop-link";
 import { useAdminStore } from "@/lib/store/admin-store";
 
 /** Every admin page except the sign-in page: checks access once, then shows the shared frame. */
@@ -148,13 +149,15 @@ function AdminShell({ children }: { children: ReactNode }) {
                 <span className="block truncate">9ja Boutique Stores</span>
                 <span className="block truncate text-xs font-medium tracking-normal text-[#6E6A63]">Store admin</span>
               </Link>
-              <Link
-                href="/"
+              <a
+                href={shopLink("/")}
+                target="_blank"
+                rel="noopener"
                 className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-[#DED9D0] bg-white px-4 text-sm font-semibold transition hover:border-brand hover:bg-[#F6FAF8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 View store
                 <ExternalLink className="h-4 w-4" aria-hidden />
-              </Link>
+              </a>
             </div>
           </header>
 

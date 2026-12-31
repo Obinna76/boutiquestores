@@ -18,10 +18,10 @@ function isCustomerPage(pathname: string): boolean {
 export function PartnerRedirect() {
   const pathname = usePathname();
   const router = useRouter();
-  const status = useAccountStore((s) => s.status);
+  const isPartner = useAccountStore((s) => s.isPartner);
 
   useEffect(() => {
-    if (status !== "signed_in" || !isCustomerPage(pathname)) return;
+    if (!isPartner || !isCustomerPage(pathname)) return;
     let active = true;
     Promise.all([
       fetchMyRider().catch(() => null),
@@ -41,7 +41,7 @@ export function PartnerRedirect() {
     return () => {
       active = false;
     };
-  }, [pathname, status, router]);
+  }, [pathname, isPartner, router]);
 
   return null;
 }

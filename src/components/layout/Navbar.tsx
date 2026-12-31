@@ -3,25 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, Briefcase, Heart, Menu, Search, ShoppingBag, ShieldCheck, Store, Truck, User, Warehouse, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { selectCartCount, useCartStore } from "@/lib/store/cart-store";
 import { parseReferralCode } from "@/lib/referrals/model";
 import { useAccountStore } from "@/lib/store/account-store";
-import { fetchMySeller } from "@/lib/sellers/client";
-import { fetchMyRider } from "@/lib/riders/client";
-import { fetchMyOfficer } from "@/lib/officers/client";
 import { ShopMenu } from "@/components/layout/ShopMenu";
 import { ACCESSORY_MENU, SHOP_MENU } from "@/lib/utils/audience";
 import { canGoBackInStore, recordPageView } from "@/lib/navigation/visit-trail";
 
-/** The work icon a signed-in worker sees in place of the profile icon. */
-interface WorkLink {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-}
-
-/** The same for everyone. Workers and admins reach their own pages from the icons on the right. */
+/** The same for everyone. The shop never links to the business or admin areas. */
 const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "Shop", href: "/shop" },
@@ -33,21 +23,12 @@ const NAV_LINKS = [
 /** Page names shown in place of the wordmark. Longer prefixes come first so they win. */
 const PAGE_TITLES: [prefix: string, title: string][] = [
   ["/orders/", "Order"],
-  ["/sell/orders/", "Seller Order"],
-  ["/ride/bucket/", "Rider Bucket"],
-  ["/ride/delivery/", "Delivery"],
-  ["/ride", "Rider Dashboard"],
-  ["/sell/dashboard", "Seller Dashboard"],
-  ["/sell", "Seller"],
-  ["/collect", "Collection Officer"],
-  ["/business", "Business"],
   ["/shop", "Shop"],
   ["/track", "Track Order"],
   ["/visit-us", "Visit Us"],
   ["/account", "My Account"],
   ["/likes", "Liked Products"],
   ["/checkout", "Checkout"],
-  ["/admin", "Admin"],
 ];
 
 function pageTitleFor(pathname: string): string {
@@ -58,9 +39,6 @@ function pageTitleFor(pathname: string): string {
   if (first && parseReferralCode(first)) return "Invitation";
   return first ? first.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "";
 }
-
-/** How long a single click waits before going back, so a double click can cancel it. */
-const BACK_CLICK_DELAY_MS = 250;
 
 const emptySubscribe = () => () => {};
 
@@ -81,12 +59,10 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
   const cartCount = useCartStore(selectCartCount);
   const openDrawer = useCartStore((state) => state.openDrawer);
   const accountStatus = useAccountStore((state) => state.status);
-  const isAdmin = useAccountStore((state) => state.isAdmin);
   const isPartner = useAccountStore((state) => state.isPartner);
   const likeCount = useAccountStore((state) => state.likedIds.length);
   const openAuth = useAccountStore((state) => state.openAuth);
   const isSignedIn = accountStatus === "signed_in";
-  const backTimer = useRef<number | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
 
   // Publish the header's height so content can stick directly below it (see --header-h).
@@ -99,46 +75,6 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
     observer.observe(header);
     return () => observer.disconnect();
   }, []);
-
-  // Clear a pending back navigation if the navbar goes away or the page changes.
-  useEffect(() => {
-    return () => {
-      if (backTimer.current) window.clearTimeout(backTimer.current);
-    };
-  }, []);
-
-  // Where a double click on the back button goes: the dashboard for the kind of account signed in.
-  const dashboardHref = isAdmin ? "/admin" : isPartner ? "/business" : isSignedIn ? "/account" : "/";
-
-  // Workers (partner accounts) see their work icon instead of the profile icon.
-  const [approvedWork, setApprovedWork] = useState<WorkLink[]>([]);
-  useEffect(() => {
-    if (!isSignedIn || isAdmin || !isPartner) return;
-    let active = true;
-    Promise.all([fetchMyRider().catch(() => null), fetchMySeller().catch(() => null), fetchMyOfficer().catch(() => null)]).then(
-      ([rider, seller, officer]) => {
-        if (!active) return;
-        const found: WorkLink[] = [];
-        if (rider?.status === "approved") found.push({ href: "/ride", label: "Rider workspace", icon: Truck });
-        if (seller?.status === "approved") found.push({ href: "/sell/dashboard", label: "Seller dashboard", icon: Store });
-        if (officer?.status === "approved") found.push({ href: "/collect", label: "Collection centre", icon: Warehouse });
-        setApprovedWork(found);
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [isSignedIn, isAdmin, isPartner]);
-
-  // One approved role links straight to its workspace. Several, or none yet, link to the business page.
-  const workLink: WorkLink | null =
-    isSignedIn && isPartner && !isAdmin
-      ? approvedWork.length === 1
-        ? approvedWork[0]
-        : { href: "/business", label: "Business workspace", icon: Briefcase }
-      : null;
-  // Customers, and visitors who are signed out (the icon opens log in), see the profile icon.
-  const showProfile = !isAdmin && !isPartner;
 
   const mounted = useIsClient();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -178,23 +114,10 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
           ) : (
             <button
               type="button"
-              onClick={(event) => {
-                // Browsers report the click count: 1 for a single click, 2 for the second click of a double click.
-                if (event.detail >= 2) {
-                  if (backTimer.current) window.clearTimeout(backTimer.current);
-                  backTimer.current = null;
-                  router.push(dashboardHref);
-                  return;
-                }
-                // Wait briefly so a double click can cancel the single-click back navigation.
-                if (backTimer.current) window.clearTimeout(backTimer.current);
-                backTimer.current = window.setTimeout(() => {
-                  backTimer.current = null;
-                  if (canGoBackInStore()) router.back();
-                  else router.push("/");
-                }, BACK_CLICK_DELAY_MS);
+              onClick={() => {
+                if (canGoBackInStore()) router.back();
+                else router.push("/");
               }}
-              title="Back (double-click for dashboard)"
               className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/60 text-ink shadow-[0_4px_14px_rgba(0,0,0,0.12)] backdrop-blur-xl transition hover:bg-white/80 active:scale-95"
               aria-label="Go back"
             >
@@ -254,29 +177,6 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
             <Search className="h-[18px] w-[18px] stroke-[1.75]" />
           </button>
 
-          {isAdmin && (
-            <Link
-              href="/admin"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink transition hover:bg-surface-muted"
-              aria-label="Admin dashboard"
-              title="Admin dashboard"
-            >
-              <ShieldCheck className="h-[18px] w-[18px] stroke-[1.75]" />
-            </Link>
-          )}
-
-          {workLink && (
-            <Link
-              href={workLink.href}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink transition hover:bg-surface-muted"
-              aria-label={workLink.label}
-              title={workLink.label}
-            >
-              <workLink.icon className="h-[18px] w-[18px] stroke-[1.75]" />
-            </Link>
-          )}
-
-          {showProfile && (
             <button
               type="button"
               onClick={() => (isSignedIn ? router.push("/account") : openAuth("login"))}
@@ -286,7 +186,6 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
             >
               <User className="h-[18px] w-[18px] stroke-[1.75]" />
             </button>
-          )}
 
           {!isPartner && (
           <button

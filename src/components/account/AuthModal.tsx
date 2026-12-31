@@ -42,6 +42,7 @@ export function AuthModal() {
   const closeAuth = useAccountStore((s) => s.closeAuth);
   const openAuth = useAccountStore((s) => s.openAuth);
   const finishSignIn = useAccountStore((s) => s.finishSignIn);
+  const notice = useAccountStore((s) => s.authNotice);
   const signupEmail = useAccountStore((s) => s.signupEmail);
 
   if (!open) return null;
@@ -67,6 +68,8 @@ export function AuthModal() {
           <Heart className="h-5 w-5 fill-red-600 text-red-600" />
           <h2 className="font-sans text-lg font-extrabold text-[#111111]">{TITLES[view]}</h2>
         </div>
+
+        <ErrorBox message={notice} />
 
         {view === "login" && (
           <LoginView

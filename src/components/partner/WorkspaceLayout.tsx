@@ -5,15 +5,16 @@ import { usePathname } from "next/navigation";
 import { PartnerShell } from "@/components/partner/PartnerShell";
 import { SelfieGate } from "@/components/business/SelfieGate";
 import { useAccountStore } from "@/lib/store/account-store";
-import { isPrivateWorkspacePath } from "@/lib/business/workspaces";
+import { isPrivateWorkspacePath, WORKSPACE_PATHS } from "@/lib/business/workspaces";
 import { WorkspaceSkeleton } from "@/components/partner/workspace";
 
-/**
- * Wraps a workspace (/sell, /ride, /collect) in its own header once the person is signed in.
- * Signed-out visitors get the page's landing content with the normal storefront around it.
- */
+/** Pages that show a public landing page to signed-out visitors. */
+const LANDING_PATHS: string[] = [...WORKSPACE_PATHS, "/sell/dashboard"];
+
+/** Wraps a workspace (/sell, /ride, /collect) in the business frame, signed in or not. */
 export function WorkspaceLayout({ children }: { children: ReactNode }) {
   const status = useAccountStore((s) => s.status);
+  const uid = useAccountStore((s) => s.user?.uid);
   const pathname = usePathname();
   // The open section is read from ?tab=, which needs a Suspense boundary on prerendered pages.
   const content = <Suspense fallback={<WorkspaceSkeleton />}>{children}</Suspense>;
@@ -24,10 +25,10 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
       </PartnerShell>
     );
   }
-  if (status !== "signed_in") return content;
+  // A new account starts with a fresh frame, so nothing from the last person is left on screen.
   return (
-    <PartnerShell>
-      <SelfieGate>{content}</SelfieGate>
+    <PartnerShell key={uid ?? "guest"} wide={status === "signed_out" && LANDING_PATHS.includes(pathname)}>
+      {status === "signed_in" ? <SelfieGate>{content}</SelfieGate> : content}
     </PartnerShell>
   );
 }
