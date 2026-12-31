@@ -10,7 +10,7 @@ export const revalidate = 3600;
 /** Public pages only: home, shop, categories, products, shops, offers and the policy pages. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const staticPages = ["", "/shop", "/offers", "/sell", "/ride", "/collect", "/business", "/visit-us", "/privacy", "/terms", "/returns"].map((path) => ({
+  const staticPages = ["", "/shop", "/offers", "/sell", "/ride", "/collect", "/business", "/about", "/visit-us", "/privacy", "/terms", "/returns"].map((path) => ({
     url: `${SITE_URL}${path}`,
     lastModified: now,
   }));

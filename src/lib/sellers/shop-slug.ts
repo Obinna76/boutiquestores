@@ -4,7 +4,7 @@
  * ({name}.boutiquestores.ng): names our own services use, and names that would look like the store itself.
  */
 export const RESERVED_SHOP_NAMES: ReadonlySet<string> = new Set([
-  "account", "admin", "api", "business", "checkout", "collect", "favicon", "icon", "icons", "images",
+  "about", "about-us", "account", "admin", "api", "business", "checkout", "collect", "favicon", "icon", "icons", "images",
   "likes", "offers", "orders", "privacy", "returns", "ride", "rider", "robots", "sell", "seller", "shop",
   "sitemap", "terms", "track", "unsubscribe", "visit-us", "error", "not-found", "_next",
   "www", "mail", "email", "webmail", "smtp", "imap", "pop", "ftp", "cpanel", "autodiscover", "autoconfig", "send", "ns1", "ns2",

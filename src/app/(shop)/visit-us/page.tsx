@@ -33,7 +33,7 @@ export default function VisitUsPage() {
       <section className="border-b border-[#ECE8E1] bg-[#F7F5F2] py-10 sm:py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
           <p className="text-[11px] font-semibold tracking-[0.22em] text-[#6E6A63] uppercase">
-            ENUGU FLAGSHIP BOUTIQUE
+            LAGOS HEAD OFFICE &amp; ENUGU BRANCH
           </p>
           <h1 className="mt-2 font-sans text-3xl font-extrabold tracking-tight text-[#111111] uppercase sm:text-4xl">
             Visit {STORE_INFO.name}

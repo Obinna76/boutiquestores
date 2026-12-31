@@ -259,8 +259,9 @@ export const SUPPORT_ENTRIES: SupportEntry[] = [
   {
     id: "about",
     keywords: ["about", "about us", "who are you", "what is 9ja", "who owns", "company", "background", "history of"],
-    answer: () => `${STORE_INFO.description}`,
-    links: [{ label: "Visit us", href: "/visit-us" }],
+    answer: () =>
+      `${STORE_INFO.name} is a Nigerian fashion marketplace. We started as a small business and now bring boutiques together, so you can compare styles and prices. We review every seller's product and price before it goes live.`,
+    links: [{ label: "About us", href: "/about" }, { label: "Visit us", href: "/visit-us" }],
   },
   {
     id: "app",

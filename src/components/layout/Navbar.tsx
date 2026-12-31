@@ -22,12 +22,16 @@ const NAV_LINKS = [
   { label: "Visit Us", href: "/visit-us" },
 ];
 
+/** The phone menu has room for one more. On computers this link is in the footer. */
+const PHONE_LINKS = [...NAV_LINKS, { label: "About Us", href: "/about" }];
+
 /** Page names shown in place of the wordmark. Longer prefixes come first so they win. */
 const PAGE_TITLES: [prefix: string, title: string][] = [
   ["/orders/", "Order"],
   ["/shop", "Shop"],
   ["/track", "Track Order"],
   ["/visit-us", "Visit Us"],
+  ["/about", "About Us"],
   ["/account", "My Account"],
   ["/likes", "Liked Products"],
   ["/checkout", "Checkout"],
@@ -258,7 +262,7 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
           className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-[#ECE8E1] bg-surface px-4 py-4 md:hidden"
         >
           <ul className="space-y-1">
-            {NAV_LINKS.map((link) => (
+            {PHONE_LINKS.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}

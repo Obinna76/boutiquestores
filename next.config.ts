@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
     return [
       // Order emails sent before this was corrected link to /track-order.
       { source: "/track-order", destination: "/track", permanent: true },
+      { source: "/about-us", destination: "/about", permanent: true },
       // Old rider and seller workspace pages, deleted from the app, keep working through these redirects.
       { source: "/rider", destination: "/ride", permanent: true },
       { source: "/rider/:path*", destination: "/ride/:path*", permanent: true },
