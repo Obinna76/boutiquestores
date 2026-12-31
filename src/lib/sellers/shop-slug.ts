@@ -1,11 +1,14 @@
 /**
- * Words a shop may not use as its link, because the site already has pages or files with these names
- * at the root of the address (for example /sell, /ride, /shop). A shop with one of these names gets "-shop" added.
+ * Words a shop may not use as its link. A shop with one of these names gets "-shop" added.
+ * Some are pages or files at the root of the address, such as /sell. The rest are for short links
+ * ({name}.boutiquestores.ng): names our own services use, and names that would look like the store itself.
  */
-const RESERVED = new Set([
+export const RESERVED_SHOP_NAMES: ReadonlySet<string> = new Set([
   "account", "admin", "api", "business", "checkout", "collect", "favicon", "icon", "icons", "images",
   "likes", "offers", "orders", "privacy", "returns", "ride", "rider", "robots", "sell", "seller", "shop",
   "sitemap", "terms", "track", "unsubscribe", "visit-us", "error", "not-found", "_next",
+  "www", "mail", "email", "webmail", "smtp", "imap", "pop", "ftp", "cpanel", "autodiscover", "autoconfig", "send", "ns1", "ns2",
+  "support", "help", "pay", "payment", "payments", "login", "signin", "secure", "security", "staff", "app", "cdn", "static", "dev", "staging", "test", "status",
 ]);
 
 /** "Ada's Styles & Co." -> "adas-styles-co" */
@@ -29,7 +32,7 @@ export function assignShopSlugs<T extends { id: string; name: string }>(shops: T
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((shop) => {
       const base = slugifyShopName(shop.name);
-      const start = RESERVED.has(base) ? `${base}-shop` : base;
+      const start = RESERVED_SHOP_NAMES.has(base) ? `${base}-shop` : base;
       let slug = start;
       for (let n = 2; used.has(slug); n++) slug = `${start}-${n}`;
       used.add(slug);

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { shortLinkTarget } from "@/lib/sellers/short-link";
 import { parseSiteUrl } from "@/lib/utils/site-url";
 
 const adminHost = parseSiteUrl(process.env.ADMIN_SITE_URL)?.host ?? null;
@@ -8,15 +9,24 @@ function isUnder(pathname: string, prefix: string): boolean {
 }
 
 /**
- * Keeps admin on its own address, so an admin login never shares a browser session with the shop.
- * Does nothing until ADMIN_SITE_URL is set. This only separates the areas: the API routes and
+ * Two jobs, each off until its setting is filled in:
+ * - ADMIN_SITE_URL keeps admin on its own address, so an admin login never shares a browser session with the shop.
+ * - NEXT_PUBLIC_SELLER_LINK_DOMAIN sends ada.boutiquestores.ng to the shop at /ada.
+ *
+ * This only separates the areas: the API routes and
  * Firestore rules are what check that someone is an admin.
  */
 export function proxy(request: NextRequest) {
-  if (!adminHost) return NextResponse.next();
+  const { pathname, search } = request.nextUrl;
+  const host = request.headers.get("host")?.toLowerCase() ?? "";
+  const onAdminHost = host === adminHost;
 
-  const { pathname } = request.nextUrl;
-  const onAdminHost = request.headers.get("host")?.toLowerCase() === adminHost;
+  if (!onAdminHost) {
+    // A temporary redirect, because a shop's link name can change.
+    const target = shortLinkTarget(host, pathname, search);
+    if (target) return NextResponse.redirect(target, 307);
+  }
+  if (!adminHost) return NextResponse.next();
 
   if (!onAdminHost) {
     if (isUnder(pathname, "/api/admin")) return NextResponse.json({ error: "Not found" }, { status: 404 });

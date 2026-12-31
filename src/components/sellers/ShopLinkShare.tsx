@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { fetchMyShopSlug } from "@/lib/sellers/client";
+import { shopShareUrl } from "@/lib/sellers/short-link";
 import { Card, primaryButton, secondaryButton } from "@/components/partner/workspace";
 import { Skeleton } from "@/components/ui/motion";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppLink";
 
 /**
  * The seller's public shop link with copy and WhatsApp share actions.
- * Shows the link only once the shop is live; the link is built from the page's own origin.
+ * Shows the link only once the shop is live.
  */
 export function ShopLinkShare() {
   const [slug, setSlug] = useState<string | null | undefined>(undefined);
@@ -34,7 +35,7 @@ export function ShopLinkShare() {
       ) : slug === null ? (
         <p className="text-sm text-[#6E6A63]">Your link appears here once your shop is approved and live.</p>
       ) : (
-        <ShareBody link={`${window.location.origin}/${slug}`} />
+        <ShareBody link={shopShareUrl(slug)} />
       )}
     </Card>
   );
