@@ -20,6 +20,7 @@ import { useAccountStore, type AuthView } from "@/lib/store/account-store";
 import { NIGERIAN_STATES } from "@/lib/constants/nigeria-states";
 import { EMPTY_ABOUT_YOU, aboutYouPartError } from "@/lib/registration/about-you";
 import { AboutYouFields, type AboutYouDraft } from "@/components/ui/AboutYouFields";
+import { emailProblem } from "@/lib/validation/email";
 import { Stepper, StepNav } from "@/components/ui/Stepper";
 
 const inputClass =
@@ -267,6 +268,22 @@ function LoginView({
   );
 }
 
+/** Asks the server whether the email's domain is real. A failed check never blocks sign-up. */
+async function emailDomainProblem(email: string): Promise<string | null> {
+  try {
+    const response = await fetch("/api/account/check-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+    return ((await response.json()) as { problem?: string | null }).problem ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Two-step sign-up: 1 About you (name, phone, WhatsApp, email) → 2 Delivery & password. */
 function SignupView({
   initialEmail,
@@ -289,13 +306,26 @@ function SignupView({
   const [busy, setBusy] = useState(false);
 
   /** Each step checks only its own fields, then moves on. The last step creates the account. */
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
     setError(null);
     if (step === 0 || step === 1) {
       const problem = aboutYouPartError(about, step === 0 ? "identity" : "contact");
       if (problem) {
         setError(problem);
+        return;
+      }
+    }
+    if (step === 1) {
+      let wrongEmail = emailProblem(about.email);
+      if (!wrongEmail) {
+        setBusy(true);
+        wrongEmail = await emailDomainProblem(about.email);
+        setBusy(false);
+      }
+      if (wrongEmail) {
+        setError(wrongEmail);
         return;
       }
     }

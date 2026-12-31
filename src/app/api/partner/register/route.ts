@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { limitRequests } from "@/lib/utils/rate-limit";
 import { createPartnerAccount } from "@/lib/partner/partner-accounts";
+import { newEmailProblem } from "@/lib/validation/email-domain";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +17,11 @@ export async function POST(request: Request) {
 
   // The name is set later, in the business account details. Only a name sent here is kept.
   if (name && name.length < 2) return NextResponse.json({ error: "Enter a valid name." }, { status: 400 });
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
-  }
   if (password.length < 6) {
     return NextResponse.json({ error: "Password must be at least 6 characters." }, { status: 400 });
   }
+  const problem = await newEmailProblem(email);
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
   try {
     const uid = await createPartnerAccount({ name: name || undefined, email, password });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isNigerianStateId } from "@/lib/constants/nigeria-states";
+import { emailProblem } from "@/lib/validation/email";
 
 export const checkoutFormSchema = z
   .object({
@@ -24,6 +25,9 @@ export const checkoutFormSchema = z
     paymentMethod: z.enum(["paystack", "bank_transfer", "pay_on_pickup", "pay_on_delivery"]),
   })
   .superRefine((data, ctx) => {
+    const wrongEmail = data.email ? emailProblem(data.email) : null;
+    if (wrongEmail) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["email"], message: wrongEmail });
+
     if (data.fulfillmentType === "delivery") {
       if (!data.deliveryState || !isNigerianStateId(data.deliveryState)) {
         ctx.addIssue({
