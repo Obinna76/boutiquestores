@@ -55,6 +55,7 @@ export default function PrivacyPage() {
           We keep your information only for as long as we need it to deliver your orders, handle payments, refunds and disputes, run your account, and meet our legal and accounting duties. The same applies to the details and documents that sellers and riders give us. When we no longer need information, we delete it.
         </p>
         <p>Support chats are deleted automatically 24 hours after the last message in them.</p>
+        <p>Selfies that are not attached to an application are deleted automatically, usually within about three weeks.</p>
       </PolicySection>
 
       <PolicySection heading="Your choices">
