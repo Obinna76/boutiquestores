@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Boxes, ChevronRight, Clock } from "lucide-react";
@@ -161,7 +162,7 @@ export function AdminCollectionCentresPanel({ orders }: { orders: Order[] }) {
           return (
             <Link
               key={center.stateId}
-              href={`/admin/collection/${center.stateId}`}
+              href={adminPath(`/collection/${center.stateId}`)}
               className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#F6FAF8]"
             >
               <span className="flex-1 text-sm font-semibold text-[#111111]">{center.stateName}</span>

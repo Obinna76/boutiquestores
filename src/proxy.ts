@@ -1,5 +1,4 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SITE_URL } from "@/lib/constants/site";
 import { parseSiteUrl } from "@/lib/utils/site-url";
 
 const adminHost = parseSiteUrl(process.env.ADMIN_SITE_URL)?.host ?? null;
@@ -16,7 +15,7 @@ function isUnder(pathname: string, prefix: string): boolean {
 export function proxy(request: NextRequest) {
   if (!adminHost) return NextResponse.next();
 
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   const onAdminHost = request.headers.get("host")?.toLowerCase() === adminHost;
 
   if (!onAdminHost) {
@@ -26,9 +25,17 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname === "/") return NextResponse.redirect(new URL("/admin", `${request.nextUrl.protocol}//${adminHost}`));
-  if (isUnder(pathname, "/admin") || isUnder(pathname, "/api")) return NextResponse.next();
-  return NextResponse.redirect(new URL(`${pathname}${search}`, SITE_URL));
+  if (isUnder(pathname, "/api")) return NextResponse.next();
+
+  const url = request.nextUrl.clone();
+  if (isUnder(pathname, "/admin")) {
+    // Old links and bookmarks: /admin/orders/12 is now /orders/12.
+    url.pathname = pathname.slice("/admin".length).replace(/^\/*/, "/");
+    return NextResponse.redirect(url);
+  }
+  // The whole of this address is admin, so /orders/12 shows the page in the admin folder.
+  url.pathname = pathname === "/" ? "/admin" : `/admin${pathname}`;
+  return NextResponse.rewrite(url);
 }
 
 export const config = {

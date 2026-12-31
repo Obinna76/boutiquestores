@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import Link from "next/link";
 import { Clock, Wallet } from "lucide-react";
 import { Card, Empty, PageHead, formatWhen, primaryButton } from "@/components/partner/workspace";
@@ -50,7 +51,7 @@ export function AdminConfirmPaymentPanel({ orders }: { orders: Order[] }) {
         <ul className="divide-y divide-[#E9E5DC] overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
           {awaiting.map((order) => (
             <li key={order.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-5 sm:px-5">
-              <Link href={`/admin/orders/${encodeURIComponent(order.id)}`} className="min-w-0 flex-1 rounded-lg focus-visible:outline-2 focus-visible:outline-brand">
+              <Link href={adminPath(`/orders/${encodeURIComponent(order.id)}`)} className="min-w-0 flex-1 rounded-lg focus-visible:outline-2 focus-visible:outline-brand">
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="truncate text-sm font-semibold text-[#111111]">{order.customer.fullName}</span>
                   <span className="shrink-0 text-base font-extrabold text-[#111111] tabular-nums">{formatNaira(order.totalKobo)}</span>

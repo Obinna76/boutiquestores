@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { AccountInit } from "@/components/account/AccountInit";
 import { CategoryStrip } from "@/components/home/CategoryStrip";
+import { SiteAnalytics } from "@/components/layout/SiteAnalytics";
 import { StorefrontShell } from "@/components/layout/StorefrontShell";
 import { PartnerRedirect } from "@/components/partner/PartnerRedirect";
 import { ADMIN_IS_SEPARATE } from "@/lib/constants/admin-site";
@@ -58,6 +59,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
       >
         {children}
       </StorefrontShell>
+      <SiteAnalytics />
     </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -26,7 +27,7 @@ import { fetchAdminSellers } from "@/lib/sellers/client";
 import { useAdminStore } from "@/lib/store/admin-store";
 import type { Seller } from "@/types/store";
 
-const BACK = { href: "/admin?tab=officers", label: "Collection officers" };
+const BACK = { href: adminPath("?tab=officers"), label: "Collection officers" };
 
 export function AdminOfficerDetail({ officerId }: { officerId: string }) {
   const router = useRouter();
@@ -125,7 +126,7 @@ export function AdminOfficerDetail({ officerId }: { officerId: string }) {
                 <h2 className="font-sans text-base font-bold text-[#111111]">{state} centre now</h2>
                 <p className="text-sm text-[#6E6A63]">Everything at this centre, not only this officer&apos;s work.</p>
               </div>
-              <Link href={`/admin/collection/${encodeURIComponent(officer.state)}`} className={secondaryButton}>
+              <Link href={adminPath(`/collection/${encodeURIComponent(officer.state)}`)} className={secondaryButton}>
                 <Building2 className="h-4 w-4" aria-hidden />
                 Open centre
               </Link>

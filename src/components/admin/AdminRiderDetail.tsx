@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Banknote, Bike, CheckCircle2, Clock } from "lucide-react";
@@ -28,7 +29,7 @@ import { useAdminStore } from "@/lib/store/admin-store";
 import { receivedAt } from "@/lib/tracking/received-at";
 import type { Order } from "@/types/store";
 
-const BACK = { href: "/admin?tab=riders", label: "Riders" };
+const BACK = { href: adminPath("?tab=riders"), label: "Riders" };
 const VEHICLE = { bike: "Bike", car: "Car", van: "Van", bus: "Bus" } as const;
 
 type Tab = "overview" | "deliveries" | "payouts";

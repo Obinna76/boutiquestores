@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import {
@@ -172,7 +173,7 @@ export function AdminOverview({ products, orders, ordersLoaded }: AdminOverviewP
         eyebrow={greeting()}
         title={STORE_INFO.name}
         action={
-          <SectionLink href="/admin?tab=products&add=1" className={primaryButton}>
+          <SectionLink href={adminPath("?tab=products&add=1")} className={primaryButton}>
             <Plus className="h-4 w-4" aria-hidden />
             Add product
           </SectionLink>

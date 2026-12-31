@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { signInWithEmailAndPassword, signOut } from "firebase/auth";
@@ -49,7 +50,7 @@ export default function AdminLoginPage() {
       const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
       const result = await credential.user.getIdTokenResult(true);
       if (result.claims.admin === true) {
-        router.replace("/admin");
+        router.replace(adminPath());
         return;
       }
       await signOut(auth);

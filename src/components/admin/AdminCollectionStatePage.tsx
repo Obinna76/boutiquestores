@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import { DashLoading } from "@/components/ui/motion";
 import { PageHead } from "@/components/partner/workspace";
 import Link from "next/link";
@@ -148,7 +149,7 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
     return (
       <div className="rounded-2xl border border-[#E9E5DC] bg-white p-6">
         <p className="text-sm text-[#111111]">{error ?? "This state does not have a collection centre."}</p>
-        <Link href="/admin?tab=collection" className="mt-4 inline-block text-sm font-semibold text-[#0F6A4B] underline underline-offset-4">
+        <Link href={adminPath("?tab=collection")} className="mt-4 inline-block text-sm font-semibold text-[#0F6A4B] underline underline-offset-4">
           Back to Collection Centres
         </Link>
       </div>
@@ -180,7 +181,7 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
       <PageHead
         title={`${center.stateName} centre`}
         subtitle={`${awaiting.length} to confirm · ${outstanding.length} yet to submit · ${readyForBucket} ready for the bus`}
-        back={{ href: "/admin?tab=collection", label: "All centres" }}
+        back={{ href: adminPath("?tab=collection"), label: "All centres" }}
       />
 
       <div className="space-y-3 rounded-2xl border border-[#E9E5DC] bg-white p-4 shadow-[0_1px_2px_rgba(17,17,17,0.04)]">

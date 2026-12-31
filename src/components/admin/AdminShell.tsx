@@ -1,7 +1,7 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { signOut } from "firebase/auth";
 import { AnimatePresence, motion } from "motion/react";
@@ -15,10 +15,8 @@ import { getClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client
 import { shopLink } from "@/lib/utils/shop-link";
 import { useAdminStore } from "@/lib/store/admin-store";
 
-/** Every admin page except the sign-in page: checks access once, then shows the shared frame. */
+/** Every admin page except sign-in, which sits outside this layout: checks access once, then shows the shared frame. */
 export function AdminFrame({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  if (pathname === "/admin/login") return <>{children}</>;
   return (
     <AdminAuthGate>
       <Suspense fallback={null}>
@@ -94,7 +92,7 @@ function AdminShell({ children }: { children: ReactNode }) {
     <AdminCountsProvider value={counts}>
       <div className="min-h-screen bg-[#F7F5F2] text-[#111111]">
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-brand px-4 pt-6 pb-4 text-white lg:flex">
-          <Link href="/admin" className="mb-6 shrink-0 px-3">
+          <Link href={adminPath()} className="mb-6 shrink-0 px-3">
             {brandName}
           </Link>
           <div className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 [scrollbar-color:#ffffff40_transparent] [scrollbar-width:thin]">
@@ -145,7 +143,7 @@ function AdminShell({ children }: { children: ReactNode }) {
         <div className="lg:pl-64">
           <header className="sticky top-0 z-30 border-b border-[#ECE8E1] bg-white/95 backdrop-blur">
             <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-              <Link href="/admin" className="min-w-0 font-sans text-sm leading-tight font-extrabold tracking-tight lg:invisible">
+              <Link href={adminPath()} className="min-w-0 font-sans text-sm leading-tight font-extrabold tracking-tight lg:invisible">
                 <span className="block truncate">9ja Boutique Stores</span>
                 <span className="block truncate text-xs font-medium tracking-normal text-[#6E6A63]">Store admin</span>
               </Link>

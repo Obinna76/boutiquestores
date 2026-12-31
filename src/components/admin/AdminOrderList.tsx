@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Trash2 } from "lucide-react";
@@ -30,7 +31,7 @@ export function AdminOrderList({ orders, onDelete }: { orders: Order[]; onDelete
         return (
           <li key={order.id} className="flex items-center">
             <Link
-              href={`/admin/orders/${encodeURIComponent(order.id)}`}
+              href={adminPath(`/orders/${encodeURIComponent(order.id)}`)}
               className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-[#FAF8F5] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
             >
               <span className="relative h-14 w-12 shrink-0 overflow-hidden rounded-lg bg-[#EFEDE8]">

@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPath } from "@/lib/utils/admin-path";
 import { Bike, Clock, XCircle } from "lucide-react";
 import { PageHead } from "@/components/partner/workspace";
 import { DashStat } from "@/components/ui/dashboard-cards";
@@ -84,7 +85,7 @@ function row(rider: Rider) {
   return (
     <PersonRow
       key={rider.id}
-      href={`/admin/riders/${encodeURIComponent(rider.id)}`}
+      href={adminPath(`/riders/${encodeURIComponent(rider.id)}`)}
       name={rider.name || "Name not set yet"}
       line={[stateName(rider.state) || rider.state, ...vehicle].filter(Boolean).join(" · ") || "No vehicle details"}
       detail={[rider.whatsappNumber ?? rider.phone, rider.email].filter(Boolean).join(" · ")}
