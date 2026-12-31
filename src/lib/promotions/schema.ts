@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { BODY_MAX, HEADLINE_MAX, SUBJECT_MAX, type PromotionInput } from "@/lib/promotions/types";
+import { BODY_MAX, HEADLINE_MAX, REFERRAL_LINK, SUBJECT_MAX, type PromotionInput } from "@/lib/promotions/types";
 
-const httpsUrl = z
+const buttonUrl = z
   .string()
   .trim()
   .max(500)
-  .refine((v) => v === "" || /^https:\/\/[^\s]+$/.test(v), "Links must start with https://");
+  .refine((v) => v === "" || v === REFERRAL_LINK || /^https:\/\/[^\s]+$/.test(v), "Links must start with https://");
 
 const cloudinaryUrl = z
   .string()
@@ -23,7 +23,7 @@ export const promotionSchema = z
     body: z.string().trim().max(BODY_MAX),
     heroImageUrl: cloudinaryUrl,
     ctaLabel: z.string().trim().max(40),
-    ctaUrl: httpsUrl,
+    ctaUrl: buttonUrl,
     banner: z.object({
       enabled: z.boolean(),
       text: z.string().trim().max(120),
@@ -38,7 +38,11 @@ export const promotionSchema = z
     if (value.channel === "post_only" && !value.body && !value.heroImageUrl) {
       ctx.addIssue({ code: "custom", path: ["body"], message: "A post needs a message or an image." });
     }
-    if (value.ctaUrl && !value.ctaLabel) {
+    if (value.channel === "email" && value.ctaUrl === REFERRAL_LINK) {
+      ctx.addIssue({ code: "custom", path: ["ctaUrl"], message: "Customer referral links only work in posts." });
+    }
+    // The referral link is a post's default, so leaving the text blank just means no button.
+    if (value.ctaUrl && value.ctaUrl !== REFERRAL_LINK && !value.ctaLabel) {
       ctx.addIssue({ code: "custom", path: ["ctaLabel"], message: "Add button text for the link." });
     }
     if (value.ctaLabel && !value.ctaUrl) {

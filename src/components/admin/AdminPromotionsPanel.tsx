@@ -20,6 +20,7 @@ import { renderPromotionEmail } from "@/lib/promotions/email-template";
 import {
   BODY_MAX,
   HEADLINE_MAX,
+  REFERRAL_LINK,
   SUBJECT_MAX,
   type Promotion,
   type PromotionChannel,
@@ -61,6 +62,9 @@ const EMPTY_DRAFT: Draft = {
   bannerStart: "",
   bannerEnd: "",
 };
+
+/** Stands in for the customer's own link in the preview. */
+const SAMPLE_REFERRAL_LINK = `${SITE_URL}/ADA7K2M`;
 
 const STATUS_LABEL: Record<PromotionStatus, string> = { draft: "Draft", sending: "Sending", sent: "Sent", published: "Published" };
 const STATUS_CLASS: Record<PromotionStatus, string> = {
@@ -213,7 +217,8 @@ export function AdminPromotionsPanel() {
   }
 
   function openNew(channel: PromotionChannel) {
-    setDraft({ ...EMPTY_DRAFT, channel });
+    // A post's button shares each customer's own referral link unless the admin changes it.
+    setDraft({ ...EMPTY_DRAFT, channel, ctaUrl: channel === "post_only" ? REFERRAL_LINK : "" });
     setStatus("draft");
     setStats({ sent: 0, failed: 0, total: 0 });
     setDirty(false);
@@ -396,7 +401,7 @@ export function AdminPromotionsPanel() {
         body: draft.body,
         heroImageUrl: draft.heroImageUrl,
         ctaLabel: draft.ctaLabel,
-        ctaUrl: draft.ctaUrl,
+        ctaUrl: draft.ctaUrl === REFERRAL_LINK ? SAMPLE_REFERRAL_LINK : draft.ctaUrl,
       },
       "#",
     ).html;
@@ -557,14 +562,45 @@ export function AdminPromotionsPanel() {
             )}
           </Section>
 
-          <Section title="Button" hint="Optional. Leave both blank for no button.">
+          <Section title="Button" hint={isPost ? "Optional. Leave the button text blank for no button." : "Optional. Leave both blank for no button."}>
+            {isPost && (
+              <fieldset>
+                <legend className="text-sm font-semibold text-ink">Button opens</legend>
+                <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
+                  {[
+                    { label: "Customer's referral link", hint: "Each customer shares their own link.", referral: true },
+                    { label: "Custom link", hint: "The same address for everyone.", referral: false },
+                  ].map((option) => {
+                    const selected = (draft.ctaUrl === REFERRAL_LINK) === option.referral;
+                    return (
+                      <label
+                        key={option.label}
+                        className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 ${selected ? "border-brand bg-[#EFFAF5]" : "border-[#DED9D0] bg-white hover:bg-[#F6FAF8]"}`}
+                      >
+                        <input
+                          type="radio"
+                          name="button-link"
+                          checked={selected}
+                          onChange={() => update("ctaUrl", option.referral ? REFERRAL_LINK : "")}
+                          className="mt-1 accent-brand"
+                        />
+                        <span className="text-sm">
+                          <span className="block font-semibold text-ink">{option.label}</span>
+                          <span className="block text-ink-muted">{option.hint}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Button text" count={draft.ctaLabel.length} max={40}>
-                <input className={inputClass} value={draft.ctaLabel} disabled={locked} maxLength={40} onChange={(e) => update("ctaLabel", e.target.value)} placeholder="Shop the sale" />
+                <input className={inputClass} value={draft.ctaLabel} disabled={locked} maxLength={40} onChange={(e) => update("ctaLabel", e.target.value)} placeholder={draft.ctaUrl === REFERRAL_LINK ? "Share my link" : "Shop the sale"} />
               </Field>
-              <Field label="Button link">
+              {draft.ctaUrl !== REFERRAL_LINK && <Field label="Button link">
                 <input className={inputClass} value={draft.ctaUrl} disabled={locked} onChange={(e) => update("ctaUrl", e.target.value)} placeholder="https://www.boutiquestores.ng/shop" />
-              </Field>
+              </Field>}
             </div>
           </Section>
 

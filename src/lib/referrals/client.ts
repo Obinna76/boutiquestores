@@ -93,6 +93,10 @@ export function fetchMyReferrals(): Promise<MyReferrals> {
   return request<MyReferrals>("/api/referrals/me");
 }
 
+export async function fetchMyReferralCode(): Promise<string> {
+  return (await request<{ code: string }>("/api/referrals/code")).code;
+}
+
 export interface WalletSummary {
   balanceKobo: number;
   /** Wallet money inside the customer's own unpaid orders. */
@@ -111,4 +115,9 @@ export async function releaseHeldWallet(): Promise<number> {
 export function referralLink(code: string): string {
   // The www address itself, not the bare domain, which redirects. Link previews need the page to answer directly.
   return `${SITE_URL}/${code}`;
+}
+
+/** The message sent along with a customer's link. */
+export function referralMessage(code: string): string {
+  return `Shop clothes, shoes, bags and more with me on 9ja Boutique Stores. Join with my link: ${referralLink(code)}`;
 }

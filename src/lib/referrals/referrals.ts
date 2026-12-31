@@ -353,6 +353,11 @@ function friendProgress(referral: Referral, orders: Order[]): FriendProgress {
   return { ...base, step: best?.progress.step ?? 0, note: best?.progress.note ?? null };
 }
 
+/** Only the customer's own code. Reads far less than getMyReferrals, so it suits a share button. */
+export async function getMyReferralCode(uid: string): Promise<string> {
+  return (await ensureAccount(uid)).code;
+}
+
 export async function getMyReferrals(uid: string): Promise<MyReferrals> {
   const db = requireDb();
   const account = await ensureAccount(uid);

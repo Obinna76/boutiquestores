@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { DashCard, DashStat } from "@/components/ui/dashboard-cards";
 import { DashLoading, Stagger, StaggerItem } from "@/components/ui/motion";
-import { claimReferralCode, clearReferralCode, fetchMyReferrals, referralLink } from "@/lib/referrals/client";
+import { claimReferralCode, clearReferralCode, fetchMyReferrals, referralLink, referralMessage } from "@/lib/referrals/client";
 import {
   REFERRAL_STEPS,
   REWARD_WAIT_DAYS,
@@ -127,7 +127,7 @@ function ShareCard({ data }: { data: MyReferrals }) {
   const [failed, setFailed] = useState(false);
   const link = referralLink(data.code);
   const reward = formatNaira(data.settings.rewardKobo);
-  const message = `Shop clothes, shoes, bags and more with me on 9ja Boutique Stores. Join with my link: ${link}`;
+  const message = referralMessage(data.code);
   const canShare = typeof navigator !== "undefined" && "share" in navigator;
 
   async function copy(what: "code" | "link") {

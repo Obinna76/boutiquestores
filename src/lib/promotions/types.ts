@@ -47,6 +47,9 @@ export type PromotionInput = Pick<
   "name" | "channel" | "subject" | "preheader" | "headline" | "body" | "heroImageUrl" | "ctaLabel" | "ctaUrl" | "banner"
 >;
 
+/** Saved as a post's button link when each customer should share their own referral link. */
+export const REFERRAL_LINK = "{referral-link}";
+
 export const SUBJECT_MAX = 120;
 export const HEADLINE_MAX = 90;
 export const BODY_MAX = 3000;

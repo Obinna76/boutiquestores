@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { Promotion } from "@/lib/promotions/types";
+import { REFERRAL_LINK, type Promotion } from "@/lib/promotions/types";
+import { ReferralShareButton } from "@/components/offers/ReferralShareButton";
 import { ShareOfferButton } from "@/components/offers/ShareOfferButton";
 import { endsLabel } from "@/components/offers/OfferListCard";
 
@@ -44,7 +45,9 @@ export function OfferCard({ offer, showShare = false }: { offer: Promotion; show
           </p>
         ))}
         <div className="mt-8 flex flex-wrap gap-3">
-          {hasLink ? (
+          {hasLink && offer.ctaUrl === REFERRAL_LINK ? (
+            <ReferralShareButton label={offer.ctaLabel} />
+          ) : hasLink ? (
             <a
               href={offer.ctaUrl}
               className="inline-flex h-11 items-center rounded-full bg-ink px-7 text-sm font-semibold text-white transition hover:bg-[#2A2A2A]"
