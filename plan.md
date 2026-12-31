@@ -25,7 +25,9 @@
 2. Firebase: add it under Authentication > Authorized domains, and to the API key's website list if it has one.
 3. Vercel: set `ADMIN_SITE_URL=https://admin.boutiquestores.ng` for Production only, then redeploy. To undo, remove it and redeploy.
 
-**After that is live:** seller short links, where `ada.boutiquestores.ng` redirects to `boutiquestores.ng/ada`. Needs a wildcard domain (`*.boutiquestores.ng`), the domain's nameservers on Vercel, and more reserved shop names (`www`, `mail`, `support`, `pay`, `login` and similar).
+The admin address went live on 2026-12-31, with short addresses (`admin.boutiquestores.ng/orders/123`).
+
+**Seller short links:** `ada.boutiquestores.ng` redirects to `/ada` (`src/lib/sellers/short-link.ts`). To switch on: add `*.boutiquestores.ng` in Vercel, add the DNS records at Netlight, check that a test name opens securely, then set `NEXT_PUBLIC_SELLER_LINK_DOMAIN=boutiquestores.ng` for Production and redeploy.
 
 **Left to do, in order**
 1. **Fix the deleted old pages (new issue).** `src/app/rider/page.tsx`, `src/app/seller/page.tsx` and `src/app/seller/orders/[orderId]/page.tsx` are deleted from the working tree but still in git. Without them, `/seller` and old seller order links (`/seller/orders/{id}`) return 404. Decide: restore them as redirects, or keep them deleted and add redirects in `next.config.ts`.
