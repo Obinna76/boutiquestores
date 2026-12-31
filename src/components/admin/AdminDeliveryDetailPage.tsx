@@ -71,7 +71,6 @@ export function AdminDeliveryDetailPage({
       <PageHead
         title={order.orderCode}
         subtitle={`${sellerName} → ${order.customer.fullName}`}
-        back={{ href: backHref, label: "All deliveries" }}
       />
 
       <section className="space-y-3 rounded-2xl border border-[#E9E5DC] bg-white p-5 shadow-[0_1px_2px_rgba(17,17,17,0.04)]">

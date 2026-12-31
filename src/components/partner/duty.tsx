@@ -5,7 +5,7 @@ import { useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { SectionLink } from "@/components/partner/WorkspaceNav";
 
-/** The photo card and stage strip at the top of the seller, rider and collection home pages. */
+/** The photo card and stage strip at the top of the seller, rider, collection and admin home pages. */
 
 const LIME_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime";
 
@@ -63,7 +63,8 @@ export function DutyCard({ photoUrl, children, actions, details, detailsLabel = 
 
 export interface Stage {
   label: string;
-  count: number;
+  /** A dash while the figures load. */
+  count: number | "—";
   href: string;
   tone: "waiting" | "todo" | "moving" | "done";
 }

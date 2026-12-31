@@ -181,7 +181,6 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
       <PageHead
         title={`${center.stateName} centre`}
         subtitle={`${awaiting.length} to confirm · ${outstanding.length} yet to submit · ${readyForBucket} ready for the bus`}
-        back={{ href: adminPath("?tab=collection"), label: "All centres" }}
       />
 
       <div className="space-y-3 rounded-2xl border border-[#E9E5DC] bg-white p-4 shadow-[0_1px_2px_rgba(17,17,17,0.04)]">

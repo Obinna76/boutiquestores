@@ -34,7 +34,7 @@ import { getProductTotalStock } from "@/lib/utils/catalog";
 import { formatNaira } from "@/lib/utils/currency";
 import type { Order, Product, SellerStatus } from "@/types/store";
 
-const BACK = { href: adminPath("?tab=sellers"), label: "Sellers" };
+const LIST_HREF = adminPath("?tab=sellers");
 
 const REVIEW: Record<NonNullable<Product["reviewStatus"]>, { label: string; tone: PillTone }> = {
   pending: { label: "Awaiting review", tone: "todo" },
@@ -83,7 +83,7 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
     );
   }, [sellerId]);
 
-  if (!seller) return <ProfileFallback loading={loading} loadError={loadError} back={BACK} what="seller" />;
+  if (!seller) return <ProfileFallback loading={loading} loadError={loadError} what="seller" />;
 
   const { id, businessName } = seller;
   const toReview = products?.filter((p) => p.reviewStatus === "pending").length ?? 0;
@@ -106,13 +106,12 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
 
   async function remove() {
     if (!window.confirm(`Delete ${businessName} and all their products? This cannot be undone.`)) return;
-    if (await run("delete", () => deleteSellerAdmin(id))) router.replace(BACK.href);
+    if (await run("delete", () => deleteSellerAdmin(id))) router.replace(LIST_HREF);
   }
 
   return (
     <div className="space-y-5">
       <ProfileHeader
-        back={BACK}
         name={businessName}
         status={seller.status}
         verified={seller.status === "approved"}

@@ -3,13 +3,17 @@
 import { adminPath } from "@/lib/utils/admin-path";
 import Link from "next/link";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname, useSelectedLayoutSegments } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { AnimatePresence, motion } from "motion/react";
-import { ExternalLink, LogOut, X } from "lucide-react";
+import { CircleUser, ExternalLink, LogOut, X } from "lucide-react";
 import { AdminAuthGate } from "@/components/admin/AdminAuthGate";
-import { AdminBottomNav, AdminSideNav } from "@/components/admin/AdminNav";
+import { AdminBottomNav, AdminSideNav, adminHref } from "@/components/admin/AdminNav";
 import { AdminCountsProvider, useLoadAdminCounts } from "@/components/admin/admin-counts";
-import { WorkspaceSkeleton } from "@/components/partner/workspace";
+import { SectionLink } from "@/components/partner/WorkspaceNav";
+import { TopBarBack, type BackTarget } from "@/components/ui/BackButton";
+import { recordPageView } from "@/lib/navigation/visit-trail";
+import { WorkspaceSkeleton, greeting, primaryButton, secondaryButton } from "@/components/partner/workspace";
 import { DashMotion } from "@/components/ui/motion";
 import { getClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
 import { shopLink } from "@/lib/utils/shop-link";
@@ -26,18 +30,92 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   );
 }
 
+/** Pages opened from a list show a back button. `segments` are the folders under admin, such as ["orders", "12"]. */
+function backTargetFor([section, id, orderId]: string[]): BackTarget | null {
+  if (!id) return null;
+  if (section === "orders") return { title: "Order", fallback: adminHref("orders") };
+  if (section === "sellers") return { title: "Seller", fallback: adminHref("sellers") };
+  if (section === "riders") return { title: "Rider", fallback: adminHref("riders") };
+  if (section === "officers") return { title: "Collection officer", fallback: adminHref("officers") };
+  if (section === "collection") return { title: "Collection centre", fallback: adminHref("collection") };
+  if (section === "delivery") return { title: "Delivery", fallback: orderId ? adminPath(`/delivery/${id}`) : adminHref("ready_delivery") };
+  return null;
+}
+
+function signOutAdmin() {
+  if (isFirebaseClientConfigured()) void signOut(getClientAuth());
+}
+
 function SignOutButton() {
   return (
     <button
       type="button"
-      onClick={() => {
-        if (isFirebaseClientConfigured()) void signOut(getClientAuth());
-      }}
+      onClick={signOutAdmin}
       className="-ml-2 inline-flex h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-white/75 hover:text-white focus-visible:outline-2 focus-visible:outline-lime"
     >
       <LogOut className="h-4 w-4" aria-hidden />
       Sign out
     </button>
+  );
+}
+
+/** The admin's profile button with a greeting, on the left of the top bar. Opens their email, settings and sign-out. */
+function AccountMenu({ email }: { email: string | null | undefined }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Close on outside click or Escape.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: MouseEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative min-w-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="group flex max-w-full items-center gap-3 rounded-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white transition group-hover:bg-brand-hover">
+          <CircleUser className="h-5 w-5" aria-hidden />
+        </span>
+        <span className="sr-only">Your account</span>
+        <span className="min-w-0">
+          <span className="block truncate text-xs text-[#6E6A63]">{greeting()}</span>
+          <span className="block truncate font-sans text-base leading-tight font-extrabold tracking-tight">Store admin</span>
+        </span>
+      </button>
+      {open && (
+        <div className="absolute left-0 mt-2 w-72 overflow-hidden rounded-2xl border border-[#ECE8E1] bg-white shadow-xl">
+          <div className="border-b border-[#ECE8E1] bg-[#F7F5F2] px-4 py-4">
+            <p className="font-sans text-sm font-bold">9ja Boutique Stores</p>
+            {email && <p className="mt-0.5 truncate text-xs text-[#6E6A63]">{email}</p>}
+          </div>
+          <div className="space-y-2 px-4 py-3">
+            <SectionLink href={adminHref("settings")} onClick={() => setOpen(false)} className={`${primaryButton} w-full`}>
+              Store settings
+            </SectionLink>
+            <button type="button" onClick={signOutAdmin} className={`${secondaryButton} w-full`}>
+              <LogOut className="h-4 w-4" aria-hidden />
+              Sign out
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -47,6 +125,9 @@ function SignOutButton() {
  */
 function AdminShell({ children }: { children: ReactNode }) {
   const counts = useLoadAdminCounts();
+  const pathname = usePathname();
+  const back = backTargetFor(useSelectedLayoutSegments());
+  useEffect(() => recordPageView(pathname, "admin"), [pathname]);
   const syncError = useAdminStore((s) => s.syncError);
   const [menuOpen, setMenuOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -143,10 +224,7 @@ function AdminShell({ children }: { children: ReactNode }) {
         <div className="lg:pl-64">
           <header className="sticky top-0 z-30 border-b border-[#ECE8E1] bg-white/95 backdrop-blur">
             <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-              <Link href={adminPath()} className="min-w-0 font-sans text-sm leading-tight font-extrabold tracking-tight lg:invisible">
-                <span className="block truncate">9ja Boutique Stores</span>
-                <span className="block truncate text-xs font-medium tracking-normal text-[#6E6A63]">Store admin</span>
-              </Link>
+              {back ? <TopBarBack target={back} area="admin" /> : <AccountMenu email={email} />}
               <a
                 href={shopLink("/")}
                 target="_blank"

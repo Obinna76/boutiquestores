@@ -27,7 +27,7 @@ import { fetchAdminSellers } from "@/lib/sellers/client";
 import { useAdminStore } from "@/lib/store/admin-store";
 import type { Seller } from "@/types/store";
 
-const BACK = { href: adminPath("?tab=officers"), label: "Collection officers" };
+const LIST_HREF = adminPath("?tab=officers");
 
 export function AdminOfficerDetail({ officerId }: { officerId: string }) {
   const router = useRouter();
@@ -62,7 +62,7 @@ export function AdminOfficerDetail({ officerId }: { officerId: string }) {
     };
   }, [orders, ordersLoaded, sellers, stateId]);
 
-  if (!officer) return <ProfileFallback loading={loading} loadError={loadError} back={BACK} what="officer" />;
+  if (!officer) return <ProfileFallback loading={loading} loadError={loadError} what="officer" />;
 
   const { name } = officer;
   const state = stateName(officer.state) || officer.state;
@@ -82,14 +82,13 @@ export function AdminOfficerDetail({ officerId }: { officerId: string }) {
     if (!window.confirm(`Delete ${name}? Their officer access is removed. This cannot be undone.`)) return;
     if (await run("delete", () => deleteOfficerAdmin(officerId))) {
       refreshApplicationCounts();
-      router.replace(BACK.href);
+      router.replace(LIST_HREF);
     }
   }
 
   return (
     <div className="space-y-5">
       <ProfileHeader
-        back={BACK}
         name={name}
         status={officer.status}
         meta={["Collection officer", `${state} centre`, formatDate(officer.createdAt) && `Applied ${formatDate(officer.createdAt)}`]}

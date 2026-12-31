@@ -58,7 +58,7 @@ export function AdminDashboardClient() {
   return (
     <DashMotion>
       <FadeSection key={tab}>
-        {tab === "overview" && <AdminOverview products={products} orders={orders} ordersLoaded={ordersLoaded} />}
+        {tab === "overview" && <AdminOverview products={products} productsLoaded={productsLoaded} orders={orders} ordersLoaded={ordersLoaded} />}
 
         {tab === "orders" && (
           <AdminOrdersPanel

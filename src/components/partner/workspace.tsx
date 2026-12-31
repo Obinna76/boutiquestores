@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
-import { AlertCircle, ArrowLeft, Check, ChevronRight, X, type LucideIcon } from "lucide-react";
+import { AlertCircle, Check, ChevronRight, X, type LucideIcon } from "lucide-react";
 import { SectionLink } from "@/components/partner/WorkspaceNav";
 import { AnimatedNumber } from "@/components/ui/dashboard-charts";
 import { Skeleton } from "@/components/ui/motion";
@@ -42,23 +41,15 @@ export function PageHead({
   title,
   subtitle,
   eyebrow,
-  back,
   action,
 }: {
   title: string;
   subtitle?: ReactNode;
   eyebrow?: string;
-  back?: { href: string; label: string };
   action?: ReactNode;
 }) {
   return (
     <header>
-      {back && (
-        <Link href={back.href} className={`-ml-2 mb-2 inline-flex h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-[#4D4942] hover:text-brand ${FOCUS}`}>
-          <ArrowLeft className="h-4 w-4" aria-hidden />
-          {back.label}
-        </Link>
-      )}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           {eyebrow && <p className="text-sm text-[#6E6A63]">{eyebrow}</p>}

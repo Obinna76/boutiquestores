@@ -16,7 +16,6 @@ import { Card, LoadProblem, PageHead, Pill, Toast, WorkspaceSkeleton, formatWhen
 import type { SellerDeliveryStatus } from "@/types/store";
 import type { SellerOrderView, SellerRiderView } from "@/lib/sellers/seller-orders";
 
-const BACK = { href: "/sell/dashboard?tab=orders", label: "Orders" };
 
 /** One order for the signed-in seller, on its own page. */
 export function SellerOrderDetail({ orderId }: { orderId: string }) {
@@ -57,7 +56,7 @@ export function SellerOrderDetail({ orderId }: { orderId: string }) {
   if (!orders) return loadError ? <LoadProblem message={loadError} /> : <WorkspaceSkeleton label="Loading order" />;
 
   const order = orders.find((o) => o.id === orderId);
-  if (!order) return <PageHead back={BACK} title="Order not found" subtitle="This order is not on your account." />;
+  if (!order) return <PageHead title="Order not found" subtitle="This order is not on your account." />;
 
   return (
     <>
@@ -122,7 +121,7 @@ function OrderView({
 
   return (
     <div className="space-y-5">
-      <PageHead back={BACK} title={order.orderCode} subtitle={`Ordered ${formatWhen(order.createdAt)}`} action={<Pill tone={shortStatus.tone}>{shortStatus.label}</Pill>} />
+      <PageHead title={order.orderCode} subtitle={`Ordered ${formatWhen(order.createdAt)}`} action={<Pill tone={shortStatus.tone}>{shortStatus.label}</Pill>} />
 
       {!cancelled && (
         <Card className="sm:py-6">

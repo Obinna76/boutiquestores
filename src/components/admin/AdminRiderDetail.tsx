@@ -29,7 +29,7 @@ import { useAdminStore } from "@/lib/store/admin-store";
 import { receivedAt } from "@/lib/tracking/received-at";
 import type { Order } from "@/types/store";
 
-const BACK = { href: adminPath("?tab=riders"), label: "Riders" };
+const LIST_HREF = adminPath("?tab=riders");
 const VEHICLE = { bike: "Bike", car: "Car", van: "Van", bus: "Bus" } as const;
 
 type Tab = "overview" | "deliveries" | "payouts";
@@ -52,7 +52,7 @@ export function AdminRiderDetail({ riderId }: { riderId: string }) {
   const delivered = orders.filter((o) => receivedAt(o) !== null).length;
   const open = orders.filter((o) => receivedAt(o) === null && o.trackingStatus !== "cancelled").length;
 
-  if (!rider) return <ProfileFallback loading={loading} loadError={loadError} back={BACK} what="rider" />;
+  if (!rider) return <ProfileFallback loading={loading} loadError={loadError} what="rider" />;
 
   const status = rider.status ?? "approved";
   const name = rider.name || "Name not set yet";
@@ -74,14 +74,13 @@ export function AdminRiderDetail({ riderId }: { riderId: string }) {
     if (!window.confirm(`Delete ${rider?.name || "this rider"}? Their rider access is removed. This cannot be undone.`)) return;
     if (await run("delete", () => deleteRiderAdmin(riderId))) {
       refreshApplicationCounts();
-      router.replace(BACK.href);
+      router.replace(LIST_HREF);
     }
   }
 
   return (
     <div className="space-y-5">
       <ProfileHeader
-        back={BACK}
         name={name}
         status={status}
         meta={["Rider", state, vehicle, formatDate(rider.createdAt) && `Applied ${formatDate(rider.createdAt)}`]}

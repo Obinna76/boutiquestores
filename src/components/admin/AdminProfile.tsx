@@ -4,7 +4,7 @@ import { adminPath } from "@/lib/utils/admin-path";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, Banknote, Clock, Mail, Phone, Trash2, UserX } from "lucide-react";
+import { Banknote, Clock, Mail, Phone, Trash2, UserX } from "lucide-react";
 import { SelfieReview } from "@/components/admin/SelfieReview";
 import {
   Card,
@@ -26,8 +26,6 @@ import { buildWhatsAppUrl, normalizeNigerianWhatsApp } from "@/lib/utils/whatsap
 import type { PayoutBankAccount, Seller, SellerStatus } from "@/types/store";
 
 /** Shared parts of the seller, rider and collection officer profiles in the admin. */
-
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 export const dangerButton =
   "inline-flex h-11 items-center justify-center gap-2 rounded-full border border-red-200 bg-white px-5 text-sm font-semibold whitespace-nowrap text-red-700 transition hover:bg-red-50 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700";
@@ -107,11 +105,10 @@ export function useProfileAction() {
 }
 
 /** What to show before there is a profile: loading, a load problem, or not found. */
-export function ProfileFallback({ loading, loadError, back, what }: { loading: boolean; loadError: string | null; back: { href: string; label: string }; what: string }) {
+export function ProfileFallback({ loading, loadError, what }: { loading: boolean; loadError: string | null; what: string }) {
   if (loading) return <WorkspaceSkeleton label={`Loading ${what}`} />;
   return (
     <div className="space-y-4">
-      <BackLink {...back} />
       {loadError ? (
         <LoadProblem message={loadError} />
       ) : (
@@ -123,17 +120,7 @@ export function ProfileFallback({ loading, loadError, back, what }: { loading: b
   );
 }
 
-function BackLink({ href, label }: { href: string; label: string }) {
-  return (
-    <Link href={href} className={`-ml-2 inline-flex h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-[#4D4942] hover:text-brand ${FOCUS}`}>
-      <ArrowLeft className="h-4 w-4" aria-hidden />
-      {label}
-    </Link>
-  );
-}
-
 export function ProfileHeader({
-  back,
   name,
   status,
   verified = false,
@@ -143,7 +130,6 @@ export function ProfileHeader({
   whatsApp,
   email,
 }: {
-  back: { href: string; label: string };
   name: string;
   status: SellerStatus;
   verified?: boolean;
@@ -158,8 +144,7 @@ export function ProfileHeader({
   const contact = `${secondaryButton} max-sm:px-2!`;
   return (
     <div>
-      <BackLink {...back} />
-      <section className="mt-2 overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
+      <section className="overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
         <div className={`relative bg-brand ${cover ? "h-36 sm:h-52" : "h-20 sm:h-24"}`}>
           {cover && <Image src={cover.url} alt={cover.alt} fill priority sizes="(min-width: 1024px) 1100px, 100vw" className="object-cover object-[50%_30%]" />}
         </div>

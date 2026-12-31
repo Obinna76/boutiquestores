@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { selectCartCount, useCartStore } from "@/lib/store/cart-store";
 import { parseReferralCode } from "@/lib/referrals/model";
 import { useAccountStore } from "@/lib/store/account-store";
+import { BackButton } from "@/components/ui/BackButton";
 import { ShopMenu } from "@/components/layout/ShopMenu";
 import { ACCESSORY_MENU, SHOP_MENU } from "@/lib/utils/audience";
-import { canGoBackInStore, recordPageView } from "@/lib/navigation/visit-trail";
+import { recordPageView } from "@/lib/navigation/visit-trail";
 
 /** The same for everyone. The shop never links to the business or admin areas. */
 const NAV_LINKS = [
@@ -112,17 +113,7 @@ export function Navbar({ strip }: { strip?: React.ReactNode }) {
               )}
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={() => {
-                if (canGoBackInStore()) router.back();
-                else router.push("/");
-              }}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/60 text-ink shadow-[0_4px_14px_rgba(0,0,0,0.12)] backdrop-blur-xl transition hover:bg-white/80 active:scale-95"
-              aria-label="Go back"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
+            <BackButton fallback="/" />
           )}
 
           {isLanding ? (

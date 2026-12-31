@@ -1,8 +1,6 @@
 "use client";
 
 import { useId, type ComponentType, type ReactNode } from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import { AnimatedNumber } from "@/components/ui/dashboard-charts";
 
@@ -134,19 +132,6 @@ export function DashStat({
     </button>
   ) : (
     <div className={cls}>{body}</div>
-  );
-}
-
-/** White pill link for the banner that goes back to the list a page was opened from. */
-export function DashBackLink({ href, label }: { href: string; label: string }) {
-  return (
-    <Link
-      href={href}
-      className="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-full bg-white px-4 text-xs font-semibold text-brand transition hover:bg-lime sm:self-auto"
-    >
-      <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-      {label}
-    </Link>
   );
 }
 

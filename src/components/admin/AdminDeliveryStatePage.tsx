@@ -207,7 +207,6 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
       <PageHead
         title={`${center.stateName} delivery`}
         subtitle={`Delivery days from Lagos: ${dayLabel}`}
-        back={{ href: adminPath("?tab=ready_delivery"), label: "All states" }}
       />
 
       {error && (

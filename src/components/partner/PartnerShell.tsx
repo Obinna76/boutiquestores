@@ -14,6 +14,8 @@ import { fetchMySeller } from "@/lib/sellers/client";
 import { fetchMyOfficer } from "@/lib/officers/client";
 import { isPrivateWorkspacePath } from "@/lib/business/workspaces";
 import { STORE_INFO } from "@/lib/constants/store";
+import { TopBarBack, type BackTarget } from "@/components/ui/BackButton";
+import { recordPageView } from "@/lib/navigation/visit-trail";
 import { StatusBadge } from "@/components/partner/ui";
 import { greeting } from "@/components/partner/workspace";
 import { profileHref, WorkspaceBottomNav, WorkspaceSideNav, type WorkspaceRole as Role } from "@/components/partner/WorkspaceNav";
@@ -43,6 +45,14 @@ export function partnerRoleFor(pathname: string): Role | null {
   if (pathname.startsWith("/ride")) return "rider";
   if (pathname.startsWith("/sell")) return "seller";
   if (pathname.startsWith("/collect")) return "collection";
+  return null;
+}
+
+/** Pages opened from a list show a back button. The sections in the menu do not need one. */
+function backTargetFor(pathname: string): BackTarget | null {
+  if (pathname.startsWith("/sell/orders/")) return { title: "Order", fallback: "/sell/dashboard?tab=orders" };
+  if (pathname.startsWith("/ride/delivery/")) return { title: "Delivery", fallback: "/ride?tab=deliveries" };
+  if (pathname.startsWith("/ride/bucket/")) return { title: "Bus bucket", fallback: "/ride?tab=offers" };
   return null;
 }
 
@@ -123,6 +133,7 @@ export function PartnerShell({ children, wide = false }: { children: React.React
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => recordPageView(pathname, "business"), [pathname]);
 
   useEffect(() => {
     if (!role || status !== "signed_in") return;
@@ -165,6 +176,7 @@ export function PartnerShell({ children, wide = false }: { children: React.React
 
   // Partners see their profile button, a greeting and their name on the left, in place of the store name.
   const identityLeft = !!role && status === "signed_in" && (!!profile || !profileLoaded);
+  const back = status === "signed_out" ? null : backTargetFor(pathname);
   const profileMenu = (
     <div ref={menuRef} className="relative min-w-0">
       <button
@@ -270,7 +282,9 @@ export function PartnerShell({ children, wide = false }: { children: React.React
       <div className={sidebar ? "lg:pl-64" : ""}>
         <header className="sticky top-0 z-30 border-b border-[#ECE8E1] bg-white/95 backdrop-blur">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            {identityLeft ? (
+            {back ? (
+              <TopBarBack target={back} area="business" />
+            ) : identityLeft ? (
               profileMenu
             ) : (
               <Link
@@ -285,7 +299,7 @@ export function PartnerShell({ children, wide = false }: { children: React.React
             <div className="flex shrink-0 items-center gap-2">
           {role && <InstallAppButton appName={APP_LABEL[role]} />}
           {status === "signed_in" ? (
-            !identityLeft && profileMenu
+            !identityLeft && !back && profileMenu
           ) : status === "signed_out" ? (
             <button
               type="button"

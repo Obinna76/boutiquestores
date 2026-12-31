@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   Bike,
   Boxes,
+  CheckCircle2,
   ChevronRight,
   ClipboardCheck,
   ClipboardList,
@@ -22,10 +23,11 @@ import { useAdminCounts } from "@/components/admin/admin-counts";
 import { AdminOrderList } from "@/components/admin/AdminOrderList";
 import { adminHref, type AdminTab } from "@/components/admin/AdminNav";
 import { SectionLink } from "@/components/partner/WorkspaceNav";
-import { Card, Empty, Metric, PageHead, Pill, greeting, primaryButton } from "@/components/partner/workspace";
-import { AnimatedNumber, SegmentBar, TrendChart, formatNairaCompact, type Segment } from "@/components/ui/dashboard-charts";
+import { DutyCard, StageStrip, limeButton, type Stage } from "@/components/partner/duty";
+import { Card, Empty, Pill } from "@/components/partner/workspace";
+import { Thumb } from "@/components/sellers/SellerOverviewParts";
+import { AnimatedNumber, TrendChart, formatNairaCompact } from "@/components/ui/dashboard-charts";
 import { Skeleton } from "@/components/ui/motion";
-import { STORE_INFO } from "@/lib/constants/store";
 import { findStuckOrders } from "@/lib/tracking/stuck-orders";
 import { getProductTotalStock } from "@/lib/utils/catalog";
 import { formatNaira } from "@/lib/utils/currency";
@@ -33,6 +35,7 @@ import type { Order, Product } from "@/types/store";
 
 interface AdminOverviewProps {
   products: Product[];
+  productsLoaded: boolean;
   orders: Order[];
   /** False until the first orders snapshot arrives. Order-based figures show placeholders until then. */
   ordersLoaded: boolean;
@@ -47,6 +50,9 @@ const PERIODS: { id: Period; label: string; title: string }[] = [
   { id: "12m", label: "12 months", title: "Sales, last 12 months" },
 ];
 
+const PHOTO = "/images/admin-duty.webp";
+const LOW_STOCK = 2;
+const LOW_STOCK_ROWS = 5;
 const RECENT = 6;
 const FEATURED = 8;
 
@@ -92,11 +98,8 @@ function buildSalesBuckets(orders: Order[], period: Period): SalesBucket[] {
   return buckets;
 }
 
-/** Order stages from new to finished. New is amber because it is waiting; the rest darken as they progress. */
-const STAGE_COLORS = ["#E0A526", "#8CCBB2", "#2F9C76", "#0B3D2E"] as const;
-
-/** Counts orders by where they are now. Cancelled orders are left out. */
-function buildPipeline(orders: Order[]): Segment[] {
+/** Counts orders by where they are now, from new to finished. Cancelled orders are left out. */
+function buildStages(orders: Order[], loaded: boolean): Stage[] {
   const counts = { placed: 0, preparing: 0, moving: 0, done: 0 };
   for (const { trackingStatus } of orders) {
     if (trackingStatus === "cancelled") continue;
@@ -105,51 +108,88 @@ function buildPipeline(orders: Order[]): Segment[] {
     else if (trackingStatus === "delivered" || trackingStatus === "picked_up") counts.done += 1;
     else counts.moving += 1;
   }
+  const stage = (label: string, count: number, tone: Stage["tone"]): Stage => ({ label, count: loaded ? count : "—", tone, href: adminHref("orders") });
   return [
-    { label: "New", value: counts.placed, color: STAGE_COLORS[0] },
-    { label: "Preparing", value: counts.preparing, color: STAGE_COLORS[1] },
-    { label: "On the way or ready", value: counts.moving, color: STAGE_COLORS[2] },
-    { label: "Completed", value: counts.done, color: STAGE_COLORS[3] },
+    stage("New", counts.placed, "waiting"),
+    stage("Preparing", counts.preparing, "todo"),
+    stage("Sent or ready", counts.moving, "moving"),
+    stage("Completed", counts.done, "done"),
   ];
 }
 
-/** Decisions only the admin can make, one row each. */
-function ReviewRow({ tab, icon: Icon, label, count }: { tab: AdminTab; icon: LucideIcon; label: string; count: number }) {
+interface Task {
+  tab: AdminTab;
+  icon: LucideIcon;
+  label: string;
+  count: number;
+}
+
+/** Everything waiting for the admin. Sections with nothing waiting are left out. */
+function TaskList({ tasks }: { tasks: Task[] }) {
+  const open = tasks.filter((task) => task.count > 0);
+  const total = open.reduce((sum, task) => sum + task.count, 0);
+  if (total === 0) {
+    return (
+      <p className="flex items-center gap-2.5 rounded-2xl bg-[#E6F3EC] px-4 py-3.5 text-sm font-medium text-[#0B5A40] sm:px-5">
+        <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden />
+        All caught up. Nothing is waiting for you.
+      </p>
+    );
+  }
   return (
-    <li>
-      <SectionLink
-        href={adminHref(tab)}
-        className="flex min-h-12 items-center gap-3 rounded-xl px-2 py-2 text-sm font-semibold transition-colors hover:bg-[#FAF8F5] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-      >
-        <Icon className={`h-[18px] w-[18px] shrink-0 ${count > 0 ? "text-[#B26A00]" : "text-[#0F7A56]"}`} aria-hidden />
-        <span className="min-w-0 flex-1 truncate">{label}</span>
-        {count > 0 ? <Pill tone="todo">{count}</Pill> : <span className="text-xs font-medium text-[#6E6A63]">None</span>}
-        <ChevronRight className="h-4 w-4 shrink-0 text-[#9E9990]" aria-hidden />
-      </SectionLink>
-    </li>
+    <section className="overflow-hidden rounded-2xl border border-brand bg-white">
+      <h2 className="bg-lime px-4 py-3 font-sans text-base font-bold text-brand sm:px-5">
+        {total} {total === 1 ? "thing needs" : "things need"} you
+      </h2>
+      <ul className="grid gap-x-4 px-2 py-1.5 sm:grid-cols-2 sm:px-3">
+        {open.map(({ tab, icon: Icon, label, count }) => (
+          <li key={tab}>
+            <SectionLink
+              href={adminHref(tab)}
+              className="flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5 text-sm font-semibold transition-colors hover:bg-[#FAF8F5] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+            >
+              <Icon className="h-[18px] w-[18px] shrink-0 text-[#0F7A56]" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{label}</span>
+              <Pill tone="todo">{count}</Pill>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#9E9990]" aria-hidden />
+            </SectionLink>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-/** Admin home: what is waiting first, then sales, then orders and stock. */
-export function AdminOverview({ products, orders, ordersLoaded }: AdminOverviewProps) {
+/** Admin home: what is waiting first, then sales and order stages, then recent orders and stock. */
+export function AdminOverview({ products, productsLoaded, orders, ordersLoaded }: AdminOverviewProps) {
   const counts = useAdminCounts();
   const [period, setPeriod] = useState<Period>("30d");
   const [search, setSearch] = useState("");
   const [now] = useState(() => Date.now());
 
   const totalStockUnits = useMemo(() => products.reduce((sum, p) => sum + getProductTotalStock(p), 0), [products]);
-  const paidCount = useMemo(() => orders.filter((o) => o.paymentStatus === "paid").length, [orders]);
-  const unpaidCount = useMemo(
-    () => orders.filter((o) => ["awaiting_transfer", "pending", "pay_on_pickup", "pay_on_delivery"].includes(o.paymentStatus)).length,
-    [orders],
-  );
   const stuckCount = useMemo(() => findStuckOrders(orders, now).length, [orders, now]);
 
   const buckets = useMemo(() => buildSalesBuckets(orders, period), [orders, period]);
   const periodKobo = buckets.reduce((sum, b) => sum + b.kobo, 0);
   const periodPaidKobo = buckets.reduce((sum, b) => sum + b.paidKobo, 0);
   const periodOrders = buckets.reduce((sum, b) => sum + b.orders, 0);
-  const pipeline = useMemo(() => buildPipeline(orders), [orders]);
+  const stages = useMemo(() => buildStages(orders, ordersLoaded), [orders, ordersLoaded]);
+  const paidShare = periodKobo > 0 ? (periodPaidKobo / periodKobo) * 100 : 0;
+
+  // The store's own products. Sellers look after their stock on their own dashboard.
+  const lowStock = useMemo(
+    () =>
+      products
+        .filter((p) => !p.sellerId)
+        .flatMap((p) =>
+          p.variants
+            .filter((v) => v.stock <= LOW_STOCK)
+            .map((v) => ({ key: `${p.id}:${v.sku}`, name: p.name, imageUrl: p.images[0]?.url, label: [v.size, v.color].filter(Boolean).join(" · "), stock: v.stock })),
+        )
+        .sort((a, b) => a.stock - b.stock),
+    [products],
+  );
 
   const recent = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -164,56 +204,86 @@ export function AdminOverview({ products, orders, ordersLoaded }: AdminOverviewP
     return (picked.length > 0 ? picked : products).slice(0, FEATURED);
   }, [products]);
 
-  /** A waiting count, or a dash until the orders have loaded. */
-  const waiting = (count: number | undefined) => (ordersLoaded ? (count ?? 0) : "—");
+  // Money and people first, then goods, then applications.
+  const tasks: Task[] = [
+    { tab: "confirm_payment", icon: CreditCard, label: "Payments to confirm", count: counts.confirm_payment ?? 0 },
+    { tab: "support", icon: MessagesSquare, label: "Customers waiting for support", count: counts.support ?? 0 },
+    { tab: "stuck", icon: AlertTriangle, label: "Stuck orders", count: stuckCount },
+    { tab: "collection", icon: Boxes, label: "Goods to confirm at centres", count: counts.collection ?? 0 },
+    { tab: "ready_delivery", icon: Truck, label: "Packages ready for delivery", count: counts.ready_delivery ?? 0 },
+    { tab: "products", icon: Package, label: "Seller products to review", count: counts.products ?? 0 },
+    { tab: "riders", icon: Bike, label: "Rider applications", count: counts.riders ?? 0 },
+    { tab: "officers", icon: ClipboardCheck, label: "Officer applications", count: counts.officers ?? 0 },
+  ];
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <PageHead
-        eyebrow={greeting()}
-        title={STORE_INFO.name}
-        action={
-          <SectionLink href={adminPath("?tab=products&add=1")} className={primaryButton}>
-            <Plus className="h-4 w-4" aria-hidden />
-            Add product
-          </SectionLink>
-        }
-      />
+      <h1 className="sr-only">Store admin</h1>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Metric label="Payments" value={waiting(counts.confirm_payment)} hint={counts.confirm_payment ? "To confirm" : "All confirmed"} icon={CreditCard} href={adminHref("confirm_payment")} attention={!!counts.confirm_payment} />
-        <Metric label="At a centre" value={waiting(counts.collection)} hint={counts.collection ? "Goods to confirm" : "Nothing to confirm"} icon={Boxes} href={adminHref("collection")} attention={!!counts.collection} />
-        <Metric label="For delivery" value={waiting(counts.ready_delivery)} hint={counts.ready_delivery ? "Packages waiting" : "Nothing waiting"} icon={Truck} href={adminHref("ready_delivery")} attention={!!counts.ready_delivery} />
-        <Metric label="Live support" value={counts.support ?? 0} hint={counts.support ? "Customers waiting" : "Nobody waiting"} icon={MessagesSquare} href={adminHref("support")} attention={!!counts.support} />
-      </div>
+      {ordersLoaded ? (
+        <TaskList tasks={tasks} />
+      ) : (
+        <div role="status" aria-label="Loading what is waiting">
+          <Skeleton className="h-28 w-full rounded-2xl" />
+        </div>
+      )}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className="flex flex-col justify-between gap-8 rounded-2xl bg-brand p-5 text-white sm:p-6">
-          <div>
-            <h2 className="text-sm font-medium tracking-normal text-white/80">{PERIODS.find((p) => p.id === period)?.title}</h2>
+      <div className="grid gap-4 lg:grid-cols-5">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
+          <DutyCard
+            photoUrl={PHOTO}
+            actions={
+              <SectionLink href={adminPath("?tab=products&add=1")} className={limeButton}>
+                <Plus className="h-4 w-4" aria-hidden />
+                Add product
+              </SectionLink>
+            }
+            detailsLabel="Sales breakdown"
+            details={
+              ordersLoaded ? (
+                <>
+                  <div aria-hidden className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-white/15">
+                    {periodKobo > 0 && (
+                      <>
+                        <span className="bg-lime" style={{ width: `${paidShare}%` }} />
+                        <span className="flex-1 bg-white/45" />
+                      </>
+                    )}
+                  </div>
+                  <dl className="mt-4 space-y-2.5 text-sm">
+                    <div className="flex justify-between gap-3">
+                      <dt className="flex items-center gap-2 text-white/80">
+                        <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-lime" />
+                        Paid
+                      </dt>
+                      <dd className="font-semibold tabular-nums">{formatNaira(periodPaidKobo)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="flex items-center gap-2 text-white/80">
+                        <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-white/45" />
+                        Not paid yet
+                      </dt>
+                      <dd className="font-semibold tabular-nums">{formatNaira(periodKobo - periodPaidKobo)}</dd>
+                    </div>
+                  </dl>
+                  <p className="mt-3 border-t border-white/15 pt-3 text-sm text-white/80">Cancelled orders are left out.</p>
+                </>
+              ) : undefined
+            }
+          >
+            <h2 className="text-sm font-medium tracking-normal text-white/90">{PERIODS.find((p) => p.id === period)?.title}</h2>
             <p className="mt-1 font-sans text-4xl font-extrabold tracking-tight break-words">
               {ordersLoaded ? <AnimatedNumber value={periodKobo} format={formatNaira} /> : "—"}
             </p>
-            <p className="mt-1 text-sm text-white/75">Cancelled orders are left out</p>
-          </div>
-          <dl className="space-y-2.5 border-t border-white/15 pt-4 text-sm">
-            {[
-              ["Orders", periodOrders],
-              ["Paid", formatNaira(periodPaidKobo)],
-              ["Not paid yet", formatNaira(periodKobo - periodPaidKobo)],
-            ].map(([label, value]) => (
-              <div key={label} className="flex justify-between gap-3">
-                <dt className="text-white/75">{label}</dt>
-                <dd className="font-semibold tabular-nums">{ordersLoaded ? value : "—"}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+            <p className="mt-1 text-sm text-white/90">{ordersLoaded ? `From ${periodOrders} ${periodOrders === 1 ? "order" : "orders"}` : "Loading orders"}</p>
+          </DutyCard>
+          <StageStrip label="Orders by stage" stages={stages} />
+        </div>
 
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-3">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-sans text-base font-bold">Sales over time</h2>
-            <div role="group" aria-label="Sales period" className="flex rounded-full bg-[#F4F1EC] p-1">
+            <div role="group" aria-label="Sales period" className="flex rounded-full bg-[#F1EEE8] p-1">
               {PERIODS.map(({ id, label }) => (
                 <button
                   key={id}
@@ -221,7 +291,7 @@ export function AdminOverview({ products, orders, ordersLoaded }: AdminOverviewP
                   aria-pressed={period === id}
                   onClick={() => setPeriod(id)}
                   className={`h-9 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-brand sm:px-3.5 ${
-                    period === id ? "bg-brand text-white" : "text-[#5D5952] hover:text-[#111111]"
+                    period === id ? "bg-white text-[#111111] shadow-sm" : "text-[#5D5952] hover:text-[#111111]"
                   }`}
                 >
                   {label}
@@ -280,36 +350,29 @@ export function AdminOverview({ products, orders, ordersLoaded }: AdminOverviewP
           )}
         </Card>
 
-        <div className="grid gap-4">
-          <Card title="To review">
-            <ul className="-mx-2">
-              <ReviewRow tab="products" icon={Package} label="Seller products" count={counts.products ?? 0} />
-              <ReviewRow tab="riders" icon={Bike} label="Rider applications" count={counts.riders ?? 0} />
-              <ReviewRow tab="officers" icon={ClipboardCheck} label="Officer applications" count={counts.officers ?? 0} />
-              <ReviewRow tab="stuck" icon={AlertTriangle} label="Stuck orders" count={stuckCount} />
+        <Card title="Our low stock" count={productsLoaded ? lowStock.length : undefined} link={{ href: adminHref("products"), label: "Products" }}>
+          {!productsLoaded ? (
+            <div className="space-y-3" role="status" aria-label="Loading stock">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </div>
+          ) : lowStock.length === 0 ? (
+            <p className="text-sm text-[#6E6A63]">Nothing the store posted is running low.</p>
+          ) : (
+            <ul className="divide-y divide-[#F0EDE7]">
+              {lowStock.slice(0, LOW_STOCK_ROWS).map((v) => (
+                <li key={v.key} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <Thumb src={v.imageUrl} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{v.name}</span>
+                    <span className="block truncate text-xs text-[#6E6A63]">{v.label}</span>
+                  </span>
+                  <Pill tone={v.stock === 0 ? "bad" : "todo"}>{v.stock === 0 ? "Sold out" : `${v.stock} left`}</Pill>
+                </li>
+              ))}
             </ul>
-          </Card>
-
-          <Card title="Order progress">
-            {ordersLoaded ? (
-              <>
-                <SegmentBar segments={pipeline} emptyText="No orders yet." />
-                <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[#F0EDE7] pt-4 text-sm">
-                  <div>
-                    <dt className="text-[#6E6A63]">Paid orders</dt>
-                    <dd className="mt-0.5 font-bold tabular-nums">{paidCount}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[#6E6A63]">Not paid yet</dt>
-                    <dd className="mt-0.5 font-bold tabular-nums">{unpaidCount}</dd>
-                  </div>
-                </dl>
-              </>
-            ) : (
-              <Skeleton className="h-44 w-full" />
-            )}
-          </Card>
-        </div>
+          )}
+        </Card>
       </div>
 
       {featured.length > 0 && (

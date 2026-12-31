@@ -402,15 +402,13 @@ function SingleOfferCard({ pkg, busy, disabled, onAccept }: { pkg: RiderPackage;
 
 /** Every delivery inside one bucket. Accepted ones open their delivery page. */
 function BucketPage({ bucket, busy, onAccept }: { bucket: RiderBucket | undefined; busy: string | null; onAccept: (bucket: RiderBucket) => void }) {
-  const back = { href: "/ride?tab=offers", label: "Offers" };
-  if (!bucket) return <PageHead back={back} title="Bucket not found" subtitle="It is not in your list any more. Another rider may have taken it." />;
+  if (!bucket) return <PageHead title="Bucket not found" subtitle="It is not in your list any more. Another rider may have taken it." />;
 
   const open = bucket.packages.filter((p) => p.status === "available");
   const mine = bucket.packages.filter((p) => p.status !== "available");
   return (
     <div className="space-y-5">
       <PageHead
-        back={back}
         title={bucket.company}
         subtitle={`Bus of ${formatDay(bucket.bucketDate)}${bucket.destState ? ` · to ${stateLabel(bucket.destState)}` : ""}`}
         action={
@@ -497,8 +495,7 @@ function DeliveryPage({
   onAction: (key: string, path: string, body: unknown, done: string) => Promise<void>;
 }) {
   const [asking, setAsking] = useState(false);
-  const back = { href: `/ride?tab=${pkg?.status === "delivered" ? "delivered" : pkg?.status === "available" ? "offers" : "deliveries"}`, label: "Deliveries" };
-  if (!pkg) return <PageHead back={back} title="Delivery not found" subtitle="This delivery is not in your list any more." />;
+  if (!pkg) return <PageHead title="Delivery not found" subtitle="This delivery is not in your list any more." />;
 
   const action = actionFor(pkg);
   const saving = action !== null && busy === action.key;
@@ -514,7 +511,7 @@ function DeliveryPage({
 
   return (
     <div className={`mx-auto max-w-2xl space-y-4 ${action ? "pb-24 lg:pb-0" : ""}`}>
-      <PageHead back={back} title={pkg.orderCode} subtitle={nextStepOf(pkg)} action={<Pill tone={statusTone(pkg)}>{statusLabel(pkg)}</Pill>} />
+      <PageHead title={pkg.orderCode} subtitle={nextStepOf(pkg)} action={<Pill tone={statusTone(pkg)}>{statusLabel(pkg)}</Pill>} />
       <Card className="sm:py-6">
         <Progress label="Delivery progress" {...progressOf(pkg)} />
       </Card>
