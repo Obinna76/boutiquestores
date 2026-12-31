@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
 import { Boxes, CheckCircle2, Hourglass, Inbox, MapPin, Navigation, Phone, Store, Truck } from "lucide-react";
 import { getClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
-import { useAccountStore } from "@/lib/store/account-store";
 import { usePublishBadge } from "@/lib/store/workspace-badges";
 import { buildWhatsAppUrl, normalizeNigerianWhatsApp } from "@/lib/utils/whatsapp";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppLink";
@@ -17,6 +16,7 @@ import {
   bucketHref,
   buyerPlace,
   groupBuckets,
+  mapsUrl,
   nextStepOf,
   openDeliveries,
   riderFetch,
@@ -70,7 +70,6 @@ const SECTION_TAB: Record<RiderSectionKey, RiderTab> = {
 
 /** The rider's workspace: offers, deliveries in progress and finished ones, with a page for each bucket and delivery. */
 export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }) {
-  const profileName = useAccountStore((s) => s.profile?.name ?? "");
   const tabParam = useSearchParams().get("tab");
   const [application, setApplication] = useState<Rider | null>(null);
   const [gate, setGate] = useState<GateState>(() => (isFirebaseClientConfigured() ? "checking" : "signed_out"));
@@ -87,7 +86,7 @@ export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }
     setNotice(null);
   }, []);
 
-  // The approved rider's record, for their name and the payout-account pop-up.
+  // The approved rider's record, for the payout-account pop-up.
   useEffect(() => {
     if (gate !== "rider") return;
     let active = true;
@@ -245,7 +244,7 @@ export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }
           : "home";
 
     if (tab === "home") {
-      return <RiderHome name={riderRecord?.name || profileName} waiting={waiting} mine={mine} delivered={delivered.length} />;
+      return <RiderHome waiting={waiting} offerSingles={offerSingles} offerBuckets={offerBuckets} mine={mine} delivered={delivered.length} />;
     }
 
     if (tab === "offers") {
@@ -486,8 +485,6 @@ function progressOf(pkg: RiderPackage): { steps: string[]; done: number } {
   }
   return { steps: ["Accepted", "Out for delivery", "Delivered"], done: { available: 0, to_pickup: 1, transit: 1, out: 2, delivered: 3 }[pkg.status] };
 }
-
-const mapsUrl = (place: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
 
 /** One delivery: where to go, who to call, and the next step within thumb reach. */
 function DeliveryPage({

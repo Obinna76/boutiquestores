@@ -10,7 +10,7 @@ import { useAccountStore } from "@/lib/store/account-store";
 import { confirmOfficerCollected, fetchOfficerCentre } from "@/lib/officers/client";
 import type { OfficerCentreData } from "@/lib/officers/centre-data";
 import { buildAwaitingByState, buildOutstandingByState, type AwaitingGoods, type OutstandingOrder } from "@/lib/collection/awaiting";
-import { isWaitingForBucket } from "@/lib/collection/schedule";
+import { bucketKeyFor, isWaitingForBucket } from "@/lib/collection/schedule";
 import { stateName } from "@/lib/constants/nigeria-states";
 import { buildSellerWhatsAppUrl } from "@/lib/utils/whatsapp";
 import { WhatsAppLink } from "@/components/ui/WhatsAppLink";
@@ -26,7 +26,7 @@ import {
   WorkspaceSkeleton,
   primaryButton,
 } from "@/components/partner/workspace";
-import { CentreOverview, OUTSTANDING_STATUS } from "@/components/collection/CentreOverview";
+import { CentreOverview, OUTSTANDING_STATUS, type NextBus } from "@/components/collection/CentreOverview";
 import type { Order, Seller } from "@/types/store";
 import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
 
@@ -99,17 +99,38 @@ export function OfficerCentrePage({ stateSlug }: { stateSlug: string }) {
     () => (data ? (buildOutstandingByState(orders, sellers).get(stateSlug) ?? []) : []),
     [data, orders, sellers, stateSlug],
   );
-  const readyForBucket = useMemo(() => {
+  // Confirmed goods grouped by destination and travel day, the soonest bus first. Matches the groups on the Bus page.
+  const { buses, readyForBucket, handedOver } = useMemo(() => {
+    const now = new Date();
     const centreSellers = new Set(sellers.map((s) => s.id));
-    return orders.reduce(
-      (sum, order) =>
-        sum +
-        (order.sameStateDelivery
-          ? 0
-          : (order.sellerIds ?? []).filter((id) => centreSellers.has(id) && isWaitingForBucket(order, id) && !order.handovers?.[id]).length),
-      0,
-    );
-  }, [orders, sellers]);
+    const daysOf = new Map((data?.centres ?? []).map((c) => [c.stateId, c.deliveryDays]));
+    const groups = new Map<string, NextBus>();
+    let ready = 0;
+    let handed = 0;
+    for (const order of orders) {
+      if (order.sameStateDelivery) continue;
+      for (const id of order.sellerIds ?? []) {
+        if (!centreSellers.has(id)) continue;
+        if (order.handovers?.[id]) {
+          handed += 1;
+          continue;
+        }
+        if (!isWaitingForBucket(order, id)) continue;
+        ready += 1;
+        const destination = order.deliveryState ?? "";
+        const date = bucketKeyFor(order, id, daysOf.get(destination) ?? [], now);
+        const key = `${destination}|${date ?? ""}`;
+        const group = groups.get(key) ?? { key, destination: stateName(destination) || "No destination", date, parcels: 0 };
+        group.parcels += 1;
+        groups.set(key, group);
+      }
+    }
+    return {
+      buses: [...groups.values()].sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999")),
+      readyForBucket: ready,
+      handedOver: handed,
+    };
+  }, [data, orders, sellers]);
 
   async function confirm(goods: AwaitingGoods) {
     const key = `${goods.orderId}:${goods.sellerId}`;
@@ -159,6 +180,8 @@ export function OfficerCentrePage({ stateSlug }: { stateSlug: string }) {
             awaiting={awaiting}
             outstanding={outstanding}
             readyForBucket={readyForBucket}
+            buses={buses}
+            handedOver={handedOver}
           />
         )}
 

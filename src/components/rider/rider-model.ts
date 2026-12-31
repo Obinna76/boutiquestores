@@ -110,6 +110,11 @@ export function destinationOf(pkg: RiderPackage): string {
   return pkg.kind === "shop" && (pkg.status === "to_pickup" || pkg.status === "available") ? shopPlace(pkg) : buyerPlace(pkg);
 }
 
+/** A Google Maps search for a place. */
+export function mapsUrl(place: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+}
+
 /** A state's name from its id. Text that is already a name is kept. */
 export function stateLabel(state: string | undefined): string {
   return stateName(state) || state || "";

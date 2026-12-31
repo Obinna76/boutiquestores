@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Check, CheckCircle2, ChevronDown, ChevronRight, Clock, Plus } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, CheckCircle2, ChevronRight, Clock, Plus } from "lucide-react";
 import { Card, Pill, formatWhen } from "@/components/partner/workspace";
+import { DutyCard, StageStrip, limeButton, type Stage } from "@/components/partner/duty";
 import { SectionLink } from "@/components/partner/WorkspaceNav";
 import { AnimatedNumber, TrendChart, formatNairaCompact } from "@/components/ui/dashboard-charts";
 import { sellerOrderGroup, sellerOrderShortStatus, type SellerOrderGroup } from "@/lib/sellers/order-view";
@@ -42,10 +43,7 @@ function timeLeft(deadline: string, now: number): { text: string; urgent: boolea
 /** The page's main action. Sits on the green cards. */
 function AddProductLink() {
   return (
-    <SectionLink
-      href={ADD_PRODUCT}
-      className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-lime px-5 text-sm font-bold whitespace-nowrap text-brand shadow-[0_4px_14px_rgba(0,0,0,0.12)] transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime active:scale-[0.98]"
-    >
+    <SectionLink href={ADD_PRODUCT} className={limeButton}>
       <Plus className="h-4 w-4" aria-hidden />
       Add product
     </SectionLink>
@@ -131,73 +129,52 @@ interface EarningsPanelProps {
 
 /** What the seller keeps from all paid orders, and how it splits with the commission. */
 export function EarningsPanel({ salesKobo, earningsKobo, commissionPercent, paidOrders, photoUrl }: EarningsPanelProps) {
-  const [open, setOpen] = useState(false);
   return (
-    <section className="relative isolate overflow-hidden rounded-2xl bg-brand p-5 text-white sm:p-6">
-      {photoUrl && (
-        <div aria-hidden className="absolute inset-0 -z-10">
-          {/* The photo fills the top. The tints keep the text readable on any photo and, when it is open, end in solid green behind the breakdown. */}
-          <div className={`absolute inset-x-0 top-0 ${open ? "h-3/4" : "h-full"}`}>
-            <Image src={photoUrl} alt="" fill sizes="(min-width: 1024px) 400px, 100vw" className="object-cover" />
-            <div className="absolute inset-0 bg-brand/50" />
-            <div className="absolute inset-0 bg-linear-to-r from-brand/75 to-transparent" />
-            {open && <div className="absolute inset-0 bg-linear-to-t from-brand from-25% to-transparent to-75%" />}
+    <DutyCard
+      photoUrl={photoUrl}
+      actions={<AddProductLink />}
+      detailsLabel="Earnings breakdown"
+      details={
+        <>
+          <div aria-hidden className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-white/15">
+            {salesKobo > 0 && (
+              <>
+                <span className="bg-lime" style={{ width: `${100 - commissionPercent}%` }} />
+                <span className="flex-1 bg-white/45" />
+              </>
+            )}
           </div>
-        </div>
-      )}
-      <div>
-        <h2 className="text-sm font-medium tracking-normal text-white/90">Your earnings</h2>
-        <p className="mt-1 font-sans text-4xl font-extrabold tracking-tight break-words">
-          <AnimatedNumber value={earningsKobo} format={formatNaira} />
-        </p>
-        <p className="mt-1 text-sm text-white/90">
-          From {paidOrders} paid {paidOrders === 1 ? "order" : "orders"}
-        </p>
-        <div className="mt-4 flex items-center gap-2.5">
-          <AddProductLink />
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            aria-controls="earnings-breakdown"
-            aria-label="Earnings breakdown"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/60 text-ink shadow-[0_4px_14px_rgba(0,0,0,0.12)] backdrop-blur-xl transition hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime active:scale-95"
-          >
-            <ChevronDown className={`h-5 w-5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
-          </button>
-        </div>
-      </div>
-      <div id="earnings-breakdown" hidden={!open} className="mt-8">
-        <div aria-hidden className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-white/15">
-          {salesKobo > 0 && (
-            <>
-              <span className="bg-lime" style={{ width: `${100 - commissionPercent}%` }} />
-              <span className="flex-1 bg-white/45" />
-            </>
-          )}
-        </div>
-        <dl className="mt-4 space-y-2.5 text-sm">
-          <div className="flex justify-between gap-3">
-            <dt className="flex items-center gap-2 text-white/80">
-              <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-lime" />
-              You keep ({100 - commissionPercent}%)
-            </dt>
-            <dd className="font-semibold tabular-nums">{formatNaira(earningsKobo)}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="flex items-center gap-2 text-white/80">
-              <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-white/45" />
-              Commission ({commissionPercent}%)
-            </dt>
-            <dd className="font-semibold tabular-nums">{formatNaira(salesKobo - earningsKobo)}</dd>
-          </div>
-          <div className="flex justify-between gap-3 border-t border-white/15 pt-2.5">
-            <dt className="text-white/80">Total sales</dt>
-            <dd className="font-semibold tabular-nums">{formatNaira(salesKobo)}</dd>
-          </div>
-        </dl>
-      </div>
-    </section>
+          <dl className="mt-4 space-y-2.5 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="flex items-center gap-2 text-white/80">
+                <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-lime" />
+                You keep ({100 - commissionPercent}%)
+              </dt>
+              <dd className="font-semibold tabular-nums">{formatNaira(earningsKobo)}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="flex items-center gap-2 text-white/80">
+                <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-white/45" />
+                Commission ({commissionPercent}%)
+              </dt>
+              <dd className="font-semibold tabular-nums">{formatNaira(salesKobo - earningsKobo)}</dd>
+            </div>
+            <div className="flex justify-between gap-3 border-t border-white/15 pt-2.5">
+              <dt className="text-white/80">Total sales</dt>
+              <dd className="font-semibold tabular-nums">{formatNaira(salesKobo)}</dd>
+            </div>
+          </dl>
+        </>
+      }
+    >
+      <h2 className="text-sm font-medium tracking-normal text-white/90">Your earnings</h2>
+      <p className="mt-1 font-sans text-4xl font-extrabold tracking-tight break-words">
+        <AnimatedNumber value={earningsKobo} format={formatNaira} />
+      </p>
+      <p className="mt-1 text-sm text-white/90">
+        From {paidOrders} paid {paidOrders === 1 ? "order" : "orders"}
+      </p>
+    </DutyCard>
   );
 }
 
@@ -270,33 +247,19 @@ export function SalesPanel({ sales }: { sales: SellerOrderView[] }) {
   );
 }
 
-const STAGES: Array<{ id: SellerOrderGroup; label: string; dot: string }> = [
-  { id: "unpaid", label: "Awaiting payment", dot: "bg-[#B9B3A8]" },
-  { id: "todo", label: "To do", dot: "bg-[#EDA100]" },
-  { id: "moving", label: "On the way", dot: "bg-[#2A78D6]" },
-  { id: "done", label: "Finished", dot: "bg-[#1BAA7A]" },
-];
-
 /** Where every order is now, in the order they happen. Each stage opens its list. */
 export function OrderStages({ orders }: { orders: SellerOrderView[] }) {
+  const stage = (id: SellerOrderGroup, label: string, tone: Stage["tone"]): Stage => ({
+    label,
+    tone,
+    href: `${ORDERS}&show=${id}`,
+    count: orders.filter((o) => sellerOrderGroup(o) === id).length,
+  });
   return (
-    <nav aria-label="Orders by stage" className="grid flex-1 grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[#E9E5DC] bg-[#E9E5DC] sm:grid-cols-4 lg:grid-cols-2">
-      {STAGES.map(({ id, label, dot }) => (
-        <SectionLink
-          key={id}
-          href={`${ORDERS}&show=${id}`}
-          className="bg-white px-4 py-3.5 transition-colors hover:bg-[#F6FAF8] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:px-5 sm:py-4"
-        >
-          <span className="flex items-center gap-2 text-[13px] font-medium text-[#5D5952]">
-            <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
-            {label}
-          </span>
-          <span className="mt-1 block font-sans text-2xl font-extrabold tracking-tight text-[#111111] tabular-nums">
-            {orders.filter((o) => sellerOrderGroup(o) === id).length}
-          </span>
-        </SectionLink>
-      ))}
-    </nav>
+    <StageStrip
+      label="Orders by stage"
+      stages={[stage("unpaid", "Awaiting payment", "waiting"), stage("todo", "To do", "todo"), stage("moving", "On the way", "moving"), stage("done", "Finished", "done")]}
+    />
   );
 }
 

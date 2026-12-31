@@ -163,8 +163,8 @@ export function PartnerShell({ children, wide = false }: { children: React.React
   // While the profile loads, keep the sidebar's space so the page does not jump sideways.
   const sidebar = !!role && (!!nav || (status === "loading" && isPrivateWorkspacePath(pathname)) || (status === "signed_in" && !profile && !profileError && !profileLoaded));
 
-  // Sellers see their profile button, a greeting and their shop name on the left, in place of the store name.
-  const identityLeft = role === "seller" && status === "signed_in" && (!!profile || !profileLoaded);
+  // Partners see their profile button, a greeting and their name on the left, in place of the store name.
+  const identityLeft = !!role && status === "signed_in" && (!!profile || !profileLoaded);
   const profileMenu = (
     <div ref={menuRef} className="relative min-w-0">
       <button

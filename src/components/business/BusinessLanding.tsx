@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { ArrowRight, Check, MessageCircle } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, MessageCircle } from "lucide-react";
 import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
+import { frostedIconButton } from "@/components/partner/duty";
 import { DashMotion, FadeSection, Stagger, StaggerItem } from "@/components/ui/motion";
 import { STORE_INFO } from "@/lib/constants/store";
 import type { LandingContent } from "@/components/business/landing-content";
@@ -12,6 +13,7 @@ import type { LandingContent } from "@/components/business/landing-content";
 /** Landing page for a business type that is not free to start from scratch: rider or collection officer. */
 export function BusinessLanding({ content }: { content: LandingContent }) {
   const [form, setForm] = useState<"join" | "login" | null>(null);
+  const [introOpen, setIntroOpen] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
 
   function open(next: "join" | "login") {
@@ -28,7 +30,20 @@ export function BusinessLanding({ content }: { content: LandingContent }) {
               <div>
                 <p className="inline-flex rounded-full bg-lime px-3 py-1 text-xs font-bold text-[#0B3D2E]">{content.eyebrow}</p>
                 <h1 className="mt-5 font-sans text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl">{content.title}</h1>
-                <p className="mt-4 max-w-md text-base text-white/85">{content.intro}</p>
+                {/* Below lg the intro folds under this button so the photo sits higher; on desktop it always shows. */}
+                <button
+                  type="button"
+                  onClick={() => setIntroOpen((v) => !v)}
+                  aria-expanded={introOpen}
+                  aria-controls="landing-intro"
+                  aria-label="More about this work"
+                  className={`${frostedIconButton} mt-4 lg:hidden`}
+                >
+                  <ChevronDown className={`h-5 w-5 transition-transform ${introOpen ? "rotate-180" : ""}`} aria-hidden />
+                </button>
+                <p id="landing-intro" className={`mt-4 max-w-md text-base text-white/85 lg:block ${introOpen ? "block" : "hidden"}`}>
+                  {content.intro}
+                </p>
                 <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                   <button
                     type="button"
