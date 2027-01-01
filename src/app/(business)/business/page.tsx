@@ -11,13 +11,13 @@ export const metadata: Metadata = {
     title: "Business made easy · 9ja Boutique Stores",
     description: DESCRIPTION,
     url: "/business",
-    images: [{ url: "/images/share/business-1200x630.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "Business made easy with 9ja Boutique Stores" }],
+    images: [{ url: "/images/share/business-seller-1200x630.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "Grow your clothing business online with 9ja Boutique Stores" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Business made easy · 9ja Boutique Stores",
     description: DESCRIPTION,
-    images: ["/images/share/business-1200x630.jpg"],
+    images: ["/images/share/business-seller-1200x630.jpg"],
   },
 };
 
