@@ -62,3 +62,26 @@
     letter-spacing: -0.02em;
   }
 }
+
+/*
+ * iPhones zoom in when a text box with writing under 16px is tapped, and often stay zoomed in.
+ * Outside the layers on purpose, so it wins over text-sm and text-xs. Zooming with two fingers still works.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], .text-lg, .text-xl, .text-2xl, .text-3xl),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* No zoom on a quick double tap, such as on the + and - buttons. */
+html,
+a,
+button,
+label,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
