@@ -28,7 +28,6 @@ import {
   Empty,
   LoadProblem,
   MessagePanel,
-  PageHead,
   Toast,
   WorkspaceSkeleton,
   primaryButton,
@@ -168,7 +167,8 @@ function SellerProductsTab({ sellerDiscount }: { sellerDiscount: Seller["discoun
 
   return (
     <div className="space-y-5">
-      <PageHead title="Products" subtitle="List new and original items only. New and edited products appear in the shop once the store approves them." />
+      <h1 className="sr-only">Products</h1>
+      <p className="max-w-2xl text-sm text-[#5D5952]">List new and original items only. New and edited products appear in the shop once the store approves them.</p>
       <Toast error={error} notice={null} onClose={closeError} />
       {loading ? (
         <div className="space-y-3" role="status" aria-label="Loading products">
@@ -232,7 +232,7 @@ function SellerOrdersTab({ orders }: { orders: SellerOrderView[] }) {
 
   return (
     <div className="space-y-5">
-      <PageHead title="Orders" />
+      <h1 className="sr-only">Orders</h1>
       <PillTabs
         label="Filter orders"
         value={filter}

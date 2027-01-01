@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { signOut } from "firebase/auth";
 import { CircleUser, LogOut } from "lucide-react";
@@ -14,10 +14,11 @@ import { fetchMySeller } from "@/lib/sellers/client";
 import { fetchMyOfficer } from "@/lib/officers/client";
 import { isPrivateWorkspacePath } from "@/lib/business/workspaces";
 import { STORE_INFO } from "@/lib/constants/store";
-import { TopBarBack, type BackTarget } from "@/components/ui/BackButton";
+import { BackButton, TopBarBack, type BackTarget } from "@/components/ui/BackButton";
 import { recordPageView } from "@/lib/navigation/visit-trail";
 import { shopLink } from "@/lib/utils/shop-link";
 import { StatusBadge } from "@/components/partner/ui";
+import { sellerPageFor, type SellerPageInfo } from "@/components/partner/seller-page";
 import { greeting } from "@/components/partner/workspace";
 import { profileHref, WorkspaceBottomNav, WorkspaceSideNav, type WorkspaceRole as Role } from "@/components/partner/WorkspaceNav";
 
@@ -51,7 +52,6 @@ export function partnerRoleFor(pathname: string): Role | null {
 
 /** Pages opened from a list show a back button. The sections in the menu do not need one. */
 function backTargetFor(pathname: string): BackTarget | null {
-  if (pathname.startsWith("/sell/orders/")) return { title: "Order", fallback: "/sell/dashboard?tab=orders" };
   if (pathname.startsWith("/ride/delivery/")) return { title: "Delivery", fallback: "/ride?tab=deliveries" };
   if (pathname.startsWith("/ride/bucket/")) return { title: "Bus bucket", fallback: "/ride?tab=offers" };
   return null;
@@ -63,6 +63,12 @@ interface ProfileDetails {
   /** The address of this person's workspace home. */
   home: string;
   rows: [string, string | undefined][];
+}
+
+/** Reads which seller page is open. Kept apart because reading ?tab= and ?section= needs its own Suspense. */
+function SellerPageReader({ children }: { children: (page: SellerPageInfo | null) => React.ReactNode }) {
+  const page = sellerPageFor(usePathname(), useSearchParams());
+  return children(page);
 }
 
 /** Each role's own application record, reduced to what the profile shows. */
@@ -178,7 +184,8 @@ export function PartnerShell({ children, wide = false }: { children: React.React
   // Partners see their profile button, a greeting and their name on the left, in place of the store name.
   const identityLeft = !!role && status === "signed_in" && (!!profile || !profileLoaded);
   const back = status === "signed_out" ? null : backTargetFor(pathname);
-  const profileMenu = (
+  /** `greet` puts the greeting and name beside the profile button. */
+  const profileMenu = (greet: boolean) => (
     <div ref={menuRef} className="relative min-w-0">
       <button
         type="button"
@@ -194,7 +201,7 @@ export function PartnerShell({ children, wide = false }: { children: React.React
           )}
         </span>
         <span className="sr-only">Your profile</span>
-        {identityLeft && profile && (
+        {greet && profile && (
           <span className="min-w-0">
             <span className="block truncate text-xs text-[#6E6A63]">{greeting()}</span>
             <span className="block truncate font-sans text-base leading-tight font-extrabold tracking-tight">{profile.name}</span>
@@ -250,6 +257,48 @@ export function PartnerShell({ children, wide = false }: { children: React.React
     </div>
   );
 
+  const mainBar = (
+    <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      {back ? (
+        <TopBarBack target={back} area="business" />
+      ) : identityLeft ? (
+        profileMenu(true)
+      ) : (
+        <Link
+          href="/business"
+          className={`min-w-0 font-sans text-sm leading-tight font-extrabold tracking-tight ${sidebar ? "lg:invisible" : ""}`}
+        >
+          <span className="block truncate">9ja Boutique Stores</span>
+          <span className="block truncate text-xs font-medium tracking-normal text-[#6E6A63]">{role ? ROLE_LABEL[role] : "Business"}</span>
+        </Link>
+      )}
+
+      <div className="flex shrink-0 items-center gap-2">
+        {role && <InstallAppButton appName={APP_LABEL[role]} />}
+        {status === "signed_in" ? (
+          !identityLeft && !back && profileMenu(false)
+        ) : status === "signed_out" ? (
+          <button
+            type="button"
+            onClick={() => openAuth("login")}
+            className="h-10 shrink-0 whitespace-nowrap rounded-full bg-brand px-4 text-xs font-semibold text-white transition hover:bg-brand-hover"
+          >
+            Sign in
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  /** A seller's other pages: the page name in the middle, with the back or profile button on the left. */
+  const titledBar = (page: SellerPageInfo) => (
+    <div className="mx-auto grid h-16 max-w-6xl grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 px-4 sm:px-6 lg:px-8">
+      {page.back ? <BackButton fallback={page.back.fallback} area="business" /> : profileMenu(false)}
+      {/* Not a heading: each page has its own h1. */}
+      <p className="truncate text-center font-sans text-base font-bold sm:text-lg">{page.title}</p>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-[#F7F5F2] text-[#111111]">
       {sidebar && (
@@ -282,36 +331,13 @@ export function PartnerShell({ children, wide = false }: { children: React.React
 
       <div className={sidebar ? "lg:pl-64" : ""}>
         <header className="sticky top-0 z-30 border-b border-[#ECE8E1] bg-white/95 backdrop-blur">
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            {back ? (
-              <TopBarBack target={back} area="business" />
-            ) : identityLeft ? (
-              profileMenu
-            ) : (
-              <Link
-                href="/business"
-                className={`min-w-0 font-sans text-sm leading-tight font-extrabold tracking-tight ${sidebar ? "lg:invisible" : ""}`}
-              >
-                <span className="block truncate">9ja Boutique Stores</span>
-                <span className="block truncate text-xs font-medium tracking-normal text-[#6E6A63]">{role ? ROLE_LABEL[role] : "Business"}</span>
-              </Link>
-            )}
-
-            <div className="flex shrink-0 items-center gap-2">
-          {role && <InstallAppButton appName={APP_LABEL[role]} />}
-          {status === "signed_in" ? (
-            !identityLeft && !back && profileMenu
-          ) : status === "signed_out" ? (
-            <button
-              type="button"
-              onClick={() => openAuth("login")}
-              className="h-10 shrink-0 whitespace-nowrap rounded-full bg-brand px-4 text-xs font-semibold text-white transition hover:bg-brand-hover"
-            >
-              Sign in
-            </button>
-          ) : null}
-            </div>
-          </div>
+          {role === "seller" && status === "signed_in" ? (
+            <Suspense fallback={<div className="h-16" />}>
+              <SellerPageReader>{(page) => (page ? titledBar(page) : mainBar)}</SellerPageReader>
+            </Suspense>
+          ) : (
+            mainBar
+          )}
         </header>
 
         <div className={wide ? "" : `mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8 ${nav ? "pb-[calc(env(safe-area-inset-bottom)+7rem)] lg:pb-12" : "pb-12"}`}>

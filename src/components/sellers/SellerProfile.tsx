@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronRight, ImageIcon, Landmark, Link2, ReceiptText, ShieldCheck, Store, Tag, type LucideIcon } from "lucide-react";
+import { ChevronRight, ImageIcon, Landmark, Link2, ReceiptText, ShieldCheck, Store, Tag, type LucideIcon } from "lucide-react";
 import { DiscountSettingsCard } from "@/components/partner/DiscountSettingsCard";
 import { PayoutAccountCard } from "@/components/partner/PayoutAccountCard";
 import { PayoutHistory } from "@/components/partner/PayoutHistory";
@@ -15,22 +15,11 @@ import { ShopPhotoCard } from "@/components/sellers/ShopPhotoCard";
 import { optimizedImageUrl } from "@/lib/cloudinary/image";
 import { updateMyDiscount } from "@/lib/sellers/client";
 import { followerTotal } from "@/lib/sellers/follower-total";
+import { parseProfileSection, PROFILE_SECTIONS, type ProfileSection } from "@/lib/sellers/profile-sections";
 import { DEFAULT_TAG_COLOR } from "@/lib/utils/discount";
 import type { PayoutBankAccount, Seller } from "@/types/store";
 
 const HOME = "/sell/profile";
-const SECTIONS = ["details", "photo", "link", "discount", "bank", "payouts", "account"] as const;
-type Section = (typeof SECTIONS)[number];
-
-const TITLES: Record<Section, string> = {
-  details: "Business details",
-  photo: "Shop photo and banner",
-  link: "Shop link",
-  discount: "Discounts",
-  bank: "Payout account",
-  payouts: "Payout history",
-  account: "Account information",
-};
 
 const FOCUS = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
 
@@ -46,17 +35,14 @@ interface Props {
 /** The seller's profile: a menu, where each button opens its own page. The open page is kept in ?section=. */
 export function SellerProfile({ seller, onChange, detailsForm, storeCard }: Props) {
   const requested = useSearchParams().get("section");
-  const section = SECTIONS.find((s) => s === requested);
+  const section = parseProfileSection(requested);
 
   if (!section) return <Menu seller={seller} onChange={onChange} />;
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <SectionLink href={HOME} className={`-ml-1 inline-flex h-10 items-center gap-2 rounded-full px-1 text-sm font-semibold text-[#0F6A4B] hover:text-brand ${FOCUS}`}>
-        <ArrowLeft className="h-4 w-4" aria-hidden />
-        Profile
-      </SectionLink>
-      <h1 className="font-sans text-2xl font-extrabold tracking-tight text-[#111111]">{TITLES[section]}</h1>
+      {/* The top bar shows the page name and the back button. */}
+      <h1 className="sr-only">{PROFILE_SECTIONS[section]}</h1>
       {section === "details" && detailsForm}
       {section === "photo" && <ShopPhotoCard seller={seller} onChange={onChange} />}
       {section === "link" && <ShopLinkShare />}
@@ -145,21 +131,21 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** The icon, name and current setting shown on a menu button. */
-function RowBody({ section, icon: Icon, summary, warn = false }: { section: Section; icon: LucideIcon; summary: string; warn?: boolean }) {
+function RowBody({ section, icon: Icon, summary, warn = false }: { section: ProfileSection; icon: LucideIcon; summary: string; warn?: boolean }) {
   return (
     <>
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6F2] text-[#0F7A56]">
         <Icon className="h-5 w-5" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold text-[#111111]">{TITLES[section]}</span>
+        <span className="block text-sm font-bold text-[#111111]">{PROFILE_SECTIONS[section]}</span>
         <span className={`block truncate text-sm ${warn ? "font-semibold text-[#8A5200]" : "text-[#6E6A63]"}`}>{summary}</span>
       </span>
     </>
   );
 }
 
-function Row(props: { section: Section; icon: LucideIcon; summary: string; warn?: boolean }) {
+function Row(props: { section: ProfileSection; icon: LucideIcon; summary: string; warn?: boolean }) {
   return (
     <li>
       <SectionLink href={`${HOME}?section=${props.section}`} className={`flex min-h-18 items-center gap-3 px-4 py-3 transition hover:bg-[#F6FAF8] ${FOCUS}`}>
