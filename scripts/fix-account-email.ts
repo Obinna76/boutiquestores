@@ -2,6 +2,7 @@
  * Corrects a mistyped email on an account. The password, products, orders and payouts stay the same.
  *   npm run fix:email -- <wrong email> <right email>            shows what would change and changes nothing
  *   npm run fix:email -- <wrong email> <right email> --apply    makes the change
+ *   Add --admin when the account is an admin account. Without it, admin accounts are refused.
  */
 import { loadEnvConfig } from "@next/env";
 import { getAdminAuth, getAdminDb } from "../src/lib/firebase/admin";
@@ -13,8 +14,9 @@ import { newEmailProblem } from "../src/lib/validation/email-domain";
 async function main() {
   loadEnvConfig(process.cwd(), true);
   const [from, to] = process.argv.slice(2, 4).map((value) => value.trim().toLowerCase());
-  const apply = process.argv[4] === "--apply";
-  if (!from || !to) throw new Error("Usage: npm run fix:email -- <wrong email> <right email> [--apply]");
+  const flags = process.argv.slice(4);
+  const apply = flags.includes("--apply");
+  if (!from || !to) throw new Error("Usage: npm run fix:email -- <wrong email> <right email> [--admin] [--apply]");
   const problem = await newEmailProblem(to);
   if (problem) throw new Error(problem);
 
@@ -28,7 +30,7 @@ async function main() {
     if (error.code === "auth/user-not-found") return null;
     throw error;
   });
-  if (user.customClaims?.admin === true) throw new Error("This is an admin account. Not changed.");
+  if (user.customClaims?.admin === true && !flags.includes("--admin")) throw new Error("This is an admin account. Not changed. Add --admin if you mean to change it.");
   console.log(`Account ${user.uid}, type ${user.customClaims?.accountType ?? "customer"}, signs in with ${user.providerData.map((p) => p.providerId).join(", ")}`);
   console.log(`  sign-in email: ${user.email} -> ${to}`);
 
