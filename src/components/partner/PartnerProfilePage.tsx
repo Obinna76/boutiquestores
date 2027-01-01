@@ -6,20 +6,16 @@ import { Lock, UserRound } from "lucide-react";
 import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
 import { useAccountStore } from "@/lib/store/account-store";
 import { fetchMyRider, updateMyRider } from "@/lib/riders/client";
-import { fetchMySeller, updateMyDiscount, updateMySeller } from "@/lib/sellers/client";
+import { fetchMySeller, updateMySeller } from "@/lib/sellers/client";
 import { fetchMyOfficer, updateMyOfficer } from "@/lib/officers/client";
+import { SellerProfile } from "@/components/sellers/SellerProfile";
 import { RIDER_VEHICLES } from "@/lib/riders/schema";
 import { stateName } from "@/lib/constants/nigeria-states";
 import type { CollectionOfficer, PayoutBankAccount, Rider, Seller } from "@/types/store";
 import { PayoutAccountCard, PayoutAccountPrompt } from "@/components/partner/PayoutAccountCard";
 import { PayoutHistory } from "@/components/partner/PayoutHistory";
-import { DiscountSettingsCard } from "@/components/partner/DiscountSettingsCard";
 import { StatusBadge, inputClass, labelClass } from "@/components/partner/ui";
 import { Card, LoadProblem, MessagePanel, PageHead, Toast, WorkspaceSkeleton, primaryButton } from "@/components/partner/workspace";
-import { followerTotal } from "@/lib/sellers/follower-total";
-import { FollowersCard } from "@/components/sellers/FollowersCard";
-import { ShopLinkShare } from "@/components/sellers/ShopLinkShare";
-import { ShopPhotoCard } from "@/components/sellers/ShopPhotoCard";
 
 export type PartnerRole = "rider" | "seller" | "collection";
 
@@ -212,87 +208,82 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
     }
   }
 
-  const seller = role === "seller" ? (record as Seller) : null;
   const payee = role === "collection" ? null : (record as Rider | Seller);
+
+  const detailsForm = (
+    <form onSubmit={handleSave}>
+      <Card title="Your details">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {described.fields.map((field) => (
+            <label key={field.key} className={`${labelClass} ${field.wide ? "sm:col-span-2" : ""}`}>
+              {field.label}
+              {field.type === "select" ? (
+                <select className={inputClass} value={values[field.key] ?? ""} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}>
+                  <option value="">Choose…</option>
+                  {(field.options ?? []).map((o) => (
+                    <option key={o} value={o}>
+                      {o.charAt(0).toUpperCase() + o.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className={inputClass}
+                  type={field.placeholder ? "tel" : "text"}
+                  value={values[field.key] ?? ""}
+                  placeholder={field.placeholder}
+                  onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}
+                />
+              )}
+            </label>
+          ))}
+        </div>
+        <button type="submit" disabled={busy || !changed} className={`${primaryButton} mt-5 w-full sm:w-auto`}>
+          {busy ? "Saving…" : "Save changes"}
+        </button>
+      </Card>
+    </form>
+  );
+  const storeCard = (
+    <Card title="Set by the store">
+      <dl className="space-y-3 text-sm">
+        {[{ label: "Email", value: described.email }, ...described.locked]
+          .filter((row) => !!row.value)
+          .map((row) => (
+            <div key={row.label} className="flex justify-between gap-4">
+              <dt className="shrink-0 text-[#6E6A63]">{row.label}</dt>
+              <dd className="min-w-0 truncate text-right font-medium">{row.value}</dd>
+            </div>
+          ))}
+      </dl>
+      <p className="mt-4 flex items-start gap-2 text-sm text-[#5D5952]">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+        {described.lockNote}
+      </p>
+    </Card>
+  );
 
   return (
     <div className="space-y-6">
-      <PageHead title={described.name || "Your profile"} subtitle={described.email} action={<StatusBadge status={described.status} />} />
       {payee && <PayoutAccountPrompt bank={payee.bank} onSaved={onBankSaved} />}
       <Toast error={error} notice={notice} onClose={closeToast} />
-
-      <div className="grid items-start gap-4 lg:grid-cols-5">
-        <div className="space-y-4 lg:col-span-3">
-          <form onSubmit={handleSave}>
-            <Card title="Your details">
-              <div className="grid gap-4 sm:grid-cols-2">
-                {described.fields.map((field) => (
-                  <label key={field.key} className={`${labelClass} ${field.wide ? "sm:col-span-2" : ""}`}>
-                    {field.label}
-                    {field.type === "select" ? (
-                      <select className={inputClass} value={values[field.key] ?? ""} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}>
-                        <option value="">Choose…</option>
-                        {(field.options ?? []).map((o) => (
-                          <option key={o} value={o}>
-                            {o.charAt(0).toUpperCase() + o.slice(1)}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        className={inputClass}
-                        type={field.placeholder ? "tel" : "text"}
-                        value={values[field.key] ?? ""}
-                        placeholder={field.placeholder}
-                        onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}
-                      />
-                    )}
-                  </label>
-                ))}
-              </div>
-              <button type="submit" disabled={busy || !changed} className={`${primaryButton} mt-5 w-full sm:w-auto`}>
-                {busy ? "Saving…" : "Save changes"}
-              </button>
-            </Card>
-          </form>
-
-          {seller && (
-            <DiscountSettingsCard
-              saved={seller.discount}
-              subject="your products"
-              saveDiscount={async (input) => {
-                const updated = await updateMyDiscount(input);
-                setRecord(updated);
-                return updated.discount ?? { enabled: input.enabled, percent: input.percent, tagColor: input.tagColor };
-              }}
-            />
-          )}
-          {payee && <PayoutAccountCard bank={payee.bank} onSaved={onBankSaved} />}
-        </div>
-
-        <div className="space-y-4 lg:col-span-2">
-          {seller && <FollowersCard count={followerTotal(seller)} />}
-          {payee && <PayoutHistory />}
-          {seller && <ShopPhotoCard seller={seller} onChange={setRecord} />}
-          {seller?.status === "approved" && <ShopLinkShare />}
-          <Card title="Set by the store">
-            <dl className="space-y-3 text-sm">
-              {[{ label: "Email", value: described.email }, ...described.locked]
-                .filter((row) => !!row.value)
-                .map((row) => (
-                  <div key={row.label} className="flex justify-between gap-4">
-                    <dt className="shrink-0 text-[#6E6A63]">{row.label}</dt>
-                    <dd className="min-w-0 truncate text-right font-medium">{row.value}</dd>
-                  </div>
-                ))}
-            </dl>
-            <p className="mt-4 flex items-start gap-2 text-sm text-[#5D5952]">
-              <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-              {described.lockNote}
-            </p>
-          </Card>
-        </div>
-      </div>
+      {role === "seller" ? (
+        <SellerProfile seller={record as Seller} onChange={setRecord} detailsForm={detailsForm} storeCard={storeCard} />
+      ) : (
+        <>
+          <PageHead title={described.name || "Your profile"} subtitle={described.email} action={<StatusBadge status={described.status} />} />
+          <div className="grid items-start gap-4 lg:grid-cols-5">
+            <div className="space-y-4 lg:col-span-3">
+              {detailsForm}
+              {payee && <PayoutAccountCard bank={payee.bank} onSaved={onBankSaved} />}
+            </div>
+            <div className="space-y-4 lg:col-span-2">
+              {payee && <PayoutHistory />}
+              {storeCard}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
