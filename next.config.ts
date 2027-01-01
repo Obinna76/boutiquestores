@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   experimental: {
     turbopackPluginRuntimeStrategy: "forceWorkerThreads",
   },
+  // Read from disk when a shop's link preview image is drawn. See src/lib/sellers/share-card-image.tsx.
+  outputFileTracingIncludes: {
+    "/shop-card/*": ["./assets/share/**/*", "./assets/fonts/**/*"],
+  },
   async redirects() {
     // Old workspace addresses keep working, including the installed apps' manifests and seller order pages.
     return [

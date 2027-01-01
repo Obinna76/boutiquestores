@@ -5,14 +5,14 @@ import { getPublishedProducts } from "@/lib/data/products";
 import type { PublicShop } from "@/lib/sellers/shops";
 import { SellerShopCatalog, SellerShopCatalogView } from "@/components/sellers/SellerShopCatalog";
 import { SellerShopHero } from "@/components/sellers/SellerShopHero";
-import { socialImageUrl } from "@/lib/cloudinary/image";
+import { shopCardUrl } from "@/lib/sellers/share-card";
 import { STORE_INFO } from "@/lib/constants/store";
 import { Suspense } from "react";
 
 /** Metadata for one seller's shop page at /{shop-name}. */
 export function shopMetadata(shop: PublicShop): Metadata {
   const description = `Shop ${shop.name} on ${STORE_INFO.name}.`;
-  const image = { url: socialImageUrl(shop.imageUrl), width: 1200, height: 630, alt: shop.imageAlt || shop.name };
+  const image = { url: shopCardUrl(shop), width: 1200, height: 630, type: "image/jpeg", alt: `Shop ${shop.name} on ${STORE_INFO.name}` };
   return {
     title: shop.name,
     description,
