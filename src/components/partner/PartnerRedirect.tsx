@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { BUSINESS_IS_SEPARATE, businessLink } from "@/lib/constants/business-site";
 import { useAccountStore } from "@/lib/store/account-store";
 import { fetchMyRider } from "@/lib/riders/client";
 import { fetchMySeller } from "@/lib/sellers/client";
@@ -36,7 +37,10 @@ export function PartnerRedirect() {
       ].filter((href): href is string => typeof href === "string");
       if (workspaces.length === 0) return;
       // One role goes straight to its workspace; more than one goes to the partner chooser.
-      router.replace(workspaces.length === 1 ? workspaces[0] : "/business");
+      const path = workspaces.length === 1 ? workspaces[0] : "/business";
+      // The router cannot open a page on another address.
+      if (BUSINESS_IS_SEPARATE) window.location.replace(businessLink(path));
+      else router.replace(path);
     });
     return () => {
       active = false;

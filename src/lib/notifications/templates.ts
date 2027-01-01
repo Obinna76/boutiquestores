@@ -1,5 +1,6 @@
 import "server-only";
 import { ADMIN_URL } from "@/lib/constants/admin-site";
+import { businessLink } from "@/lib/constants/business-site";
 import { SITE_URL } from "@/lib/constants/site";
 import type { EmailMessage } from "@/lib/notifications/send";
 import { formatNaira } from "@/lib/utils/currency";
@@ -89,13 +90,13 @@ export function orderPaidToSeller(input: { to: string; businessName: string; ord
   const html = layout(
     "You have a new order",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(input.businessName)}, order <strong>${escapeHtml(input.orderCode)}</strong> is paid. Please prepare these items.</p>${linesTable(input.lines)}`,
-    `${SITE_URL}/sell/dashboard`,
+    businessLink("/sell/dashboard"),
     "Open your dashboard",
   );
   const body = text([
     `Order ${input.orderCode} is paid. Please prepare these items:`,
     ...input.lines.map((l) => `${l.name} x${l.quantity}`),
-    `Dashboard: ${SITE_URL}/sell/dashboard`,
+    `Dashboard: ${businessLink("/sell/dashboard")}`,
   ]);
   return { category: "orders", to: input.to, subject, html, text: body };
 }
@@ -105,12 +106,12 @@ export function payoutSent(input: { to: string; name: string; amountKobo: number
   const html = layout(
     "Payout sent",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(input.name)}, <strong>${formatNaira(input.amountKobo)}</strong> for order ${escapeHtml(input.orderCode)} has been sent to your bank account.</p>`,
-    `${SITE_URL}/business`,
+    businessLink("/business"),
     "View payouts",
   );
   const body = text([
     `Hi ${input.name}, ${formatNaira(input.amountKobo)} for order ${input.orderCode} has been sent to your bank account.`,
-    `Details: ${SITE_URL}/business`,
+    `Details: ${businessLink("/business")}`,
   ]);
   return { category: "payouts", to: input.to, subject, html, text: body };
 }
@@ -120,12 +121,12 @@ export function payoutFailed(input: { to: string; name: string; amountKobo: numb
   const html = layout(
     "Payout could not be sent",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(input.name)}, the payout of <strong>${formatNaira(input.amountKobo)}</strong> for order ${escapeHtml(input.orderCode)} could not be sent. We will retry automatically. Check your payout account in Settings if this continues.</p>`,
-    `${SITE_URL}/business`,
+    businessLink("/business"),
     "Check payout account",
   );
   const body = text([
     `Hi ${input.name}, the payout of ${formatNaira(input.amountKobo)} for order ${input.orderCode} could not be sent.`,
-    `We will retry automatically. Check your payout account: ${SITE_URL}/business`,
+    `We will retry automatically. Check your payout account: ${businessLink("/business")}`,
   ]);
   return { category: "payouts", to: input.to, subject, html, text: body };
 }
@@ -136,12 +137,12 @@ export function riderApproved(input: { to: string; name: string }): EmailMessage
   const html = layout(
     "Your rider application is approved",
     `<p style="margin:0 0 12px">Hi ${escapeHtml(name)}, your rider application has been approved. You can now sign in and open your rider workspace.</p>`,
-    `${SITE_URL}/ride`,
+    businessLink("/ride"),
     "Open rider workspace",
   );
   const body = text([
     `Hi ${name}, your rider application has been approved.`,
-    `Open your rider workspace: ${SITE_URL}/ride`,
+    `Open your rider workspace: ${businessLink("/ride")}`,
   ]);
   return { category: "accounts", to: input.to, subject, html, text: body };
 }
@@ -162,12 +163,12 @@ export function applicationDecision(input: { to: string; name: string; role: App
   const html = layout(
     input.approved ? "Application approved" : "Application update",
     `<p style="margin:0 0 12px">${message}</p>`,
-    input.approved ? `${SITE_URL}${ROLE_PATH[input.role]}` : undefined,
+    input.approved ? businessLink(ROLE_PATH[input.role]) : undefined,
     input.approved ? "Open your workspace" : "Contact support",
   );
   const body = text([
     input.approved
-      ? `Hi ${name}, your ${label} application has been approved. Open your workspace: ${SITE_URL}${ROLE_PATH[input.role]}`
+      ? `Hi ${name}, your ${label} application has been approved. Open your workspace: ${businessLink(ROLE_PATH[input.role])}`
       : `Hi ${name}, we are unable to approve your ${label} application at this time. Contact support at support@boutiquestores.ng.`,
   ]);
   return { category: "accounts", to: input.to, subject, html, text: body };
@@ -302,7 +303,7 @@ export function welcomeCustomer(input: { to: string } & WelcomeDetails): EmailMe
 export function applicationReceived(input: { to: string; name: string; role: ApplicantRole }): EmailMessage {
   const name = input.name.trim() || "there";
   const label = ROLE_LABEL[input.role];
-  const workspace = `${SITE_URL}${ROLE_PATH[input.role]}`;
+  const workspace = businessLink(ROLE_PATH[input.role]);
   const subject = `We received your ${label} application`;
   const html = layout(
     "Your application is under review",

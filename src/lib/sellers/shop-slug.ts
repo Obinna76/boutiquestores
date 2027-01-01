@@ -7,6 +7,7 @@ export const RESERVED_SHOP_NAMES: ReadonlySet<string> = new Set([
   "about", "about-us", "account", "admin", "api", "business", "checkout", "collect", "favicon", "icon", "icons", "images",
   "likes", "offers", "orders", "privacy", "returns", "ride", "rider", "robots", "sell", "seller", "shop",
   "sitemap", "terms", "track", "unsubscribe", "visit-us", "error", "not-found", "_next",
+  "9ja", "bussiness",
   "www", "mail", "email", "webmail", "smtp", "imap", "pop", "ftp", "cpanel", "autodiscover", "autoconfig", "send", "ns1", "ns2",
   "support", "help", "pay", "payment", "payments", "login", "signin", "secure", "security", "staff", "app", "cdn", "static", "dev", "staging", "test", "status",
 ]);

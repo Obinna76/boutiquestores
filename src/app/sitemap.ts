@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { CATEGORIES } from "@/lib/constants/store";
+import { BUSINESS_IS_SEPARATE } from "@/lib/constants/business-site";
 import { SITE_URL } from "@/lib/constants/site";
 import { getPublishedProducts } from "@/lib/data/products";
 import { listApprovedShops } from "@/lib/sellers/shops";
@@ -10,7 +11,9 @@ export const revalidate = 3600;
 /** Public pages only: home, shop, categories, products, shops, offers and the policy pages. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const staticPages = ["", "/shop", "/offers", "/sell", "/ride", "/collect", "/business", "/about", "/visit-us", "/privacy", "/terms", "/returns"].map((path) => ({
+  // A sitemap may only list pages on its own address.
+  const businessPages = BUSINESS_IS_SEPARATE ? [] : ["/sell", "/ride", "/collect", "/business"];
+  const staticPages = ["", "/shop", "/offers", ...businessPages, "/about", "/visit-us", "/privacy", "/terms", "/returns"].map((path) => ({
     url: `${SITE_URL}${path}`,
     lastModified: now,
   }));

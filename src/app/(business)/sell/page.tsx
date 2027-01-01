@@ -7,6 +7,7 @@ const DESCRIPTION = "Register your shop free, post your products and share your 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
+  alternates: { canonical: "/sell" },
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,

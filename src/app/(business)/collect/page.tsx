@@ -6,6 +6,7 @@ import { WorkspaceEntry } from "@/components/partner/WorkspaceEntry";
 export const metadata: Metadata = {
   title: "Run a collection centre",
   description: "Apply to run a state's collection centre, or open your centre.",
+  alternates: { canonical: "/collect" },
   openGraph: {
     title: "Run a collection centre",
     description: "Apply to run a state's collection centre, or open your centre.",

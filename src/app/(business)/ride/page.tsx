@@ -6,6 +6,7 @@ import { WorkspaceEntry } from "@/components/partner/WorkspaceEntry";
 export const metadata: Metadata = {
   title: "Ride with 9ja Boutique Stores",
   description: "All you need is a bike. Accept deliveries in your state and get paid after each delivery.",
+  alternates: { canonical: "/ride" },
   openGraph: {
     title: "Ride with 9ja Boutique Stores",
     description: "All you need is a bike. Accept deliveries in your state and get paid after each delivery.",

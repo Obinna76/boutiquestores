@@ -16,6 +16,7 @@ import { isPrivateWorkspacePath } from "@/lib/business/workspaces";
 import { STORE_INFO } from "@/lib/constants/store";
 import { TopBarBack, type BackTarget } from "@/components/ui/BackButton";
 import { recordPageView } from "@/lib/navigation/visit-trail";
+import { shopLink } from "@/lib/utils/shop-link";
 import { StatusBadge } from "@/components/partner/ui";
 import { greeting } from "@/components/partner/workspace";
 import { profileHref, WorkspaceBottomNav, WorkspaceSideNav, type WorkspaceRole as Role } from "@/components/partner/WorkspaceNav";
@@ -36,8 +37,8 @@ const APP_LABEL: Record<Role, string> = {
 /** These open in a new tab, so nobody loses a half-filled application. */
 const FOOTER_LINKS: [label: string, href: string][] = [
   ["WhatsApp support", `https://wa.me/${STORE_INFO.whatsappNumber}`],
-  ["Privacy", "/privacy"],
-  ["Terms", "/terms"],
+  ["Privacy", shopLink("/privacy")],
+  ["Terms", shopLink("/terms")],
 ];
 
 /** Which partner workspace the URL is in, or null for the app's own pages. */
