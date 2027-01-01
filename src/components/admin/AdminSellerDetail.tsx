@@ -23,11 +23,12 @@ import {
   usePayeePayouts,
   useProfileAction,
 } from "@/components/admin/AdminProfile";
-import { PillTabs } from "@/components/partner/ui";
+import { PillTabs, inputClass, labelClass } from "@/components/partner/ui";
 import { Card, Empty, Metric, Pill, Toast, primaryButton, secondaryButton, type PillTone } from "@/components/partner/workspace";
 import { stateName } from "@/lib/constants/nigeria-states";
 import { saveProductReview } from "@/lib/data/admin-sync";
-import { deleteSellerAdmin, fetchAdminSellers, setAdminSellerState, setAdminSellerStatus } from "@/lib/sellers/client";
+import { followerTotal } from "@/lib/sellers/follower-total";
+import { deleteSellerAdmin, fetchAdminSellers, setAdminSellerFollowers, setAdminSellerState, setAdminSellerStatus } from "@/lib/sellers/client";
 import { isReadyToPack } from "@/lib/sellers/order-readiness";
 import { useAdminStore } from "@/lib/store/admin-store";
 import { getProductTotalStock } from "@/lib/utils/catalog";
@@ -73,6 +74,8 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
   );
   const [tab, setTab] = useState<Tab>("overview");
   const [stateDraft, setStateDraft] = useState("");
+  /** Null until the admin types, so the box shows the saved number. */
+  const [followersDraft, setFollowersDraft] = useState<string | null>(null);
 
   const allOrders = useAdminStore((s) => s.orders);
   const ordersLoaded = useAdminStore((s) => s.ordersLoaded);
@@ -99,6 +102,22 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
       },
       "State updated.",
     );
+
+  const followersValue = followersDraft ?? String(seller.followerBoost ?? 0);
+  const startingFollowers = Number(followersValue);
+  const followersValid = followersValue !== "" && Number.isInteger(startingFollowers) && startingFollowers >= 0;
+
+  function saveFollowers(event: React.FormEvent) {
+    event.preventDefault();
+    void run(
+      "followers",
+      async () => {
+        setSeller(await setAdminSellerFollowers(id, startingFollowers));
+        setFollowersDraft(null);
+      },
+      "Followers updated.",
+    );
+  }
 
   const reviewProduct = (product: Product, decision: "approved" | "rejected") =>
     run(`product-${product.id}`, () => saveProductReview(product.id, decision), `${product.name} ${decision}.`);
@@ -173,6 +192,25 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
           </div>
 
           <div className="space-y-5">
+            <Card title="Followers">
+              <p className="text-3xl font-extrabold tabular-nums">{followerTotal(seller).toLocaleString("en-NG")}</p>
+              <p className="mt-1 text-sm text-[#6E6A63]">
+                Shown on their shop. Real followers: {(seller.followerCount ?? 0).toLocaleString("en-NG")}.
+              </p>
+              <form onSubmit={saveFollowers} className="mt-4">
+                <label className={labelClass}>
+                  Starting followers
+                  <input type="number" min={0} step={1} value={followersValue} onChange={(e) => setFollowersDraft(e.target.value)} className={inputClass} />
+                </label>
+                <button
+                  type="submit"
+                  disabled={busy !== null || !followersValid || startingFollowers === (seller.followerBoost ?? 0)}
+                  className={`${secondaryButton} mt-2 w-full`}
+                >
+                  {busy === "followers" ? "Saving…" : "Save followers"}
+                </button>
+              </form>
+            </Card>
             <IdentityCard selfie={seller.selfie} />
             <AccountCard
               deleteText="Deleting removes this seller and all their products. A seller with orders cannot be deleted, only suspended."

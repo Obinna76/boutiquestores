@@ -104,6 +104,14 @@ export async function updateSellerDiscount(sellerId: string, input: SellerDiscou
   return { ...(snapshot.data() as Omit<Seller, "id">), id: sellerId, discount: setting, updatedAt: now };
 }
 
+export async function setSellerFollowerBoost(sellerId: string, followerBoost: number): Promise<Seller | null> {
+  const ref = requireDb().collection(SELLERS_COLLECTION).doc(sellerId);
+  const snapshot = await ref.get();
+  if (!snapshot.exists) return null;
+  await ref.update({ followerBoost, updatedAt: new Date().toISOString() });
+  return getSellerById(sellerId);
+}
+
 export async function listSellers(): Promise<Seller[]> {
   const snapshot = await requireDb().collection(SELLERS_COLLECTION).get();
   return snapshot.docs

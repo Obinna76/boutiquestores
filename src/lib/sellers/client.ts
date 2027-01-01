@@ -102,6 +102,14 @@ export async function setAdminSellerState(sellerId: string, state: string): Prom
   return data.seller;
 }
 
+export async function setAdminSellerFollowers(sellerId: string, followerBoost: number): Promise<Seller> {
+  const data = await authedFetch<{ seller: Seller }>(`/api/admin/sellers/${encodeURIComponent(sellerId)}/followers`, {
+    method: "PATCH",
+    body: JSON.stringify({ followerBoost }),
+  });
+  return data.seller;
+}
+
 export async function setAdminSellerStatus(sellerId: string, status: SellerStatus): Promise<Seller> {
   const data = await authedFetch<{ seller: Seller }>(`/api/admin/sellers/${encodeURIComponent(sellerId)}`, {
     method: "PATCH",

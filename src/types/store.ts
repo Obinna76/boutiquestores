@@ -422,6 +422,10 @@ export interface Seller {
   bank: PayoutBankAccount;
   shopFrontImage: ProductImage;
   status: SellerStatus;
+  /** Customers following the shop. Maintained only by the server follow API. */
+  followerCount?: number;
+  /** Starting followers added by the admin. Shown on top of real followers. */
+  followerBoost?: number;
   /** Commission the platform keeps from each sale, as a percentage. */
   commissionPercent: number;
   /** The seller's discount settings. Missing means discounts are off. */

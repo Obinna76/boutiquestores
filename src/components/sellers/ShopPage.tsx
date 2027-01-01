@@ -3,8 +3,10 @@ import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { getPublishedProducts } from "@/lib/data/products";
 import type { PublicShop } from "@/lib/sellers/shops";
-import { SellerShopCatalog, SellerShopCatalogView } from "@/components/sellers/SellerShopCatalog";
-import { SellerShopHero } from "@/components/sellers/SellerShopHero";
+import { ShopHeader } from "@/components/sellers/ShopHeader";
+import { ShopProducts, ShopProductsView } from "@/components/sellers/ShopProducts";
+import { getFollowerCount } from "@/lib/follows/follows";
+import { filterAndSortProducts } from "@/lib/utils/catalog";
 import { shopCardUrl } from "@/lib/sellers/share-card";
 import { shopSearchText } from "@/lib/seo/structured-data";
 import { STORE_INFO } from "@/lib/constants/store";
@@ -24,38 +26,43 @@ export async function shopMetadata(shop: PublicShop): Promise<Metadata> {
   };
 }
 
-/** One seller's shop: their photo and name, then their products with category filters. */
+/** One seller's shop: their banner, name and followers, then their products. */
 export async function SellerShopPage({ shop }: { shop: PublicShop }) {
-  const products = (await getPublishedProducts()).filter((product) => product.sellerId === shop.id);
+  const [published, followerCount] = await Promise.all([
+    getPublishedProducts(),
+    // The shop still opens if the count cannot be read.
+    getFollowerCount(shop.id).catch(() => 0),
+  ]);
+  const products = filterAndSortProducts(
+    published.filter((product) => product.sellerId === shop.id),
+    { sort: "featured" },
+  );
 
   return (
     <main className="bg-surface">
-      <div className="mx-auto max-w-7xl px-4 pt-2 pb-12 sm:px-6 sm:pt-4 lg:px-10">
-        <SellerShopHero shop={shop} products={products} />
+      {/* One phone-width column that widens a little on bigger screens. */}
+      <div className="mx-auto max-w-3xl pb-12 sm:pt-4">
+        <ShopHeader shop={shop} itemCount={products.length} followerCount={followerCount} />
 
-        <div className="mt-8 sm:mt-10">
-          {products.length === 0 ? (
-            <div className="rounded-3xl border border-[#CBE9DD] bg-[#EFFAF5] px-6 py-14 text-center">
-              <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand text-lime">
-                <ShoppingBag className="h-7 w-7" aria-hidden />
-              </span>
-              <h2 className="mt-5 font-sans text-xl font-bold text-[#111111]">Nothing here yet</h2>
-              <p className="mt-1.5 text-sm text-[#5D5952]">Check back soon, or browse the whole store.</p>
-              <Link
-                href="/shop"
-                className="mt-6 inline-flex h-12 items-center rounded-full bg-brand px-7 text-sm font-semibold text-white transition hover:bg-brand-hover"
-              >
-                Shop now
-              </Link>
-            </div>
-          ) : (
-            <Suspense
-              fallback={<SellerShopCatalogView products={products} shopImageUrl={shop.imageUrl} category="all" sort="featured" />}
+        {products.length === 0 ? (
+          <div className="border-t border-[#ECE8E1] px-6 py-14 text-center">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#55198B] text-white">
+              <ShoppingBag className="h-7 w-7" aria-hidden />
+            </span>
+            <h2 className="mt-5 font-sans text-xl font-bold text-[#111111]">Nothing here yet</h2>
+            <p className="mt-1.5 text-sm text-[#5D5952]">Check back soon, or browse the whole store.</p>
+            <Link
+              href="/shop"
+              className="mt-6 inline-flex h-12 items-center rounded-full bg-[#55198B] px-7 text-sm font-semibold text-white transition hover:bg-[#431370]"
             >
-              <SellerShopCatalog products={products} shopImageUrl={shop.imageUrl} />
-            </Suspense>
-          )}
-        </div>
+              Shop now
+            </Link>
+          </div>
+        ) : (
+          <Suspense fallback={<ShopProductsView products={products} tab="all" />}>
+            <ShopProducts products={products} />
+          </Suspense>
+        )}
       </div>
     </main>
   );

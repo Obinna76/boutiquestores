@@ -16,6 +16,8 @@ import { PayoutHistory } from "@/components/partner/PayoutHistory";
 import { DiscountSettingsCard } from "@/components/partner/DiscountSettingsCard";
 import { StatusBadge, inputClass, labelClass } from "@/components/partner/ui";
 import { Card, LoadProblem, MessagePanel, PageHead, Toast, WorkspaceSkeleton, primaryButton } from "@/components/partner/workspace";
+import { followerTotal } from "@/lib/sellers/follower-total";
+import { FollowersCard } from "@/components/sellers/FollowersCard";
 import { ShopLinkShare } from "@/components/sellers/ShopLinkShare";
 import { ShopPhotoCard } from "@/components/sellers/ShopPhotoCard";
 
@@ -269,6 +271,7 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
         </div>
 
         <div className="space-y-4 lg:col-span-2">
+          {seller && <FollowersCard count={followerTotal(seller)} />}
           {payee && <PayoutHistory />}
           {seller && <ShopPhotoCard seller={seller} onChange={setRecord} />}
           {seller?.status === "approved" && <ShopLinkShare />}

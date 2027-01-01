@@ -9,6 +9,7 @@ import { AccountStatusPill } from "@/components/admin/AdminProfile";
 import { PageHead } from "@/components/partner/workspace";
 import { DashStat } from "@/components/ui/dashboard-cards";
 import { DashLoading, Stagger, StaggerItem } from "@/components/ui/motion";
+import { followerTotal } from "@/lib/sellers/follower-total";
 import { fetchAdminSellers } from "@/lib/sellers/client";
 import type { Product, Seller, SellerStatus } from "@/types/store";
 
@@ -114,7 +115,8 @@ export function AdminSellersPanel({ products = [], notice }: Props) {
                   </span>
                   <span className="mt-0.5 block truncate text-sm text-[#5D5952]">{seller.businessAddress}</span>
                   <span className="mt-0.5 block truncate text-xs text-[#6E6A63]">
-                    {productCount} {productCount === 1 ? "product" : "products"} · {seller.email}
+                    {productCount} {productCount === 1 ? "product" : "products"} · {followerTotal(seller).toLocaleString("en-NG")}{" "}
+                    {followerTotal(seller) === 1 ? "follower" : "followers"} · {seller.email}
                   </span>
                 </span>
                 <span className="hidden shrink-0 text-sm font-semibold text-[#0F6A4B] group-hover:underline sm:block">View profile</span>

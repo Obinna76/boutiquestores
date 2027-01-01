@@ -6,6 +6,8 @@ import { countsAsSale, needsSeller } from "@/lib/sellers/order-view";
 import { formatNaira } from "@/lib/utils/currency";
 import type { Product, Seller } from "@/types/store";
 import type { SellerOrderView } from "@/lib/sellers/seller-orders";
+import { followerTotal } from "@/lib/sellers/follower-total";
+import { FollowersCard } from "@/components/sellers/FollowersCard";
 import { ShopLinkShare } from "@/components/sellers/ShopLinkShare";
 import { SellerOrderList } from "@/components/sellers/SellerOrderList";
 import { EarningsPanel, FirstSaleSteps, OrderStages, SalesPanel, Thumb, Worklist } from "@/components/sellers/SellerOverviewParts";
@@ -97,6 +99,7 @@ export function SellerOverview({ seller, orders }: Props) {
           {topProducts.length > 0 && <BestSellers products={topProducts} />}
         </div>
         <div className="grid min-w-0 gap-4">
+          <FollowersCard count={followerTotal(seller)} />
           <ShopLinkShare />
           <StockCard products={products} failed={productsFailed} live={live} />
         </div>
