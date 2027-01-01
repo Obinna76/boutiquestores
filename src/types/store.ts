@@ -403,6 +403,9 @@ export interface PayoutBankAccount extends SellerBankAccount {
   changedAt?: string;
 }
 
+/** "default" is the store's purple satin; "photo" is the seller's own shop photo. */
+export type ShopBanner = "default" | "photo";
+
 export interface Seller {
   /** Live selfie taken at application (private frames). */
   selfie?: SelfieRecord;
@@ -426,6 +429,8 @@ export interface Seller {
   followerCount?: number;
   /** Starting followers added by the admin. Shown on top of real followers. */
   followerBoost?: number;
+  /** What the seller put behind their name on their shop page. Missing means "default". */
+  shopBanner?: ShopBanner;
   /** Commission the platform keeps from each sale, as a percentage. */
   commissionPercent: number;
   /** The seller's discount settings. Missing means discounts are off. */

@@ -5,7 +5,7 @@ import { getPublishedProducts } from "@/lib/data/products";
 import type { PublicShop } from "@/lib/sellers/shops";
 import { ShopHeader } from "@/components/sellers/ShopHeader";
 import { ShopProducts, ShopProductsView } from "@/components/sellers/ShopProducts";
-import { getFollowerCount } from "@/lib/follows/follows";
+import { getShopLive } from "@/lib/follows/follows";
 import { filterAndSortProducts } from "@/lib/utils/catalog";
 import { shopCardUrl } from "@/lib/sellers/share-card";
 import { shopSearchText } from "@/lib/seo/structured-data";
@@ -28,10 +28,10 @@ export async function shopMetadata(shop: PublicShop): Promise<Metadata> {
 
 /** One seller's shop: their banner, name and followers, then their products. */
 export async function SellerShopPage({ shop }: { shop: PublicShop }) {
-  const [published, followerCount] = await Promise.all([
+  const [published, live] = await Promise.all([
     getPublishedProducts(),
-    // The shop still opens if the count cannot be read.
-    getFollowerCount(shop.id).catch(() => 0),
+    // The shop still opens if these cannot be read.
+    getShopLive(shop.id).catch(() => ({ followerCount: 0, banner: "default" as const })),
   ]);
   const products = filterAndSortProducts(
     published.filter((product) => product.sellerId === shop.id),
@@ -42,7 +42,7 @@ export async function SellerShopPage({ shop }: { shop: PublicShop }) {
     <main className="bg-surface">
       {/* One phone-width column that widens a little on bigger screens. */}
       <div className="mx-auto max-w-3xl pb-12 sm:pt-4">
-        <ShopHeader shop={shop} itemCount={products.length} followerCount={followerCount} />
+        <ShopHeader shop={shop} itemCount={products.length} followerCount={live.followerCount} banner={live.banner} />
 
         {products.length === 0 ? (
           <div className="border-t border-[#ECE8E1] px-6 py-14 text-center">

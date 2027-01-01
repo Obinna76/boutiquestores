@@ -3,16 +3,37 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Camera } from "lucide-react";
-import { updateMyShopPhoto } from "@/lib/sellers/client";
+import { updateMyShopBanner, updateMyShopPhoto } from "@/lib/sellers/client";
 import { uploadShopFrontImage } from "@/lib/cloudinary/upload";
 import { Card } from "@/components/partner/workspace";
-import type { Seller } from "@/types/store";
+import type { Seller, ShopBanner } from "@/types/store";
 
-/** The shop photo buyers see on the landing page and the shop page, with a way to replace it. */
+const BANNERS: Array<{ value: ShopBanner; label: string }> = [
+  { value: "default", label: "Default design" },
+  { value: "photo", label: "My shop photo" },
+];
+
+/** The seller's shop photo, with a way to replace it, and the choice of what heads their shop page. */
 export function ShopPhotoCard({ seller, onChange }: { seller: Seller; onChange: (seller: Seller) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState<ShopBanner | null>(null);
+  const [bannerError, setBannerError] = useState<string | null>(null);
+  const banner = seller.shopBanner ?? "default";
+
+  async function chooseBanner(value: ShopBanner) {
+    if (value === banner) return;
+    setBannerError(null);
+    setSaving(value);
+    try {
+      onChange(await updateMyShopBanner(value));
+    } catch (err) {
+      setBannerError(err instanceof Error ? err.message : "Could not save your choice.");
+    } finally {
+      setSaving(null);
+    }
+  }
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
@@ -59,6 +80,38 @@ export function ShopPhotoCard({ seller, onChange }: { seller: Seller; onChange: 
       {error && (
         <p role="alert" className="mt-2 text-sm text-rose-800">
           {error}
+        </p>
+      )}
+
+      <fieldset className="mt-4 border-t border-[#F0EDE7] pt-4" disabled={saving !== null}>
+        <legend className="sr-only">Shop page banner</legend>
+        <p aria-hidden className="text-[13px] font-semibold text-[#111111]">
+          Shop page banner
+        </p>
+        <div className="mt-2 grid grid-cols-2 gap-3">
+          {BANNERS.map((option) => {
+            const src = option.value === "photo" ? seller.shopFrontImage?.url : "/images/shop-banner.webp";
+            return (
+              <label key={option.value} className="cursor-pointer text-center text-sm font-medium">
+                <input
+                  type="radio"
+                  name="shop-banner"
+                  className="peer sr-only"
+                  checked={(saving ?? banner) === option.value}
+                  onChange={() => void chooseBanner(option.value)}
+                />
+                <span className="relative block aspect-[16/9] overflow-hidden rounded-xl bg-[#EFEDE8] ring-offset-2 peer-checked:ring-2 peer-checked:ring-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-brand">
+                  {src && <Image src={src} alt="" fill sizes="200px" className="object-cover" />}
+                </span>
+                <span className="mt-2 block peer-checked:font-bold">{option.label}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+      {bannerError && (
+        <p role="alert" className="mt-2 text-sm text-rose-800">
+          {bannerError}
         </p>
       )}
     </Card>

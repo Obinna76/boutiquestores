@@ -54,6 +54,10 @@ export type SellerProfileInput = z.infer<typeof sellerProfileSchema>;
 export const sellerShopPhotoSchema = z.object({ shopFrontImage: shopFrontImageSchema });
 export type SellerShopPhotoInput = z.infer<typeof sellerShopPhotoSchema>;
 
+/** A seller chooses what shows behind their name on their shop page. */
+export const sellerShopBannerSchema = z.object({ shopBanner: z.enum(["default", "photo"]) });
+export type SellerShopBannerInput = z.infer<typeof sellerShopBannerSchema>;
+
 export const discountTagColorSchema = z.custom<DiscountTagColorId>(
   (value) => DISCOUNT_TAG_COLORS.some((c) => c.id === value),
   "Choose a tag colour.",

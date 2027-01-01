@@ -2,6 +2,7 @@ import "server-only";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { followerTotal } from "@/lib/sellers/follower-total";
 import { SELLERS_COLLECTION } from "@/lib/sellers/sellers";
+import type { ShopBanner } from "@/types/store";
 
 export class FollowError extends Error {
   constructor(
@@ -57,8 +58,8 @@ export async function isFollowingShop(uid: string, sellerId: string): Promise<bo
   return (await followRef(uid, sellerId).get()).exists;
 }
 
-/** Read fresh rather than from the cached shop list, so a new follow shows at once. */
-export async function getFollowerCount(sellerId: string): Promise<number> {
-  const snapshot = await requireDb().collection(SELLERS_COLLECTION).doc(sellerId).get();
-  return followerTotal(snapshot.data() ?? {});
+/** What a shop page needs that must not wait for the cached shop list, so a change shows at once. */
+export async function getShopLive(sellerId: string): Promise<{ followerCount: number; banner: ShopBanner }> {
+  const data = (await requireDb().collection(SELLERS_COLLECTION).doc(sellerId).get()).data() ?? {};
+  return { followerCount: followerTotal(data), banner: data.shopBanner === "photo" ? "photo" : "default" };
 }

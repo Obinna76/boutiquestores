@@ -1,6 +1,6 @@
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { FollowError, getFollowerCount, isFollowingShop, setShopFollow } from "@/lib/follows/follows";
+import { FollowError, getShopLive, isFollowingShop, setShopFollow } from "@/lib/follows/follows";
 import { setSellerFollowerBoost } from "@/lib/sellers/sellers";
 import { read, reset, seed } from "./fake-firebase";
 
@@ -15,7 +15,7 @@ test("following counts each customer once", async () => {
   const second = await setShopFollow("u2", "ada", true);
 
   assert.equal(second.followerCount, 2);
-  assert.equal(await getFollowerCount("ada"), 2);
+  assert.equal((await getShopLive("ada")).followerCount, 2);
   assert.equal(await isFollowingShop("u1", "ada"), true);
 });
 
@@ -41,8 +41,14 @@ test("starting followers show on top of real ones and are not counted as real", 
   await setShopFollow("u1", "ada", true);
   await setSellerFollowerBoost("ada", 500);
 
-  assert.equal(await getFollowerCount("ada"), 501);
+  assert.equal((await getShopLive("ada")).followerCount, 501);
   assert.equal((await setShopFollow("u2", "ada", true)).followerCount, 502);
   assert.equal((await setShopFollow("u2", "ada", false)).followerCount, 501);
   assert.equal(read("sellers", "ada").followerCount, 1);
+});
+
+test("a shop uses the default banner until the seller picks their photo", async () => {
+  assert.equal((await getShopLive("ada")).banner, "default");
+  seed("sellers", "ada", { status: "approved", shopBanner: "photo" });
+  assert.equal((await getShopLive("ada")).banner, "photo");
 });

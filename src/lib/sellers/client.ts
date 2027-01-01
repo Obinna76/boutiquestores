@@ -1,6 +1,6 @@
 import { mergeById } from "@/lib/data/changed-since";
 import { getClientAuth } from "@/lib/firebase/client";
-import type { PayoutBankAccount, Product, ProductLabels, Seller, SellerDeliveryStatus, SellerStatus } from "@/types/store";
+import type { PayoutBankAccount, Product, ProductLabels, Seller, SellerDeliveryStatus, SellerStatus, ShopBanner } from "@/types/store";
 import type { SellerOrderView } from "@/lib/sellers/seller-orders";
 import type { SellerApplicationInput, SellerDiscountInput, SellerProfileInput } from "@/lib/sellers/schema";
 
@@ -80,6 +80,11 @@ export async function updateMyShopPhoto(shopFrontImage: { publicId: string; url:
 
 export async function updateMySeller(input: SellerProfileInput): Promise<Seller> {
   const data = await authedFetch<{ seller: Seller }>("/api/sellers", { method: "PATCH", body: JSON.stringify(input) });
+  return data.seller;
+}
+
+export async function updateMyShopBanner(shopBanner: ShopBanner): Promise<Seller> {
+  const data = await authedFetch<{ seller: Seller }>("/api/sellers", { method: "PATCH", body: JSON.stringify({ shopBanner }) });
   return data.seller;
 }
 
