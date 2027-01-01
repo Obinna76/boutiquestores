@@ -57,7 +57,7 @@ These features are in the code and git history but were not in the phases above.
 - **Shop audience tabs** (All / My state / Other state) and filters and sort on phones.
 - **Product types** and **product locations** shown at checkout and in admin.
 - **Likes** (`/likes`, `/api/likes`).
-- **Support chat** with a knowledge base, a keyword matcher and 24-hour expiry of old chats (`src/lib/support`, `/api/support`, cron `expire-support-chats`).
+- **Support chat** with a knowledge base, a keyword matcher and automatic expiry of old chats (24 hours, or 7 days when nobody answered), an email to the admin for each new request (`src/lib/support`, `/api/support`, cron `expire-support-chats`).
 - **Newsletter and unsubscribe** (`/unsubscribe`, `/api/unsubscribe`).
 - **Account welcome message** (`/api/account/welcome`).
 - **Policy pages** `/privacy`, `/terms`, `/returns`, plus `/visit-us`.

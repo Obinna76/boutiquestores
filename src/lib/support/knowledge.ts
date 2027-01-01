@@ -2,6 +2,8 @@ import { CATEGORIES, STORE_INFO } from "@/lib/constants/store";
 import { FALLBACK_DEFAULTS } from "@/lib/collection/fees";
 import { DEFAULT_MIN_ORDER_KOBO, DEFAULT_REWARD_KOBO } from "@/lib/referrals/model";
 
+const SUPPORT_EMAIL = "support@boutiquestores.ng";
+
 const naira = (kobo: number) => `₦${(kobo / 100).toLocaleString("en-NG")}`;
 
 /**
@@ -45,10 +47,21 @@ export function isOpenAt(now: Date): boolean {
   return weekday !== "Sun" && hour >= openHour && hour < closeHour;
 }
 
+/** When the boutique opens next, such as "today at 8am" or "on Monday at 8am". Use it only while closed. */
+export function nextOpening(now: Date): string {
+  const openHour = Number(STORE_INFO.hours.opens.slice(0, 2));
+  const time = `${openHour}am`;
+  // Lagos is one hour ahead of UTC all year.
+  const lagos = new Date(now.getTime() + 60 * 60_000);
+  const day = lagos.getUTCDay();
+  if (day !== 0 && lagos.getUTCHours() < openHour) return `today at ${time}`;
+  return day === 6 ? `on Monday at ${time}` : `tomorrow at ${time}`;
+}
+
 export const SUPPORT_ENTRIES: SupportEntry[] = [
   {
     id: "greeting",
-    keywords: ["hi", "hello", "hey", "good morning", "good afternoon", "good evening", "hiya"],
+    keywords: ["hi", "hello", "hey", "good morning", "good afternoon", "good evening", "hiya", "good day", "how far", "how body", "wetin dey happen", "well done"],
     answer: () =>
       `Hello, welcome to ${STORE_INFO.name}. I can help with orders, delivery, returns, refunds, store hours and more. What would you like to know?`,
   },
@@ -61,7 +74,7 @@ export const SUPPORT_ENTRIES: SupportEntry[] = [
     id: "human",
     keywords: ["human", "agent", "real person", "speak to someone", "talk to someone", "customer care", "representative", "live chat", "specialist", "support agent", "support team", "live support"],
     answer: () =>
-      "Connecting you to a support specialist now. Please keep this window open. You can also reach us on WhatsApp.",
+      "I'll pass you to our support team. You can also reach us on WhatsApp.",
     links: [WHATSAPP_LINK],
   },
   {
@@ -81,21 +94,21 @@ export const SUPPORT_ENTRIES: SupportEntry[] = [
   },
   {
     id: "contact",
-    keywords: ["contact", "phone", "call", "number", "whatsapp", "reach", "support number", "phone number"],
+    keywords: ["contact", "phone", "call", "number", "whatsapp", "reach", "support number", "phone number", "email", "email address", "support email", "mail"],
     answer: () =>
-      `Call us on ${STORE_INFO.phoneDisplay} or message us on WhatsApp at ${STORE_INFO.whatsappDisplay}.`,
+      `Call us on ${STORE_INFO.phoneDisplay} or message us on WhatsApp at ${STORE_INFO.whatsappDisplay}. You can also email ${SUPPORT_EMAIL}.`,
     links: [WHATSAPP_LINK],
   },
   {
     id: "track-order",
-    keywords: ["track order", "track my order", "where is my order", "order status", "tracking", "track", "order code", "where my order", "order update", "order status update"],
+    keywords: ["track order", "track my order", "where is my order", "order status", "tracking", "track", "order code", "where my order", "how far my order", "order update", "order status update"],
     answer: () =>
       "To track your order, open the Track Order page and enter your order code and the phone number you used at checkout.",
     links: [{ label: "Track my order", href: "/track" }],
   },
   {
     id: "delivery",
-    keywords: ["deliver", "delivery", "ship", "shipping", "dispatch", "send", "states", "interstate", "how long", "how many days", "when will it arrive", "delivery time", "deliver to", "do you deliver"],
+    keywords: ["deliver", "delivery", "ship", "shipping", "dispatch", "send", "states", "interstate", "how long", "how many days", "when will it arrive", "delivery time", "deliver to", "do you deliver", "how far do you deliver"],
     answer: () =>
       "We deliver to every state in Nigeria. The delivery fee depends on the state you are sending to, and it is shown before you pay. Sellers hand items over for delivery within 48 hours of your payment. Once your order is delivered, tap Received on the tracking page.",
     links: [{ label: "Track my order", href: "/track" }],
@@ -120,6 +133,30 @@ export const SUPPORT_ENTRIES: SupportEntry[] = [
     answer: () =>
       "We accept payment through Paystack. Your order is confirmed once the payment is verified. If you were charged but your order doesn't show, keep your payment receipt and WhatsApp us your order details.",
     links: [WHATSAPP_LINK],
+  },
+  {
+    id: "pay-on-delivery",
+    keywords: [
+      "pay on delivery", "payment on delivery", "cash on delivery", "pay after delivery", "pay when delivered", "pay at delivery",
+      "pay when i receive", "pay when i get it", "pay when it arrives", "pay when it comes", "pay later", "pay cash", "cod", "pod",
+    ],
+    answer: () =>
+      "We don't offer pay on delivery. You pay online through Paystack when you place your order. If a paid order is cancelled before the seller hands it over, you get a full refund.",
+    links: [{ label: "Returns and refunds", href: "/returns" }],
+  },
+  {
+    id: "safety",
+    keywords: ["safe", "scam", "scammer", "scammers", "legit", "legitimate", "fraud", "trust", "trusted", "secure", "is this site real", "are you real"],
+    answer: () =>
+      "Payments go through Paystack, so we never see your card details. We review every seller's product and price before it goes live, and wrong, faulty or damaged items are covered for 3 days after delivery. Always pay on this site, never straight to a seller.",
+    links: [{ label: "About us", href: "/about" }, { label: "Returns and refunds", href: "/returns" }],
+  },
+  {
+    id: "prices",
+    keywords: ["price", "prices", "how much", "cost", "expensive", "cheap", "last price", "best price", "negotiate", "negotiable", "bargain", "reduce price", "reduce the price"],
+    answer: () =>
+      "The price on each product page is the price you pay, plus delivery. Prices are fixed, so they can't be negotiated. You can compare similar items in the shop, or look for deals on the Offers page.",
+    links: [{ label: "Shop now", href: "/shop" }, { label: "View offers", href: "/offers" }],
   },
   {
     id: "cancel",
@@ -174,8 +211,8 @@ export const SUPPORT_ENTRIES: SupportEntry[] = [
     id: "sellers",
     keywords: ["become seller", "sell on", "sell with you", "list my products", "vendor", "partner", "apply", "rider", "ride", "collection officer", "work with you", "join"],
     answer: () =>
-      "Want to sell with us or join as a rider or collection officer? Use the Sell page to apply, and our team will review your application.",
-    links: [{ label: "Sell with us", href: "/sell" }],
+      "Want to sell with us, or work with us as a rider or collection officer? Read our note to partners on the About page, then message us on WhatsApp.",
+    links: [{ label: "Note to partners", href: "/about#partners" }, WHATSAPP_LINK],
   },
   {
     id: "account",

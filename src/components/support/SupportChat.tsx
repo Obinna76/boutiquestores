@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MessageCircle, Send, X } from "lucide-react";
 import { answerQuestion, type SupportAnswer } from "@/lib/support/answer";
-import { QUICK_QUESTIONS, STORE_WHATSAPP_HREF } from "@/lib/support/knowledge";
+import { QUICK_QUESTIONS, STORE_WHATSAPP_HREF, isOpenAt } from "@/lib/support/knowledge";
 import {
   endSupportChat,
   isSignedInCustomer,
@@ -34,6 +34,8 @@ interface Message {
 const SEEN_KEY = "9ja-support-seen";
 
 const POLL_MS = 15000;
+/** During opening hours, WhatsApp is offered after waiting this long for a reply. */
+const WHATSAPP_OFFER_MS = 5 * 60_000;
 
 const GREETING: Message = {
   id: "bot-greeting",
@@ -97,9 +99,10 @@ export function SupportChat() {
     saveStoredChat(next);
   }
 
-  function absorb(incoming: SupportMessage[]) {
+  /** Shows new messages. `ownShown` leaves out the customer's own, when they are already on screen. */
+  function absorb(incoming: SupportMessage[], ownShown = false) {
     if (incoming.length) lastAtRef.current = incoming[incoming.length - 1].createdAt;
-    setMessages((current) => mergeMessages(current, incoming));
+    setMessages((current) => mergeMessages(current, ownShown ? incoming.filter((m) => m.from !== "customer") : incoming));
   }
 
   /** Pulls new messages and status. Clears the chat when it has been closed or can no longer be found. */
@@ -186,6 +189,27 @@ export function SupportChat() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, open]);
 
+  // Offer WhatsApp while nobody has joined: after five minutes, or at once when the boutique is closed.
+  // While waiting, the newest system message is the one that started this chat.
+  const askedAt = status === "waiting" ? [...messages].reverse().find((m) => m.from === "system")?.at : undefined;
+  useEffect(() => {
+    if (!chat || !askedAt) return;
+    const asked = new Date(askedAt);
+    const isOpen = isOpenAt(asked);
+    const id = `bot-whatsapp-${chat.chatId}`;
+    const timer = window.setTimeout(() => {
+      const offer: Message = {
+        id,
+        from: "bot",
+        text: isOpen ? "Sorry for the wait. You can stay here, or message us on WhatsApp." : "You can also message us on WhatsApp.",
+        links: WHATSAPP_FALLBACK.links,
+      };
+      setMessages((current) => (current.some((m) => m.id === id) ? current : [...current, offer]));
+    }, isOpen ? Math.max(0, asked.getTime() + WHATSAPP_OFFER_MS - Date.now()) : 0);
+    return () => window.clearTimeout(timer);
+  }, [chat, askedAt]);
+
+  /** `firstMessage` is a question already on screen. It is sent along so the specialist can see it. */
   async function startLiveChat(firstMessage?: string, guest?: { name: string; email: string }) {
     if (chatRef.current) return;
     // Guests give their name and email first, so the specialist knows who they are.
@@ -199,7 +223,7 @@ export function SupportChat() {
       const result = await startSupportChat(firstMessage, guest);
       setGuestForm(null);
       setActiveChat({ chatId: result.chatId, token: result.token }, result.status);
-      absorb(result.messages);
+      absorb(result.messages, true);
     } catch (error) {
       const err = error as { status?: number; message?: string };
       if (err.status === 400) {
@@ -273,11 +297,13 @@ export function SupportChat() {
     }
   }
 
+  const lastQuestion = [...messages].reverse().find((m) => m.from === "customer")?.text;
+
   const headerSubtitle =
     status === "live"
       ? "A support specialist is with you"
       : status === "waiting"
-        ? "Connecting you to a support specialist"
+        ? "Waiting for a support specialist"
         : "Answers about orders, delivery and returns";
 
   return (
@@ -357,7 +383,7 @@ export function SupportChat() {
                         {message.offerHandoff && !chat && (
                           <button
                             type="button"
-                            onClick={() => startLiveChat()}
+                            onClick={() => startLiveChat(lastQuestion)}
                             className="rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ink/90"
                           >
                             Talk to a specialist

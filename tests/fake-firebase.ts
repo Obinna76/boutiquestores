@@ -9,6 +9,7 @@ interface Ref {
   create: (data: Data) => Promise<void>;
   delete: () => Promise<void>;
   listCollections: () => Promise<unknown[]>;
+  collection: (name: string) => unknown;
 }
 interface Snap {
   id: string;
@@ -83,7 +84,7 @@ function snapOf(ref: Ref): Snap {
   return { id: ref.id, ref, exists: data !== undefined, data: () => structuredClone(data) };
 }
 let autoId = 0;
-function docRef(col: string, id = `auto${(autoId += 1)}`): Ref {
+function docRef(col: string, id = `auto${String((autoId += 1)).padStart(12, "0")}`): Ref {
   const ref: Ref = {
     id,
     col,
@@ -100,11 +101,18 @@ function docRef(col: string, id = `auto${(autoId += 1)}`): Ref {
     delete: async () => void table(col).delete(id),
     // A nested collection is kept under its full path, such as "promotions/p1/recipients".
     listCollections: async () => collectionsIn(`${col}/${id}/`),
+    collection: (name) => collectionRef(`${col}/${id}/${name}`),
   };
   return ref;
 }
 
-function query(col: string, tests: ((data: Data) => boolean)[], max = Infinity) {
+interface Order {
+  field: string;
+  direction: string;
+  after?: unknown;
+}
+
+function query(col: string, tests: ((data: Data) => boolean)[], max = Infinity, order?: Order) {
   return {
     where: (field: string, op: string, value: unknown) =>
       query(
@@ -119,21 +127,35 @@ function query(col: string, tests: ((data: Data) => boolean)[], max = Infinity) 
             if (found === undefined || found === null) return false;
             if (op === ">=") return found >= (value as string);
             if (op === "<=") return found <= (value as string);
+            if (op === ">") return found > (value as string);
+            if (op === "<") return found < (value as string);
             throw new Error(`The pretend database does not know "${op}".`);
           },
         ],
         max,
+        order,
       ),
-    limit: (count: number) => query(col, tests, count),
+    limit: (count: number) => query(col, tests, count, order),
+    orderBy: (field: string, direction = "asc") => query(col, tests, max, { field, direction }),
+    /** Good enough for tests whose records have different values in the ordered field. */
+    startAfter: (snap: Snap) => query(col, tests, max, { ...order!, after: snap.data()?.[order!.field] }),
     get: async () => {
       mayFail(`query:${col}`);
       const docs = [...table(col)]
         .filter(([, data]) => tests.every((test) => test(data)))
+        .sort(([, a], [, b]) => (order ? compare(a, b, order) : 0))
+        .filter(([, data]) => order?.after === undefined || compare(data, { [order.field]: order.after }, order) > 0)
         .slice(0, max)
         .map(([id]) => snapOf(docRef(col, id)));
       return { docs, empty: docs.length === 0, size: docs.length };
     },
   };
+}
+
+function compare(a: Data, b: Data, { field, direction }: Order): number {
+  const [x, y] = [a[field] as string, b[field] as string];
+  const result = x < y ? -1 : x > y ? 1 : 0;
+  return direction === "desc" ? -result : result;
 }
 
 const collectionRef = (col: string) => ({
@@ -149,10 +171,15 @@ const db = {
   collection: collectionRef,
   listCollections: async () => collectionsIn(""),
   getAll: async (...refs: Ref[]) => refs.map(snapOf),
+  recursiveDelete: async (ref: Ref) => {
+    table(ref.col).delete(ref.id);
+    for (const col of [...store.keys()]) if (col.startsWith(`${ref.col}/${ref.id}/`)) store.delete(col);
+  },
   batch: () => {
     const writes: Write[] = [];
     return {
       delete: (ref: Ref) => void writes.push(() => void table(ref.col).delete(ref.id)),
+      set: (ref: Ref, data: Data) => void writes.push(makeSet(ref, data)),
       update: (ref: Ref, data: Data) => void writes.push(() => applyUpdate(ref, data)),
       commit: async () => writes.forEach((write) => write()),
     };

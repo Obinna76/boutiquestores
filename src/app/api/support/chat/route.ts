@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
-import { limitRequests } from "@/lib/utils/rate-limit";
+import { limitPerHour, limitRequests } from "@/lib/utils/rate-limit";
 import { z } from "zod";
 import { verifyUserRequest } from "@/lib/firebase/require-user";
+import { notifyAdminSupportRequest } from "@/lib/notifications/events";
+import { newEmailProblem } from "@/lib/validation/email-domain";
 import {
   MAX_MESSAGE_LENGTH,
   SupportError,
@@ -11,6 +13,9 @@ import {
 } from "@/lib/support/chat-store";
 
 export const dynamic = "force-dynamic";
+
+/** Requests that can email the admin from one network in an hour. Phones on one network often share an address. */
+const EMAILS_PER_HOUR = 20;
 
 const startSchema = z.object({
   message: z.string().trim().max(MAX_MESSAGE_LENGTH).optional(),
@@ -50,10 +55,21 @@ export async function POST(request: Request) {
           { status: 400 },
         );
       }
+      const problem = await newEmailProblem(parsed.data.email);
+      if (problem) return NextResponse.json({ error: problem }, { status: 400 });
       details = { name: parsed.data.name, email: parsed.data.email, uid: null };
     }
 
     const chat = await startCustomerChat(details, parsed.data.message || undefined);
+    // Past the limit the chat still starts and shows in the admin. Only the email is skipped.
+    const { blocked } = await limitPerHour(request, "support-email", EMAILS_PER_HOUR);
+    if (!blocked) {
+      await notifyAdminSupportRequest(chat.chatId, {
+        name: details.name,
+        email: details.email,
+        message: parsed.data.message ?? "",
+      });
+    }
     return NextResponse.json(chat);
   } catch (error) {
     if (error instanceof SupportError) {

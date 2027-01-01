@@ -2,6 +2,7 @@
 
 import { getClientAuth } from "@/lib/firebase/client";
 import { mergeById } from "@/lib/data/changed-since";
+import { isChatExpired } from "@/lib/support/retention";
 import type { SupportMessage, SupportStatus } from "@/lib/support/client";
 
 /** Browser calls for the admin inbox. Sends the signed-in admin's ID token. */
@@ -13,6 +14,8 @@ export interface AdminSupportChat {
   updatedAt: string;
   lastMessage: string;
   adminUid: string | null;
+  /** True once a specialist joined or closed it. */
+  answered: boolean;
   customerName: string;
   customerEmail: string;
   customerIsAccount: boolean;
@@ -41,17 +44,14 @@ export interface SupportChatList {
   asOf: string;
 }
 
-/** Chats are removed 24 hours after their last activity. */
-const CHAT_LIFE_MS = 24 * 60 * 60_000;
-
 /** The open chats, newest activity first. With the list already on screen, only chats with new activity are fetched. */
 export async function fetchSupportChats(current: SupportChatList | null): Promise<SupportChatList> {
   const query = current ? `?since=${encodeURIComponent(current.asOf)}` : "";
   const data = await authedFetch<SupportChatList & { everything: boolean }>(`/api/admin/support/chats${query}`);
   if (!current || data.everything) return { chats: data.chats, asOf: data.asOf };
-  const oldest = new Date(Date.parse(data.asOf) - CHAT_LIFE_MS).toISOString();
+  const now = Date.parse(data.asOf);
   const chats = mergeById(current.chats, data.chats)
-    .filter((chat) => chat.updatedAt >= oldest)
+    .filter((chat) => !isChatExpired(chat, now))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return { chats, asOf: data.asOf };
 }

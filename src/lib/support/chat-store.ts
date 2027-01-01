@@ -1,6 +1,8 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { getAdminDb } from "@/lib/firebase/admin";
+import { isOpenAt, nextOpening } from "@/lib/support/knowledge";
+import { ANSWERED_CHAT_MS, UNANSWERED_CHAT_MS, isChatExpired } from "@/lib/support/retention";
 
 /**
  * Live support chats between customers and store specialists.
@@ -27,6 +29,8 @@ export interface SupportChatSummary {
   lastMessage: string;
   /** Admin uid of the specialist who joined, if any. */
   adminUid: string | null;
+  /** True once a specialist joined or closed it. A chat nobody answered is kept longer. */
+  answered: boolean;
   customerName: string;
   customerEmail: string;
   /** True when the customer was signed in, so their name and email came from their account. */
@@ -52,17 +56,18 @@ export class SupportError extends Error {
 const CHATS = "supportChats";
 const MESSAGES = "messages";
 export const MAX_MESSAGE_LENGTH = 1000;
-/** A chat is removed this long after its last message or status change. */
-export const CHAT_RETENTION_MS = 24 * 60 * 60 * 1000;
+/** The most chats the admin list loads. */
+const LIST_MAX = 200;
+const DELETE_BATCH = 50;
 
-/** ISO timestamp before which a chat counts as expired. */
-function expiryCutoff(): string {
-  return new Date(Date.now() - CHAT_RETENTION_MS).toISOString();
+/** What the customer reads after asking for a person. Outside opening hours it says when the team is back. */
+export function waitingText(now: Date): string {
+  return isOpenAt(now)
+    ? "We've told our support team. Someone will reply here when they are free. You can keep typing, and your messages are saved."
+    : `We're closed right now and open again ${nextOpening(now)}. Leave your message here and our team will see it when we open.`;
 }
 
 export const SYSTEM_TEXT = {
-  waiting:
-    "Connecting you to a support specialist. Someone will join shortly. Your messages are saved here, so you can keep typing.",
   joined: "A support specialist has joined the conversation.",
   closedByCustomer: "You ended the chat. You're back with the store assistant.",
   closedByAdmin: "The support specialist has closed this chat. You're back with the store assistant.",
@@ -74,6 +79,13 @@ function db() {
   return firestore;
 }
 
+/** The key of the admin email for a chat, also the id of its saved record. */
+export const supportRequestKey = (chatId: string) => `support_chat__${chatId}`;
+
+const isAnswered = (data: FirebaseFirestore.DocumentData) => Boolean(data.adminUid || data.closedByAdmin);
+const isExpired = (data: FirebaseFirestore.DocumentData, now: number) =>
+  isChatExpired({ updatedAt: String(data.updatedAt), answered: isAnswered(data) }, now);
+
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 function toSummary(id: string, data: FirebaseFirestore.DocumentData): SupportChatSummary {
@@ -84,6 +96,7 @@ function toSummary(id: string, data: FirebaseFirestore.DocumentData): SupportCha
     updatedAt: data.updatedAt,
     lastMessage: data.lastMessage ?? "",
     adminUid: data.adminUid ?? null,
+    answered: isAnswered(data),
     customerName: data.customerName ?? "",
     customerEmail: data.customerEmail ?? "",
     customerIsAccount: Boolean(data.customerUid),
@@ -111,13 +124,12 @@ async function loadChatForCustomer(chatId: string, token: string) {
   if (!snap.exists || !data || data.tokenHash !== hashToken(token)) {
     throw new SupportError("Chat not found.", 404);
   }
-  if (String(data.updatedAt) < expiryCutoff()) {
+  if (isExpired(data, Date.now())) {
     throw new SupportError("Chat not found.", 404);
   }
   return { ref: snap.ref, data };
 }
 
-/** Starts a waiting chat for a customer and returns the token they must keep. */
 /** Name for a signed-in customer, from their saved profile. Empty when the profile has no name yet. */
 export async function readAccountName(uid: string): Promise<string> {
   const snap = await db().collection("users").doc(uid).get();
@@ -125,6 +137,7 @@ export async function readAccountName(uid: string): Promise<string> {
   return typeof name === "string" ? name.trim() : "";
 }
 
+/** Starts a waiting chat for a customer and returns the token they must keep. */
 export async function startCustomerChat(details: CustomerDetails, firstMessage?: string) {
   const firestore = db();
   const token = randomBytes(24).toString("base64url");
@@ -141,7 +154,7 @@ export async function startCustomerChat(details: CustomerDetails, firstMessage?:
     updatedAt: now,
     lastMessage: "",
   });
-  await appendMessage(ref.id, "system", SYSTEM_TEXT.waiting);
+  await appendMessage(ref.id, "system", waitingText(new Date()));
   if (firstMessage) await appendMessage(ref.id, "customer", firstMessage);
   const messages = await readMessages(ref.id);
   return { chatId: ref.id, token, status: "waiting" as SupportStatus, messages };
@@ -184,18 +197,25 @@ async function readMessages(chatId: string, after?: string): Promise<SupportMess
 }
 
 /**
- * Admin: waiting, live and recently closed chats (within the retention period), newest activity first.
+ * Admin: every chat that has not expired, newest activity first.
  * With `since`, only chats with activity after that time.
  */
 export async function listOpenChats(since?: string): Promise<SupportChatSummary[]> {
-  const cutoff = expiryCutoff();
+  const now = Date.now();
+  const cutoff = new Date(now - UNANSWERED_CHAT_MS).toISOString();
   const snap = await db()
     .collection(CHATS)
     .where("updatedAt", ">=", since && since > cutoff ? since : cutoff)
     .orderBy("updatedAt", "desc")
-    .limit(100)
+    .limit(LIST_MAX)
     .get();
-  return snap.docs.map((doc) => toSummary(doc.id, doc.data()));
+  return snap.docs.filter((doc) => !isExpired(doc.data(), now)).map((doc) => toSummary(doc.id, doc.data()));
+}
+
+/** Removes a chat, its messages, and the saved copy of the email that told the admin about it. */
+async function removeChat(ref: FirebaseFirestore.DocumentReference): Promise<void> {
+  await db().recursiveDelete(ref);
+  await db().collection("notifications").doc(supportRequestKey(ref.id)).delete();
 }
 
 /** Admin: permanently deletes one chat and all of its messages. */
@@ -203,24 +223,26 @@ export async function deleteChatAsAdmin(chatId: string) {
   const ref = db().collection(CHATS).doc(chatId);
   const snap = await ref.get();
   if (!snap.exists) throw new SupportError("Chat not found.", 404);
-  await db().recursiveDelete(ref);
+  await removeChat(ref);
 }
 
-/** Removes every chat whose last update is older than the retention period. Returns how many were deleted. */
+/** Removes every expired chat. Returns how many were deleted. */
 export async function deleteExpiredChats(): Promise<number> {
-  const firestore = db();
+  const now = Date.now();
+  const query = db()
+    .collection(CHATS)
+    .where("updatedAt", "<", new Date(now - ANSWERED_CHAT_MS).toISOString())
+    .orderBy("updatedAt", "asc")
+    .limit(DELETE_BATCH);
   let deleted = 0;
-  for (;;) {
-    const snap = await firestore
-      .collection(CHATS)
-      .where("updatedAt", "<", expiryCutoff())
-      .limit(50)
-      .get();
-    if (snap.empty) break;
-    for (const doc of snap.docs) {
-      await firestore.recursiveDelete(doc.ref);
+  let page = await query.get();
+  while (!page.empty) {
+    for (const doc of page.docs) {
+      if (!isExpired(doc.data(), now)) continue; // Nobody answered it yet, so it stays longer.
+      await removeChat(doc.ref);
       deleted += 1;
     }
+    page = await query.startAfter(page.docs[page.docs.length - 1]).get();
   }
   return deleted;
 }
@@ -265,6 +287,6 @@ export async function closeChatAsAdmin(chatId: string) {
   const snap = await ref.get();
   if (!snap.exists) throw new SupportError("Chat not found.", 404);
   if (snap.data()?.status === "closed") return;
-  await ref.update({ status: "closed", updatedAt: new Date().toISOString() });
+  await ref.update({ status: "closed", closedByAdmin: true, updatedAt: new Date().toISOString() });
   await appendMessage(chatId, "system", SYSTEM_TEXT.closedByAdmin);
 }

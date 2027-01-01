@@ -218,6 +218,33 @@ export function adminNewApplication(input: { to: string; role: ApplicantRole; ap
   return { category: "accounts", to: input.to, subject, html, text: body };
 }
 
+/** Tells the store admin that a customer is waiting in the support chat. Replying to it writes to the customer. */
+export function adminSupportRequest(input: { to: string; name: string; email: string; message: string }): EmailMessage {
+  const said = input.message || "They have not typed a message yet.";
+  const html = layout(
+    "A customer is waiting for a reply",
+    `<p style="margin:0 0 12px"><strong>${escapeHtml(input.name)}</strong> (${escapeHtml(input.email)}) asked to talk to a person.</p>
+     <p style="margin:0 0 12px;white-space:pre-line">${escapeHtml(said)}</p>
+     <p style="margin:0">Open Support in the admin dashboard to join the chat. If they have left, reply to this email to write to them.</p>`,
+    `${ADMIN_URL}?tab=support`,
+    "Open support chats",
+  );
+  const body = text([
+    `${input.name} (${input.email}) asked to talk to a person.`,
+    said,
+    `Join the chat: ${ADMIN_URL}?tab=support`,
+    "If they have left, reply to this email to write to them.",
+  ]);
+  return {
+    category: "accounts",
+    to: input.to,
+    subject: `Support request from ${input.name}`.replace(/\s+/g, " "),
+    html,
+    text: body,
+    ...(input.email ? { replyTo: input.email } : {}),
+  };
+}
+
 /** Tells the store admin about a problem that needs a person. */
 export function adminProblem(input: { to: string; title: string; lines: string[] }): EmailMessage {
   const html = layout(

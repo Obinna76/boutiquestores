@@ -4,8 +4,8 @@ import { deleteExpiredChats } from "@/lib/support/chat-store";
 export const dynamic = "force-dynamic";
 
 /**
- * Daily job (scheduled in vercel.json). Deletes support chats with no activity for 24 hours,
- * along with their messages. Vercel sends `Authorization: Bearer <CRON_SECRET>`.
+ * Daily job (scheduled in vercel.json). Deletes support chats and their messages 24 hours after
+ * the last activity, or after 7 days when nobody answered. Vercel sends `Authorization: Bearer <CRON_SECRET>`.
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;

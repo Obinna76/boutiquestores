@@ -10,6 +10,8 @@ export interface EmailMessage {
   subject: string;
   html: string;
   text: string;
+  /** Where replies go, when that is not the support mailbox. */
+  replyTo?: string;
   /** Extra headers, e.g. List-Unsubscribe for marketing mail. */
   headers?: Record<string, string>;
 }
@@ -45,7 +47,7 @@ export async function sendEmail(message: EmailMessage): Promise<boolean> {
       body: JSON.stringify({
         from: senderFor(message.category),
         to: [message.to],
-        reply_to: SUPPORT_EMAIL,
+        reply_to: message.replyTo ?? SUPPORT_EMAIL,
         subject: message.subject,
         html: message.html,
         text: message.text,

@@ -15,7 +15,11 @@ import type { SupportMessage } from "@/lib/support/client";
 const THREAD_MS = 15000;
 
 function timeLabel(iso: string) {
-  return new Date(iso).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
+  // Unanswered chats stay for days, so older times need their date.
+  if (date.toDateString() === new Date().toDateString()) return time;
+  return `${date.toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" })}, ${time}`;
 }
 
 const STATUS_STYLE: Record<AdminSupportChat["status"], string> = {
@@ -30,7 +34,10 @@ const STATUS_LABEL: Record<AdminSupportChat["status"], string> = {
   closed: "Closed",
 };
 
-/** Admin inbox for live support. Waiting chats wait for a specialist to join. Chats are removed 24 hours after their last activity. */
+/** The customer ended the chat before anyone joined. They can still be reached by email. */
+const leftUnanswered = (chat: AdminSupportChat) => chat.status === "closed" && !chat.answered;
+
+/** Admin inbox for live support. Waiting chats wait for a specialist to join. Chats are removed 24 hours after their last activity, or after 7 days when nobody answered. */
 export function AdminSupportPanel() {
   const { chats, loadError, refresh: refreshList } = useAdminSupport();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -143,8 +150,8 @@ export function AdminSupportPanel() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-sm font-semibold text-ink">{item.customerName || "Customer"}</span>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[item.status]}`}>
-                    {STATUS_LABEL[item.status]}
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[leftUnanswered(item) ? "waiting" : item.status]}`}>
+                    {leftUnanswered(item) ? "Left, no reply" : STATUS_LABEL[item.status]}
                   </span>
                 </div>
                 <p className="mt-0.5 truncate text-sm text-[#6E6A63]">{item.customerEmail}</p>
@@ -184,7 +191,7 @@ export function AdminSupportPanel() {
                   {isWaiting && "Waiting for a specialist. Join to start replying."}
                   {isMine && "You are with this customer."}
                   {chat?.status === "live" && !isMine && "Another specialist is with this customer."}
-                  {chat?.status === "closed" && "This chat is closed."}
+                  {chat?.status === "closed" && (leftUnanswered(chat) ? "The customer left before anyone replied. Use their email address to reply." : "This chat is closed.")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2 [&>button]:whitespace-nowrap">

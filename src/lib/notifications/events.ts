@@ -5,6 +5,7 @@ import { buyerCode } from "@/lib/checkout/buyer-proof";
 import { notifyOnce } from "@/lib/notifications/notify";
 import {
   adminNewApplication,
+  adminSupportRequest,
   applicationDecision,
   applicationReceived,
   buyerCodeEmail,
@@ -20,6 +21,7 @@ import {
   type ApplicantRole,
   type OrderEmailLine,
 } from "@/lib/notifications/templates";
+import { supportRequestKey } from "@/lib/support/chat-store";
 import { shortName } from "@/lib/referrals/model";
 import type { Order, Rider } from "@/types/store";
 
@@ -116,6 +118,16 @@ export async function notifyAdminNewApplication(
       email: applicant.email,
     }),
   );
+}
+
+/** Emails the admin inbox when a customer asks for a person. Skipped when ADMIN_NOTIFY_EMAIL is not set. */
+export async function notifyAdminSupportRequest(
+  chatId: string,
+  customer: { name: string; email: string; message: string },
+): Promise<void> {
+  const adminEmail = process.env.ADMIN_NOTIFY_EMAIL?.trim();
+  if (!adminEmail) return;
+  await notifyOnce(supportRequestKey(chatId), () => adminSupportRequest({ to: adminEmail, ...customer }));
 }
 
 /** Tells the buyer when their order is out for delivery or delivered. One email per order per stage. */
