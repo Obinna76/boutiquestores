@@ -33,6 +33,9 @@ export function tokenize(text: string): string[] {
     .map(stem);
 }
 
+/** Every word, filler included. */
+const stemAll = (text: string) => normalize(text).split(" ").map(stem).join(" ");
+
 function editDistance(a: string, b: string): number {
   const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
@@ -53,13 +56,18 @@ function editDistance(a: string, b: string): number {
 
 export interface Scorable {
   keywords: string[];
+  /** Words that decide the topic when they appear together, in any order. For money and safety questions. */
+  together?: string[][];
 }
+
+const TOGETHER_SCORE = 20;
 
 /** Scores one entry against a question. Higher is a better match. */
 export function scoreEntry(question: string, entry: Scorable): number {
   const tokens = tokenize(question);
   // Phrases compare as stemmed token sequences, so filler words ("a", "the") do not break them.
   const tokenText = ` ${tokens.join(" ")} `;
+  const fullText = ` ${stemAll(question)} `;
   let phraseScore = 0;
   // Each question word counts once per entry, so near-duplicate keywords ("deliver", "delivery") do not stack.
   const matchedWords = new Set<number>();
@@ -67,17 +75,23 @@ export function scoreEntry(question: string, entry: Scorable): number {
   for (const keyword of entry.keywords) {
     const keywordTokens = tokenize(keyword);
     if (keywordTokens.length >= 2) {
-      // Multi-word phrases need at least two content words, so "in store" or "sell on" count as single words.
       if (tokenText.includes(` ${keywordTokens.join(" ")} `)) phraseScore += 3;
+      continue;
+    }
+    if (normalize(keyword).includes(" ")) {
+      // One content word with filler, such as "how to order": match it as written, or "order" alone would match everything.
+      if (fullText.includes(` ${stemAll(keyword)} `)) phraseScore += 2;
       continue;
     }
     const target = keywordTokens[0] ?? stem(normalize(keyword));
     tokens.forEach((token, index) => {
-      if (token === target || (target.length >= 5 && editDistance(token, target) <= 1)) {
+      if (token === target || (target.length >= 5 && token.length >= 5 && editDistance(token, target) <= 1)) {
         matchedWords.add(index);
       }
     });
   }
+  const words = new Set(fullText.trim().split(" "));
+  if (entry.together?.some((group) => group.every((word) => words.has(word)))) phraseScore += TOGETHER_SCORE;
   return phraseScore + matchedWords.size;
 }
 

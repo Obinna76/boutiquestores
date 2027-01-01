@@ -19,6 +19,7 @@ const PERKS = [
 ];
 
 const RULES = [
+  "Sell new and original items only. No okrika, fairly used items or copies. Selling them can close your account.",
   `The store keeps ${SELLER_COMMISSION_PERCENT}% of the item price of each sale. Delivery fees are not commissioned.`,
   "Pack and dispatch within 48 hours of payment, and keep the delivery status updated. Items not delivered in 48 hours are cancelled.",
   "Payment to your bank account within 7 working days after a sale becomes payable (when the buyer confirms receipt, or 3 days after delivery).",

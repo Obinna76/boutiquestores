@@ -1,7 +1,7 @@
 /** Client-safe. The seller agreement text shown on the application form. */
 
 /** Bump this whenever the wording changes, so each seller's accepted version is on record. */
-export const SELLER_AGREEMENT_VERSION = "2026-12-11-v1";
+export const SELLER_AGREEMENT_VERSION = "2027-01-01-v2";
 
 export interface AgreementSection {
   heading: string;
@@ -21,8 +21,9 @@ export const SELLER_AGREEMENT: AgreementSection[] = [
     heading: "2. Listing products",
     body: [
       "You may list only products you own or are authorised to sell. Product names, descriptions, prices, photos, sizes, colours and stock counts must be accurate.",
+      "Every item you list and send must be new and original. Okrika, fairly used items, copies and fakes are not allowed.",
       "Every product you post is reviewed by 9ja Boutique Stores and goes live only after approval. Editing an approved product sends it back for review.",
-      "9ja Boutique Stores may reject or remove any listing that is misleading, counterfeit, unsafe, or prohibited by law.",
+      "9ja Boutique Stores may reject or remove any listing that is misleading, used, counterfeit, unsafe, or prohibited by law.",
     ],
   },
   {
@@ -48,6 +49,7 @@ export const SELLER_AGREEMENT: AgreementSection[] = [
     heading: "6. Refunds",
     body: [
       "If a customer is owed a refund because of a cancelled item, 9ja Boutique Stores refunds the customer after its own approval. The refund is taken from your share of that sale.",
+      "If 9ja Boutique Stores confirms that an item you sent is fake or used, the customer gets a full refund for it and you receive nothing for that sale. If you have already been paid, you must pay that amount back.",
     ],
   },
   {
@@ -62,6 +64,7 @@ export const SELLER_AGREEMENT: AgreementSection[] = [
     heading: "8. Approval and suspension",
     body: [
       "9ja Boutique Stores reviews every seller application and may approve, reject, suspend or reopen a seller account at its discretion.",
+      "Selling fake or used items can lead to your seller account being closed.",
       "You must keep your bank account details, business name and address accurate. The bank account must belong to your business.",
     ],
   },

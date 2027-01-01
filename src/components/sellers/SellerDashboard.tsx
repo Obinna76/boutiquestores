@@ -168,7 +168,7 @@ function SellerProductsTab({ sellerDiscount }: { sellerDiscount: Seller["discoun
 
   return (
     <div className="space-y-5">
-      <PageHead title="Products" subtitle="New and edited products appear in the shop once the store approves them." />
+      <PageHead title="Products" subtitle="List new and original items only. New and edited products appear in the shop once the store approves them." />
       <Toast error={error} notice={null} onClose={closeError} />
       {loading ? (
         <div className="space-y-3" role="status" aria-label="Loading products">

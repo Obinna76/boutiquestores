@@ -155,7 +155,8 @@ test("the assistant gives the right answer", () => {
     "what is the delivery price": "delivery-fee",
     "do you deliver to my state?": "delivery",
     "how do i pay": "payment",
-    "my payment failed": "payment",
+    "my payment failed": "payment-problem",
+    "i have paid and i have not seen any order": "payment-problem",
     "do you have any discount": "offers",
     "where is my order?": "track-order",
     "how do refunds work?": "refund",
@@ -164,6 +165,38 @@ test("the assistant gives the right answer", () => {
     "i want to become a seller": "sellers",
     "i want to talk to a human": "human",
     "stop emails": "unsubscribe",
+    "i need help": "help",
+    "i want to report a seller": "complaint",
+    "can i speak to the manager": "human",
+    "i was debited twice": "payment-problem",
+    "i was debited but no order": "payment-problem",
+    "i don pay but i no see order": "payment-problem",
+    "i did not get my receipt": "receipt",
+    "my order says delivered but i have not seen it": "not-received",
+    "my goods never reach": "not-received",
+    "my refund has not come": "refund",
+    "where my goods": "track-order",
+    "who pays for return delivery": "return-exchange",
+    "how many days to return": "return-exchange",
+    "the shoe does not fit me": "return-exchange",
+    "the cloth is torn": "return-exchange",
+    "do you deliver to ghana": "outside-nigeria",
+    "do you deliver to the uk": "outside-nigeria",
+    "do you deliver to kaduna": "delivery",
+    "do you sell wigs": "not-sold",
+    "do you sell ankara": "categories",
+    "is it original": "original",
+    "are the bags original": "original",
+    "is this real or fake": "original",
+    "what material is it": "item-details",
+    "is it new or okrika": "new-items",
+    "is it fairly used": "new-items",
+    "are the clothes new": "new-items",
+    "the website is not working": "site-problem",
+    "do you have instagram": "social",
+    "how do i become a rider": "sellers",
+    "how do i change my email": "account",
+    "can i order more than one": "cart-checkout",
   };
   for (const [question, intent] of Object.entries(expected)) assert.equal(answerQuestion(question).intent, intent, question);
 });
@@ -172,4 +205,31 @@ test("the assistant never links to the business or admin pages", () => {
   const { links, text } = answerQuestion("i want to become a seller");
   assert.ok(links.some((link) => link.href === "/about#partners"));
   assert.ok([...links.map((link) => link.href), text].every((value) => !/\/(sell|business|admin|partner)\b/.test(value)));
+});
+
+test("questions about paying someone directly, or sharing a code, get a warning and a person", () => {
+  const warnings: Record<string, string[]> = {
+    "private-code": ["the rider is asking for a code", "should i tell the rider my code", "they are asking me for otp", "what code do i give the rider"],
+    "pay-seller": [
+      "seller asked me to pay to his account",
+      "seller gave me his account number",
+      "rider want me to pay him",
+      "the rider collected money from me",
+      "can the seller collect cash from me",
+      "should i transfer to the seller",
+    ],
+  };
+  for (const [intent, questions] of Object.entries(warnings))
+    for (const question of questions) {
+      const answer = answerQuestion(question);
+      assert.equal(answer.intent, intent, question);
+      assert.match(answer.text, /^Never|^Please don't/);
+      assert.equal(answer.handoff, true);
+    }
+});
+
+test("a weak guess offers a person, and small talk does not", () => {
+  assert.equal(answerQuestion("is the blue one nice").handoff, true);
+  assert.equal(answerQuestion("hello").handoff, false);
+  assert.equal(answerQuestion("where is my order?").handoff, false);
 });

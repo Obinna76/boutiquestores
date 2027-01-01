@@ -374,7 +374,7 @@ export function SupportChat() {
                               href={link.href}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="rounded-full bg-[#25D366] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1EBE5A]"
+                              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold text-white ${link.href === STORE_WHATSAPP_HREF ? "bg-[#25D366] hover:bg-[#1EBE5A]" : "bg-ink hover:bg-ink/90"}`}
                             >
                               {link.label}
                             </a>

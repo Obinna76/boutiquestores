@@ -47,6 +47,15 @@ export default function ReturnsPage() {
         </p>
       </PolicySection>
 
+      <PolicySection heading="Items that are not original or not new">
+        <p>
+          Every item we sell must be new and original. If you think yours is fake or has been used before, tell us within three days of delivery. Call or WhatsApp us with your order code and send clear photos of the item, its labels and its packaging.
+        </p>
+        <p>
+          We will check it with the seller. If we confirm that it is fake or used, we refund you in full for that item and pay for the return delivery. Sellers who send fake or used items can be removed from {STORE_INFO.name}.
+        </p>
+      </PolicySection>
+
       <PolicySection heading="Cancelling an order">
         <p>
           You can cancel a paid order at any time before the seller hands the item over for delivery. Call {STORE_INFO.phoneDisplay} or WhatsApp {STORE_INFO.whatsappDisplay} with your order code and you will get a full refund. After the item has been handed over, the order can no longer be cancelled.
