@@ -6,16 +6,19 @@ import type { PublicShop } from "@/lib/sellers/shops";
 import { SellerShopCatalog, SellerShopCatalogView } from "@/components/sellers/SellerShopCatalog";
 import { SellerShopHero } from "@/components/sellers/SellerShopHero";
 import { shopCardUrl } from "@/lib/sellers/share-card";
+import { shopSearchText } from "@/lib/seo/structured-data";
 import { STORE_INFO } from "@/lib/constants/store";
 import { Suspense } from "react";
 
 /** Metadata for one seller's shop page at /{shop-name}. */
-export function shopMetadata(shop: PublicShop): Metadata {
-  const description = `Shop ${shop.name} on ${STORE_INFO.name}.`;
+export async function shopMetadata(shop: PublicShop): Promise<Metadata> {
+  const products = (await getPublishedProducts()).filter((product) => product.sellerId === shop.id);
+  const description = shopSearchText(shop, products);
   const image = { url: shopCardUrl(shop), width: 1200, height: 630, type: "image/jpeg", alt: `Shop ${shop.name} on ${STORE_INFO.name}` };
   return {
-    title: shop.name,
+    title: shop.location ? `${shop.name}, ${shop.location}` : shop.name,
     description,
+    alternates: { canonical: `/${shop.slug}` },
     openGraph: { type: "website", title: shop.name, description, images: [image] },
     twitter: { card: "summary_large_image", title: shop.name, description, images: [image.url] },
   };

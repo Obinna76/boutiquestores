@@ -13,7 +13,7 @@ const product = (colors: string[]) => ({
   id: "prod-1",
   slug: "gown",
   name: "Gown",
-  description: "",
+  description: "Flowing cotton gown with long sleeves, for parties.",
   category: "womens-wear",
   priceKobo: 1_000_000,
   images: [{ publicId: "p", url: "https://res.cloudinary.com/x/ogobest/sellers/p.jpg", alt: "" }],

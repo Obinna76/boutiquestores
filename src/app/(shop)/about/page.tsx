@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { CATEGORIES, STORE_INFO } from "@/lib/constants/store";
+import { shopCategoryHref } from "@/lib/utils/audience";
 import { buildWhatsAppUrl } from "@/lib/utils/whatsapp";
 
 const DESCRIPTION =
@@ -195,7 +196,7 @@ export default function AboutPage() {
             {CATEGORIES.map((category) => (
               <li key={category.slug}>
                 <Link
-                  href={`/shop?category=${category.slug}`}
+                  href={shopCategoryHref(category.slug)}
                   className="inline-flex h-11 items-center rounded-full border border-border-subtle bg-surface px-5 text-sm font-semibold text-ink transition hover:border-ink"
                 >
                   {category.name}

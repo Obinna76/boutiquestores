@@ -5,6 +5,7 @@ import { DEFAULT_BANK_TRANSFER } from "@/lib/constants/checkout";
 import { STORE_INFO } from "@/lib/constants/store";
 import {
   saveProduct,
+  saveProductOnGoogle,
   saveProductPublished,
   saveProductVariants,
   saveStoreSettings,
@@ -44,6 +45,7 @@ interface AdminStoreState {
   forgetSellerProducts: (sellerId: string) => void;
   updateVariantStock: (productId: string, sku: string, stock: number) => void;
   toggleProductPublished: (productId: string) => void;
+  toggleProductOnGoogle: (productId: string) => void;
   /** Rejects with a message if the save fails, so the form can stay open. */
   addProduct: (product: Product) => Promise<void>;
   updateProduct: (product: Product) => Promise<void>;
@@ -154,6 +156,13 @@ export const useAdminStore = create<AdminStoreState>()((set, get) => {
       if (!product) return;
       previewProduct({ ...product, isPublished: !product.isPublished });
       saveProductPublished(productId, !product.isPublished).catch(report);
+    },
+
+    toggleProductOnGoogle: (productId) => {
+      const product = get().products.find((p) => p.id === productId);
+      if (!product) return;
+      previewProduct({ ...product, onGoogle: !product.onGoogle });
+      saveProductOnGoogle(productId, !product.onGoogle).catch(report);
     },
 
     addProduct: (product) => saveProduct(product),

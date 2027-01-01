@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { AlertTriangle, BadgeCheck, Check, ChevronDown, Eye, EyeOff, ImagePlus, Package, Pencil, Plus, Search, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Check, ChevronDown, Eye, EyeOff, Globe, ImagePlus, Package, Pencil, Plus, Search, X } from "lucide-react";
 import { motion } from "motion/react";
 import { DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
 import { NIGERIAN_STATES, stateName } from "@/lib/constants/nigeria-states";
@@ -14,6 +14,8 @@ import { CATEGORIES } from "@/lib/constants/store";
 import { AUDIENCE_LABEL, AUDIENCE_OPTIONS, categoryAudience, productAudience } from "@/lib/utils/audience";
 import { getProductTotalStock } from "@/lib/utils/catalog";
 import { MAX_PRODUCT_COLORS } from "@/lib/products/color-limit";
+import { descriptionProblem, MIN_DESCRIPTION } from "@/lib/products/description";
+import { isOnGoogle } from "@/lib/seo/structured-data";
 import { MAX_PRODUCT_IMAGES, uploadProductImages, type UploadPurpose } from "@/lib/cloudinary/upload";
 import { nextRandomStock } from "@/lib/products/random-stock";
 import { detectClothColor } from "@/lib/products/detect-color";
@@ -54,6 +56,8 @@ interface AdminProductsPanelProps {
   imagePurpose?: UploadPurpose;
   /** Admin only: approve or reject a seller's product. */
   onReviewProduct?: (productId: string, decision: "approved" | "rejected") => void | Promise<void>;
+  /** Admin only: lets Google list a live product's page, or takes it off. */
+  onToggleGoogle?: (productId: string) => void;
   /** Seller dashboard only: the seller's discount settings. Hides the discount choice when off. */
   sellerDiscount?: SellerDiscountSetting;
   /** Opens with the empty "Add a product" form showing. */
@@ -63,13 +67,14 @@ interface AdminProductsPanelProps {
 /** A size and color with this many or fewer left counts as low stock. */
 const LOW_STOCK = 2;
 
-type StockView = "all" | "published" | "low" | "pending" | "unlabelled";
+type StockView = "all" | "published" | "low" | "pending" | "unlabelled" | "offGoogle";
 
 function matchesView(product: Product, view: StockView): boolean {
   if (view === "published") return product.isPublished;
   if (view === "low") return product.variants.some((v) => v.stock <= LOW_STOCK);
   if (view === "pending") return product.reviewStatus === "pending";
   if (view === "unlabelled") return !productAudience(product);
+  if (view === "offGoogle") return product.isPublished && !isOnGoogle(product);
   return true;
 }
 
@@ -207,6 +212,7 @@ const EMPTY_DRAFT: ProductDraft = {
 const inputClass =
   "mt-1 h-10 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none";
 const labelClass = "block text-xs font-semibold text-[#111111]";
+const tipClass = "mt-1.5 text-xs leading-relaxed text-[#5D5952]";
 
 function randomKey() {
   return Math.random().toString(36).slice(2, 10);
@@ -285,6 +291,7 @@ export function AdminProductsPanel({
   sellerMode = false,
   imagePurpose = "product",
   onReviewProduct,
+  onToggleGoogle,
   sellerDiscount,
   startAdding = false,
 }: AdminProductsPanelProps) {
@@ -375,6 +382,8 @@ export function AdminProductsPanel({
   const isEditing = formState?.mode === "edit";
   const editedProduct = formState?.mode === "edit" ? formState.product : null;
   const picksState = !sellerMode && !editedProduct?.sellerId;
+  // Waiting for review or rejected: only Approve puts it in the shop.
+  const needsApproval = !!editedProduct?.reviewStatus && editedProduct.reviewStatus !== "approved";
 
   useEffect(() => {
     if (formState) {
@@ -399,6 +408,7 @@ export function AdminProductsPanel({
   }
 
   const unlabelledCount = countView("unlabelled");
+  const offGoogleCount = countView("offGoogle");
 
   function toggleView(target: StockView) {
     setView((current) => (current === target ? "all" : target));
@@ -639,6 +649,12 @@ export function AdminProductsPanel({
       setSaveError("Choose the state this item is in.");
       return;
     }
+    // Only new products: an older one must still be editable with the description it has.
+    const problem = sellerMode && formState.mode === "add" ? descriptionProblem(draft.description) : null;
+    if (problem) {
+      setSaveError(problem);
+      return;
+    }
     const priceNum = Number(draft.priceNaira);
     if (!Number.isFinite(priceNum) || priceNum < 500) {
       setSaveError("Price must be at least ₦500.");
@@ -747,8 +763,7 @@ export function AdminProductsPanel({
             .replace(/[^a-z0-9]+/g, "-")
             .replace(/(^-|-$)/g, "")}-${suffix}`,
       name,
-      description:
-        draft.description.trim() || "Curated piece from 9ja Boutique Stores.",
+      description: draft.description.trim(),
       category,
       audience,
       ...(picksState ? { state: draft.state } : {}),
@@ -813,7 +828,7 @@ export function AdminProductsPanel({
           <DashStat
             label="Awaiting review"
             value={countView("pending")}
-            hint={sellerMode ? "Being checked by the store" : "Seller products to approve"}
+            hint={sellerMode ? "Being checked by the store" : "Products to approve"}
             icon={BadgeCheck}
             tone={sellerMode ? "plain" : "attention"}
             selected={view === "pending"}
@@ -907,6 +922,25 @@ export function AdminProductsPanel({
           </button>
         </div>
       )}
+      {onToggleGoogle && (offGoogleCount > 0 || view === "offGoogle") && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#CBE9DD] bg-[#EFFAF5] p-4 text-[#0B3D2E] sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-bold">
+              {offGoogleCount === 0 ? "Every live product is on Google" : `${offGoogleCount} live ${offGoogleCount === 1 ? "product is" : "products are"} not on Google`}
+            </p>
+            <p className="mt-0.5 text-xs">
+              Check the name, photos and description, then tap “Show on Google”. Shoppers can buy these products either way.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => toggleView("offGoogle")}
+            className="h-10 shrink-0 rounded-full bg-brand px-5 text-xs font-semibold text-white transition hover:bg-brand-hover"
+          >
+            {view === "offGoogle" ? "Show all products" : "Not on Google"}
+          </button>
+        </div>
+      )}
       {labelError && (
         <p role="alert" className="text-xs text-red-700">
           {labelError}
@@ -929,15 +963,20 @@ export function AdminProductsPanel({
           {/* Basic details */}
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className={labelClass}>Product Name *</label>
+              <label htmlFor="product-name" className={labelClass}>Product Name *</label>
               <input
+                id="product-name"
+                aria-describedby="product-name-tip"
                 type="text"
                 required
                 value={draft.name}
                 onChange={(e) => patchDraft({ name: e.target.value })}
-                placeholder="e.g. Silk Pleated Midi Skirt"
+                placeholder="e.g. Men's black chinos trousers"
                 className={inputClass}
               />
+              <p id="product-name-tip" className={tipClass}>
+                Use the words buyers search for: who it is for, the colour and what it is. Write “Men’s black chinos trousers”, not “Trouser”. Check the spelling.
+              </p>
             </div>
 
             <div>
@@ -1156,14 +1195,20 @@ export function AdminProductsPanel({
             </div>
 
             <div className="sm:col-span-3">
-              <label className={labelClass}>Description</label>
+              <label htmlFor="product-description" className={labelClass}>Description{sellerMode && !isEditing ? " *" : ""}</label>
               <textarea
+                id="product-description"
+                aria-describedby="product-description-tip"
                 rows={3}
                 value={draft.description}
                 onChange={(e) => patchDraft({ description: e.target.value })}
-                placeholder="Fabric, fit, and styling details..."
+                placeholder="e.g. Soft cotton chinos in black, slim fit with two back pockets. Good for work or church."
                 className="mt-1 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 py-2 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
               />
+              <p id="product-description-tip" className={tipClass}>
+                Say the material, colour, fit and when to wear it. This helps buyers decide and helps Google show your product.
+                {sellerMode && !isEditing ? ` At least ${MIN_DESCRIPTION} characters.` : ""}
+              </p>
             </div>
 
             {!sellerMode && (
@@ -1174,7 +1219,7 @@ export function AdminProductsPanel({
                   ["featured", "Featured"],
                   ["isNewArrival", "New arrival"],
                 ] as const
-              ).map(([key, label]) => (
+              ).filter(([key]) => key !== "isPublished" || !needsApproval).map(([key, label]) => (
                 <label
                   key={key}
                   className="inline-flex items-center gap-2 text-xs font-semibold text-[#111111]"
@@ -1676,7 +1721,8 @@ export function AdminProductsPanel({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {(!sellerMode || product.reviewStatus === "approved") && (
+                  {/* A product waiting for review goes live with Approve, so its review label always matches. */}
+                  {(product.reviewStatus === "approved" || (!sellerMode && !product.reviewStatus)) && (
                   <button
                     type="button"
                     onClick={() => onTogglePublished(product.id)}
@@ -1700,7 +1746,24 @@ export function AdminProductsPanel({
                   </button>
                   )}
 
-                  {onReviewProduct && product.reviewStatus === "pending" && (
+                  {onToggleGoogle && product.isPublished && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleGoogle(product.id)}
+                      aria-pressed={isOnGoogle(product)}
+                      title={isOnGoogle(product) ? "Tap to take this product off Google" : undefined}
+                      className={`inline-flex items-center gap-1.5 h-10 rounded-full border px-3 text-xs font-semibold transition ${
+                        isOnGoogle(product)
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : "border-[#DED9D0] text-[#111111] hover:border-[#0F7A56]"
+                      }`}
+                    >
+                      <Globe className="h-3.5 w-3.5" aria-hidden />
+                      {isOnGoogle(product) ? "On Google" : "Show on Google"}
+                    </button>
+                  )}
+
+                  {onReviewProduct && (product.reviewStatus === "pending" || product.reviewStatus === "rejected") && (
                     <>
                       <button
                         type="button"
@@ -1710,14 +1773,16 @@ export function AdminProductsPanel({
                         <Check className="h-3.5 w-3.5" />
                         Approve
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onReviewProduct(product.id, "rejected")}
-                        className="inline-flex items-center gap-1.5 h-10 rounded-full border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:border-red-400"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                        Reject
-                      </button>
+                      {product.reviewStatus === "pending" && (
+                        <button
+                          type="button"
+                          onClick={() => onReviewProduct(product.id, "rejected")}
+                          className="inline-flex items-center gap-1.5 h-10 rounded-full border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:border-red-400"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          Reject
+                        </button>
+                      )}
                     </>
                   )}
 

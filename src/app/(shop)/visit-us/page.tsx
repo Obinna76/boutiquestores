@@ -18,6 +18,7 @@ import { buildWhatsAppUrl } from "@/lib/utils/whatsapp";
 export const metadata: Metadata = {
   title: "Visit Us — Lagos & Enugu",
   description: `Visit ${STORE_INFO.name} at ${STORE_INFO.address.full}. Open Monday to Saturday, 8:00 AM – 4:00 PM.`,
+  alternates: { canonical: "/visit-us" },
 };
 
 export default function VisitUsPage() {

@@ -6,6 +6,7 @@ import { STORE_INFO } from "@/lib/constants/store";
 export const metadata: Metadata = {
   title: "Terms of Use",
   description: `The terms for shopping with ${STORE_INFO.name} online.`,
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {

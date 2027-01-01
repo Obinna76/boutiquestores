@@ -4,6 +4,7 @@ import { getPublishedProducts } from "@/lib/data/products";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { CATEGORY_TONES } from "@/lib/constants/category-tones";
 import { CATEGORIES } from "@/lib/constants/store";
+import { shopCategoryHref } from "@/lib/utils/audience";
 import type { Product } from "@/types/store";
 
 const PER_CATEGORY_LIMIT = 6;
@@ -42,7 +43,7 @@ export async function NewArrivalsSection() {
                     {category.name}
                   </h3>
                   <Link
-                    href={`/shop?category=${category.slug}`}
+                    href={shopCategoryHref(category.slug)}
                     aria-label={`See all ${category.name}`}
                     className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${tone.button}`}
                   >

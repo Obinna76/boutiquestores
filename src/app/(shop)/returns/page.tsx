@@ -5,6 +5,7 @@ import { STORE_INFO } from "@/lib/constants/store";
 export const metadata: Metadata = {
   title: "Returns and Refunds",
   description: `How returns, cancellations and refunds work at ${STORE_INFO.name}.`,
+  alternates: { canonical: "/returns" },
 };
 
 export default function ReturnsPage() {

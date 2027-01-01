@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Offers",
   description: `Current offers and promotions from ${STORE_INFO.name}.`,
+  alternates: { canonical: "/offers" },
 };
 
 /** Every promotion live on the storefront right now, newest first. Each offer has its own shareable page. */

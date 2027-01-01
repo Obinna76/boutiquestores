@@ -179,6 +179,11 @@ export async function saveProductPublished(productId: string, isPublished: boole
   await writeProduct(productId, (ref, updatedAt) => updateDoc(ref, { isPublished, updatedAt }));
 }
 
+/** Lets search engines list a product's page, or takes it off. */
+export async function saveProductOnGoogle(productId: string, onGoogle: boolean): Promise<void> {
+  await writeProduct(productId, (ref, updatedAt) => updateDoc(ref, { onGoogle, updatedAt }));
+}
+
 /** Sets who a product is for or its type, leaving everything else as it is. */
 export async function saveProductLabels(productId: string, labels: ProductLabels): Promise<void> {
   await writeProduct(productId, (ref, updatedAt) => updateDoc(ref, { ...labels, updatedAt }));

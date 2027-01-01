@@ -4,7 +4,7 @@ import { SearchX, X } from "lucide-react";
 import { CATEGORIES } from "@/lib/constants/store";
 import { stateName } from "@/lib/constants/nigeria-states";
 import { filterAndSortProducts, getUniqueColors, getUniqueSizes, type CatalogSortOption } from "@/lib/utils/catalog";
-import { audienceTabs, categoryAudience, listingTitle, type ShopAudience } from "@/lib/utils/audience";
+import { audienceTabs, categoryAudience, listingTitle, shopCategoryHref, type ShopAudience } from "@/lib/utils/audience";
 import { typesForCategory } from "@/lib/constants/product-types";
 import type { CategorySlug, Product, ProductType } from "@/types/store";
 import { AudienceTabs } from "@/components/shop/AudienceTabs";
@@ -157,6 +157,7 @@ function shopHref(filters: ShopFilters): string {
   if (filters.inStockOnly) params.set("stock", "1");
   if (filters.sort !== "featured") params.set("sort", filters.sort);
   const query = params.toString();
+  if (filters.category !== "all" && params.size === 1) return shopCategoryHref(filters.category);
   return query ? `/shop?${query}` : "/shop";
 }
 

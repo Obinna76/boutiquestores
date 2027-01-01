@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { CategoryTiles } from "@/components/home/CategoryTiles";
 import { NewArrivalsSection } from "@/components/home/NewArrivalsSection";
 import { CollectionBanner } from "@/components/home/CollectionBanner";
@@ -7,6 +8,8 @@ import { ShopPromoCard } from "@/components/shop/ShopPromoCard";
 import { ShopsStrip } from "@/components/home/ShopsStrip";
 
 export const revalidate = 1800;
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   return (

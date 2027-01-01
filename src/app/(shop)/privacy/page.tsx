@@ -5,6 +5,7 @@ import { STORE_INFO } from "@/lib/constants/store";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: `How ${STORE_INFO.name} collects, uses and protects your personal information.`,
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {

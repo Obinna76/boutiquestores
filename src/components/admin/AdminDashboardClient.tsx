@@ -40,6 +40,7 @@ export function AdminDashboardClient() {
   const settingsLoaded = useAdminStore((s) => s.settingsLoaded);
   const updateVariantStock = useAdminStore((s) => s.updateVariantStock);
   const toggleProductPublished = useAdminStore((s) => s.toggleProductPublished);
+  const toggleProductOnGoogle = useAdminStore((s) => s.toggleProductOnGoogle);
   const addProduct = useAdminStore((s) => s.addProduct);
   const updateProduct = useAdminStore((s) => s.updateProduct);
   const updateSettings = useAdminStore((s) => s.updateSettings);
@@ -85,7 +86,7 @@ export function AdminDashboardClient() {
 
         {tab === "products" && (
           <div className="space-y-6">
-            <PageHead title="Products" subtitle="Stock, prices and seller products waiting for your review." />
+            <PageHead title="Products" subtitle="Stock, prices and products waiting for your review." />
             {productsLoaded ? (
               <AdminProductsPanel
                 products={products}
@@ -93,6 +94,7 @@ export function AdminDashboardClient() {
                 onLabelProduct={saveProductLabels}
                 onUpdateVariantStock={updateVariantStock}
                 onTogglePublished={toggleProductPublished}
+                onToggleGoogle={toggleProductOnGoogle}
                 onAddProduct={addProduct}
                 onUpdateProduct={updateProduct}
                 sellerDiscount={settings.discount}

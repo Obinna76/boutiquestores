@@ -6,7 +6,7 @@ import { useEffect, useMemo } from "react";
 import { ClipboardList, Package, Plus, ShoppingBag } from "lucide-react";
 import { getClientAuth } from "@/lib/firebase/client";
 import { useAdminStore } from "@/lib/store/admin-store";
-import { saveProductLabels } from "@/lib/data/admin-sync";
+import { saveProductLabels, saveProductReview } from "@/lib/data/admin-sync";
 import { isReadyToPack } from "@/lib/sellers/order-readiness";
 import { formatNaira } from "@/lib/utils/currency";
 import { AdminProductsPanel } from "@/components/admin/AdminProductsPanel";
@@ -55,6 +55,7 @@ export function StoreShopDashboard() {
   const updateProduct = useAdminStore((s) => s.updateProduct);
   const updateVariantStock = useAdminStore((s) => s.updateVariantStock);
   const toggleProductPublished = useAdminStore((s) => s.toggleProductPublished);
+  const toggleProductOnGoogle = useAdminStore((s) => s.toggleProductOnGoogle);
   const productsLoaded = useAdminStore((s) => s.productsLoaded);
   const params = useSearchParams();
   const tab = TABS.find((t) => t.id === params.get("tab"))?.id ?? "overview";
@@ -145,9 +146,11 @@ export function StoreShopDashboard() {
         (productsLoaded ? (
           <AdminProductsPanel
             products={storeProducts}
+            onReviewProduct={saveProductReview}
             onLabelProduct={saveProductLabels}
             onUpdateVariantStock={updateVariantStock}
             onTogglePublished={toggleProductPublished}
+            onToggleGoogle={toggleProductOnGoogle}
             onAddProduct={addProduct}
             onUpdateProduct={updateProduct}
             sellerDiscount={settings.discount}

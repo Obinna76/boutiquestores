@@ -6,6 +6,7 @@ import { PRODUCT_TYPE_SLUGS, typesForCategory } from "@/lib/constants/product-ty
 import type { CategorySlug, Product, ProductLabels, ProductType } from "@/types/store";
 import { getSellerById } from "@/lib/sellers/sellers";
 import { MAX_PRODUCT_COLORS, countColors } from "@/lib/products/color-limit";
+import { descriptionProblem } from "@/lib/products/description";
 import { discountTagColorSchema } from "@/lib/sellers/schema";
 import { discountedKobo, type DiscountTagColorId } from "@/lib/utils/discount";
 import type { Seller } from "@/types/store";
@@ -171,6 +172,8 @@ export async function listSellerProducts(sellerId: string): Promise<Product[]> {
 export async function createSellerProduct(sellerId: string, input: unknown): Promise<Product> {
   const data = parseInput(input);
   if (!data.id.startsWith("prod-")) throw new SellerProductError("Invalid product ID.", 400);
+  const problem = descriptionProblem(data.description);
+  if (problem) throw new SellerProductError(problem, 400);
   const seller = await getSellerById(sellerId);
   const now = new Date().toISOString();
   const base: SellerProductInput = { ...data };
@@ -215,6 +218,8 @@ export async function updateSellerProduct(sellerId: string, productId: string, i
   const sellerState = seller?.state;
   // Drop the old discount fields; the new ones come from `resolveDiscount`.
   const rest: Product = { ...existing };
+  // A changed product is checked again before search engines may list it.
+  delete rest.onGoogle;
   delete rest.compareAtPriceKobo;
   delete rest.discountMode;
   delete rest.discountPercent;

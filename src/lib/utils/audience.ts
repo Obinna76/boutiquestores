@@ -32,11 +32,16 @@ export function matchesAudience(product: Product, audience: ShopAudience): boole
   return value === audience || value === "unisex";
 }
 
-/** The shop address for a category, narrowed to women or men where the category covers both. */
+/**
+ * The shop address for a category, narrowed to women or men where the category covers both.
+ * A whole category has its own page, /shop/bags, which is the one search engines list.
+ */
 export function shopCategoryHref(category: CategorySlug | "all", audience?: ShopAudience, type?: ProductType): string {
+  const side = categoryAudience(category) ? undefined : audience;
+  if (category !== "all" && !side && !type) return `/shop/${category}`;
   const params = new URLSearchParams();
   if (category !== "all") params.set("category", category);
-  if (audience && !categoryAudience(category)) params.set("for", audience);
+  if (side) params.set("for", side);
   if (type) params.set("type", type);
   const query = params.toString();
   return query ? `/shop?${query}` : "/shop";

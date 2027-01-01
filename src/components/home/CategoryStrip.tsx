@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ChevronDown, MapPin, SlidersHorizontal } from "lucide-react";
 import { CATEGORIES } from "@/lib/constants/store";
+import { shopCategoryHref } from "@/lib/utils/audience";
 import { isNigerianStateId, stateName } from "@/lib/constants/nigeria-states";
 import { ProductFilterPanel, type ColorOption, type ProductFilterValue } from "@/components/shop/ProductFilterPanel";
 import { StateSelectModal } from "@/components/shop/StateSelectModal";
@@ -106,7 +107,7 @@ export function CategoryStrip({ sizes, colors }: CategoryStripProps) {
           return (
             <Link
               key={category.slug}
-              href={`/shop?category=${category.slug}`}
+              href={shopCategoryHref(category.slug)}
               aria-current={isActive ? "page" : undefined}
               className={`${linkBase} ${isActive ? linkActive : linkIdle}`}
             >

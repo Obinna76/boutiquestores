@@ -3,12 +3,14 @@ import { CATEGORIES } from "@/lib/constants/store";
 import { BUSINESS_IS_SEPARATE } from "@/lib/constants/business-site";
 import { SITE_URL } from "@/lib/constants/site";
 import { getPublishedProducts } from "@/lib/data/products";
+import { isOnGoogle } from "@/lib/seo/structured-data";
 import { listApprovedShops } from "@/lib/sellers/shops";
+import { shopCategoryHref } from "@/lib/utils/audience";
 import { listLivePromotions } from "@/lib/promotions/promotions";
 
 export const revalidate = 3600;
 
-/** Public pages only: home, shop, categories, products, shops, offers and the policy pages. */
+/** Public pages only: home, shop, categories, products an admin has put on Google, shops, offers and the policy pages. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   // A sitemap may only list pages on its own address.
@@ -18,7 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: now,
   }));
 
-  const categoryPages = CATEGORIES.map((c) => ({ url: `${SITE_URL}/shop?category=${c.slug}`, lastModified: now }));
+  const categoryPages = CATEGORIES.map((c) => ({ url: `${SITE_URL}${shopCategoryHref(c.slug)}`, lastModified: now }));
 
   const [products, shops, offers] = await Promise.all([
     getPublishedProducts().catch(() => []),
@@ -29,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticPages,
     ...categoryPages,
-    ...products.map((p) => ({
+    ...products.filter(isOnGoogle).map((p) => ({
       url: `${SITE_URL}/shop/product/${p.slug}`,
       lastModified: new Date(p.updatedAt || p.createdAt),
     })),

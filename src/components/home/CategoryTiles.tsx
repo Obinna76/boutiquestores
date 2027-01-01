@@ -4,6 +4,7 @@ import { DashMotion, Stagger, StaggerItem } from "@/components/ui/motion";
 import { optimizedImageUrl } from "@/lib/cloudinary/image";
 import { CATEGORY_TONES } from "@/lib/constants/category-tones";
 import { CATEGORIES } from "@/lib/constants/store";
+import { shopCategoryHref } from "@/lib/utils/audience";
 import { getPublishedProducts } from "@/lib/data/products";
 
 /** An "All items" tile, then one coloured tile per category with a photo of a product in it. Empty categories are left out. */
@@ -13,7 +14,7 @@ export async function CategoryTiles() {
     const image = products.find((p) => p.category === category.slug && p.images[0]?.url)?.images[0];
     const { card, text } = CATEGORY_TONES[category.slug];
     return image
-      ? [{ key: category.slug, name: category.name, href: `/shop?category=${category.slug}`, image, tone: `${card} ${text}` }]
+      ? [{ key: category.slug, name: category.name, href: shopCategoryHref(category.slug), image, tone: `${card} ${text}` }]
       : [];
   });
   if (categoryTiles.length === 0) return null;

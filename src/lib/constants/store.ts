@@ -7,7 +7,7 @@ export const STORE_INFO = {
   name: "9ja Boutique Stores",
   tagline: "Curated fashion, shoes, bags & accessories across Nigeria.",
   description:
-    "9ja Boutique Stores is a Unisex fashion boutique with its head office at Alaba Market, Lagos, and a branch at Ogbete Main Market, Enugu. Shop women's wear, men's wear, shoes, bags, and accessories online, with delivery to every state in Nigeria.",
+    "9ja Boutique Stores is an online fashion marketplace for Nigeria. Shop women's wear, men's wear, shoes, bags and accessories from different boutiques, with delivery to every state. Visit us at Alaba Market, Lagos (head office) or Ogbete Main Market, Enugu.",
   address: {
     street: "Alaba Market",
     city: "Lagos",

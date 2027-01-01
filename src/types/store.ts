@@ -83,6 +83,8 @@ export interface Product {
   sellerId?: string;
   /** Seller products stay hidden until an admin approves them. */
   reviewStatus?: ProductReviewStatus;
+  /** Search engines may list the product's page. Only an admin switches it on. Missing means off. */
+  onGoogle?: boolean;
 }
 
 export type ProductReviewStatus = "pending" | "approved" | "rejected";
