@@ -35,10 +35,10 @@ export const metadata: Metadata = {
     description: STORE_INFO.description,
     images: [
       {
-        url: "/images/share-boutique-stores.jpg",
+        url: "/images/share/home-1200x630.jpg",
         width: 1200,
         height: 630,
-        alt: `${STORE_INFO.name} logo`,
+        alt: `${STORE_INFO.name}: shop fashion anywhere in Nigeria`,
       },
     ],
   },
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${STORE_INFO.name} — Nigerian Fashion Boutique`,
     description: STORE_INFO.description,
-    images: ["/images/share-boutique-stores.jpg"],
+    images: ["/images/share/home-1200x630.jpg"],
   },
 };
 

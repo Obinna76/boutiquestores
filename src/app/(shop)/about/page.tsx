@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     type: "website",
     title: `About ${STORE_INFO.name}`,
     description: DESCRIPTION,
-    images: ["/images/share-boutique-stores.jpg"],
+    images: ["/images/share/home-1200x630.jpg"],
   },
 };
 
