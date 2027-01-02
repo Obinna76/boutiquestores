@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ChevronRight, ImageIcon, Landmark, Link2, ReceiptText, Shirt, ShieldCheck, Store, Tag } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { DiscountSettingsCard } from "@/components/partner/DiscountSettingsCard";
 import { PayoutAccountCard } from "@/components/partner/PayoutAccountCard";
 import { PayoutHistory } from "@/components/partner/PayoutHistory";
@@ -143,24 +144,20 @@ function sellSummary(seller: Seller): string {
 function SellRangeCard({ seller, onChange }: { seller: Seller; onChange: (seller: Seller) => void }) {
   const [range, setRange] = useState<SellRange>({ sells: seller.sells ?? [], sellsFor: seller.sellsFor ?? [] });
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
   async function save() {
     const check = sellerRangeSchema.safeParse(range);
     if (!check.success) {
-      setMessage({ ok: false, text: check.error.issues[0]?.message ?? "Tick your choices." });
+      setProblem(check.error.issues[0]?.message ?? "Tick your choices.");
       return;
     }
     setBusy(true);
-    setMessage(null);
-    try {
-      onChange(await updateMySellRange(check.data));
-      setMessage({ ok: true, text: "Saved." });
-    } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : "Could not save. Try again." });
-    } finally {
-      setBusy(false);
-    }
+    setProblem(null);
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message: "Adding a product now asks only about these." }, async () =>
+      onChange(await updateMySellRange(check.data)),
+    );
+    setBusy(false);
   }
 
   return (
@@ -170,15 +167,15 @@ function SellRangeCard({ seller, onChange }: { seller: Seller; onChange: (seller
         value={range}
         onChange={(next) => {
           setRange(next);
-          setMessage(null);
+          setProblem(null);
         }}
       />
       <button type="button" onClick={() => void save()} disabled={busy} className={`${primaryButton} mt-5 w-full sm:w-auto`}>
         {busy ? "Saving…" : "Save changes"}
       </button>
-      {message && (
-        <p role={message.ok ? "status" : "alert"} className={`mt-2 text-sm font-semibold ${message.ok ? "text-[#0B5A40]" : "text-red-700"}`}>
-          {message.text}
+      {problem && (
+        <p role="alert" className="mt-2 text-sm font-semibold text-red-700">
+          {problem}
         </p>
       )}
     </Card>
@@ -189,21 +186,16 @@ function SellRangeCard({ seller, onChange }: { seller: Seller; onChange: (seller
 function DiscountRow({ seller, onChange }: { seller: Seller; onChange: (seller: Seller) => void }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const enabled = seller.discount?.enabled ?? false;
   const percent = seller.discount?.percent ?? 20;
 
   async function save(next: boolean, applyToAll?: boolean) {
     setAsking(false);
     setBusy(true);
-    setError(null);
-    try {
-      onChange(await updateMyDiscount({ enabled: next, percent, tagColor: seller.discount?.tagColor ?? DEFAULT_TAG_COLOR, applyToAll }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your discount.");
-    } finally {
-      setBusy(false);
-    }
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message: next ? "Discounts are on." : "Discounts are off." }, async () =>
+      onChange(await updateMyDiscount({ enabled: next, percent, tagColor: seller.discount?.tagColor ?? DEFAULT_TAG_COLOR, applyToAll })),
+    );
+    setBusy(false);
   }
 
   return (
@@ -241,11 +233,6 @@ function DiscountRow({ seller, onChange }: { seller: Seller; onChange: (seller: 
             </button>
           </div>
         </div>
-      )}
-      {error && (
-        <p role="alert" className="px-4 pb-3 text-sm text-rose-800">
-          {error}
-        </p>
       )}
     </li>
   );

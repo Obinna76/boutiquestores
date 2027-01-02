@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import type { CollectionCenterView } from "@/lib/collection/centers";
 import { bucketKeyFor, isWaitingForBucket, lagosDateKey } from "@/lib/collection/schedule";
 import { postAdmin } from "@/lib/collection/admin-client";
@@ -53,7 +54,6 @@ export function AdminCentreBucketPanel({
   const [drafts, setDrafts] = useState<Record<string, { company: string; waybill: string }>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [showHanded, setShowHanded] = useState(false);
 
   const sellerName = useMemo(() => new Map(sellers.map((s) => [s.id, s.businessName])), [sellers]);
@@ -117,8 +117,16 @@ export function AdminCentreBucketPanel({
     const draft = draftFor(bucket.key);
     setBusy(bucket.key);
     setError(null);
-    setNotice(null);
-    try {
+    let message = "";
+    const text = {
+      processing: "Processing…",
+      success: "Done",
+      // Read after the work, when the count is known.
+      get message() {
+        return message;
+      },
+    };
+    await runWithFeedback(text, async () => {
       const result = await postAdmin<{ handed: number }>(handoverPath, {
         originStateId: stateId,
         destState: bucket.destState,
@@ -126,13 +134,10 @@ export function AdminCentreBucketPanel({
         company: draft.company,
         waybillNumber: draft.waybill,
       });
-      setNotice(`${result.handed} package${result.handed === 1 ? "" : "s"} handed to ${draft.company.trim()}. Riders in ${stateName(bucket.destState)} can now accept them.`);
+      message = `${result.handed} package${result.handed === 1 ? "" : "s"} handed to ${draft.company.trim()}. Riders in ${stateName(bucket.destState)} can now accept them.`;
       onHandedOver?.();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not hand the bucket over.");
-    } finally {
-      setBusy(null);
-    }
+    });
+    setBusy(null);
   }
 
   const today = lagosDateKey(new Date());
@@ -158,11 +163,6 @@ export function AdminCentreBucketPanel({
       {error && (
         <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {notice}
         </p>
       )}
 

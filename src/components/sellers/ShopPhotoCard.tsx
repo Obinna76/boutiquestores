@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Camera } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { updateMyShopBanner, updateMyShopPhoto } from "@/lib/sellers/client";
 import { uploadShopFrontImage } from "@/lib/cloudinary/upload";
 import { Card } from "@/components/partner/workspace";
@@ -17,7 +18,6 @@ const BANNERS: Array<{ value: ShopBanner; label: string }> = [
 export function ShopPhotoCard({ seller, onChange }: { seller: Seller; onChange: (seller: Seller) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState<ShopBanner | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
   const banner = seller.shopBanner ?? "default";
@@ -26,29 +26,19 @@ export function ShopPhotoCard({ seller, onChange }: { seller: Seller; onChange: 
     if (value === banner) return;
     setBannerError(null);
     setSaving(value);
-    try {
-      onChange(await updateMyShopBanner(value));
-    } catch (err) {
-      setBannerError(err instanceof Error ? err.message : "Could not save your choice.");
-    } finally {
-      setSaving(null);
-    }
+    await runWithFeedback({ processing: "Saving…", success: "Saved" }, async () => onChange(await updateMyShopBanner(value)));
+    setSaving(null);
   }
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
     setError(null);
-    setSaved(false);
     setBusy(true);
-    try {
+    await runWithFeedback({ processing: "Uploading…", success: "Saved", message: "Your shop photo is updated." }, async () => {
       const image = await uploadShopFrontImage(file, seller.businessName);
       onChange(await updateMyShopPhoto({ publicId: image.publicId, url: image.url, alt: image.alt }));
-      setSaved(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update your shop photo.");
-    } finally {
-      setBusy(false);
-    }
+    });
+    setBusy(false);
   }
 
   return (
@@ -72,11 +62,6 @@ export function ShopPhotoCard({ seller, onChange }: { seller: Seller; onChange: 
           }}
         />
       </label>
-      {saved && (
-        <p role="status" className="mt-2 text-sm font-semibold text-[#0B5A40]">
-          Shop photo updated.
-        </p>
-      )}
       {error && (
         <p role="alert" className="mt-2 text-sm text-rose-800">
           {error}

@@ -1,5 +1,6 @@
 "use client";
 
+import { runWithFeedback, showSuccess } from "@/lib/store/feedback-store";
 import { SITE_URL } from "@/lib/constants/site";
 import { shopLink } from "@/lib/utils/shop-link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -248,16 +249,13 @@ export function AdminPromotionsPanel() {
     const next = { ...draft, bannerEnabled: on };
     setSaving(true);
     setError(null);
-    try {
-      await savePromotion(draft.id, toInput(next));
+    const id = draft.id;
+    await runWithFeedback({ processing: "Saving…", success: "Done", message: on ? "Shown on the storefront." : "Removed from the storefront." }, async () => {
+      await savePromotion(id, toInput(next));
       setDraft(next);
-      setNotice(on ? "Shown on the storefront." : "Removed from the storefront.");
       await reloadList();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update the storefront.");
-    } finally {
-      setSaving(false);
-    }
+    });
+    setSaving(false);
   }
 
   async function save(): Promise<Draft | null> {
@@ -269,7 +267,6 @@ export function AdminPromotionsPanel() {
       const next = { ...draft, id: saved.id };
       setDraft(next);
       setDirty(false);
-      setNotice("Draft saved.");
       await reloadList();
       return next;
     } catch (err) {
@@ -278,6 +275,13 @@ export function AdminPromotionsPanel() {
     } finally {
       setSaving(false);
     }
+  }
+
+  /** The Save button. Other actions save quietly and then report their own result. */
+  async function saveDraft() {
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message: "Draft saved." }, async () => {
+      if (!(await save())) throw new Error("Could not save the draft. Check it and try again.");
+    });
   }
 
   async function handleImage(file: File | undefined) {
@@ -298,12 +302,8 @@ export function AdminPromotionsPanel() {
     const saved = dirty || !draft?.id ? await save() : draft;
     if (!saved?.id) return;
     setError(null);
-    try {
-      await sendTestPromotion(saved.id);
-      setNotice("Test sent to your admin email.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Test failed.");
-    }
+    const id = saved.id;
+    await runWithFeedback({ processing: "Sending…", success: "Sent", message: "Test sent to your admin email." }, () => sendTestPromotion(id));
   }
 
   /** Sends batches until the list is done, or until the admin pauses. Resumable from the last batch. */
@@ -323,7 +323,8 @@ export function AdminPromotionsPanel() {
         setStats(current);
         if (result.done) {
           setStatus("sent");
-          setNotice(`Finished. ${current.sent} sent, ${current.failed} failed.`);
+          // Sending shows its own progress, so that it can be paused; only the end is announced.
+          showSuccess("Sent", `Finished. ${current.sent} sent, ${current.failed} failed.`);
           break;
         }
       }
@@ -357,28 +358,24 @@ export function AdminPromotionsPanel() {
     const saved = dirty || !draft?.id ? await save() : draft;
     if (!saved?.id) return;
     setError(null);
-    try {
-      const next = await publishPost(saved.id, published);
+    const id = saved.id;
+    const message = published ? "Published. It is now on the storefront and the Offers page." : "Unpublished. It has been removed from the storefront.";
+    await runWithFeedback({ processing: "Processing…", success: "Done", message }, async () => {
+      const next = await publishPost(id, published);
       setStatus(next.status);
-      setNotice(
-        published ? "Published. It is now on the storefront and the Offers page." : "Unpublished. It has been removed from the storefront.",
-      );
       await reloadList();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update this post.");
-    }
+    });
   }
 
   async function remove() {
     if (!draft?.id) return;
     if (!window.confirm("Delete this draft? This cannot be undone.")) return;
-    try {
-      await deletePromotion(draft.id);
+    const id = draft.id;
+    await runWithFeedback({ processing: "Deleting…", success: "Deleted", message: "The draft is deleted." }, async () => {
+      await deletePromotion(id);
       setDraft(null);
       await reloadList();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete.");
-    }
+    });
   }
 
   function duplicate() {
@@ -498,7 +495,7 @@ export function AdminPromotionsPanel() {
                 <Trash2 className="h-4 w-4" /> Delete
               </button>
             )}
-            <button type="button" onClick={save} disabled={saving || !dirty} className="h-10 rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#F6FAF8] disabled:opacity-50">
+            <button type="button" onClick={() => void saveDraft()} disabled={saving || !dirty} className="h-10 rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-ink hover:bg-[#F6FAF8] disabled:opacity-50">
               {saving ? "Saving..." : "Save draft"}
             </button>
           </div>

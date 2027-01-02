@@ -42,7 +42,7 @@ function carriedBy(order: Order, riderId: string): boolean {
 export function AdminRiderDetail({ riderId }: { riderId: string }) {
   const router = useRouter();
   const { record: rider, setRecord: setRider, loading, loadError } = useAdminRecord(fetchAdminRiders, riderId);
-  const { busy, error, notice, closeMessage, run } = useProfileAction();
+  const { busy, error, closeMessage, run } = useProfileAction();
   const { payouts, payoutError, paidOut, stillToPay } = usePayeePayouts(riderId);
   const [tab, setTab] = useState<Tab>("overview");
 
@@ -159,7 +159,7 @@ export function AdminRiderDetail({ riderId }: { riderId: string }) {
 
       {tab === "payouts" && <PayoutsCard payouts={payouts} error={payoutError} />}
 
-      <Toast error={error} notice={notice} onClose={closeMessage} />
+      <Toast error={error} onClose={closeMessage} />
     </div>
   );
 }

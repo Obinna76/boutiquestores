@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { useAccountStore } from "@/lib/store/account-store";
 import { describeAuthError, logInWithEmail, sendPasswordReset } from "@/lib/firebase/account";
 import { emailProblem } from "@/lib/validation/email";
@@ -92,14 +93,12 @@ export function BusinessAuthCard({
     event.preventDefault();
     setError(null);
     setBusy(true);
-    try {
-      await sendPasswordReset(email);
-      setNotice(`If an account exists for ${email}, a reset link is on its way.`);
-    } catch (err) {
-      setError(describeAuthError(err));
-    } finally {
-      setBusy(false);
-    }
+    await runWithFeedback({ processing: "Sending…", success: "Sent", message: `If an account exists for ${email}, a reset link is on its way.` }, () =>
+      sendPasswordReset(email).catch((err: unknown) => {
+        throw new Error(describeAuthError(err));
+      }),
+    );
+    setBusy(false);
   }
 
   return (

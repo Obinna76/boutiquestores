@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { STORE_INFO } from "@/lib/constants/store";
 import { SITE_URL } from "@/lib/constants/site";
+import { FeedbackDialog } from "@/components/ui/FeedbackDialog";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -64,6 +65,7 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-surface text-ink antialiased">
         {children}
+        <FeedbackDialog />
       </body>
     </html>
   );

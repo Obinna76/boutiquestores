@@ -35,6 +35,7 @@ function tabPage(role: ProfileRole, params: Params): WorkspacePageInfo | null {
 /** The top bar of a partner page. Null on a workspace's home screen, which greets the person instead. */
 export function workspacePageFor(pathname: string, params: Params): WorkspacePageInfo | null {
   if (pathname === "/sell/dashboard") return tabPage("seller", params);
+  if (pathname === "/sell/products/new") return opened("Add product", "/sell/dashboard?tab=products");
   if (pathname === "/sell/profile") return profilePage("seller", pathname, params);
   if (pathname.startsWith("/sell/orders/")) return opened("Order", "/sell/dashboard?tab=orders");
   if (pathname === "/sell") return { title: "Application" };

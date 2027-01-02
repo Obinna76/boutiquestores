@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Save } from "lucide-react";
+import { Save } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { PageHead } from "@/components/partner/workspace";
 import { STORE_NOTICE_MAX_LENGTH } from "@/lib/constants/store-status";
 import type { StoreSettings } from "@/types/store";
@@ -26,7 +27,6 @@ export function AdminSettingsPanel({
     settings.announcementBanner ?? "",
   );
   const [isOpen, setIsOpen] = useState(settings.isStoreOpen);
-  const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,8 +34,8 @@ export function AdminSettingsPanel({
     event.preventDefault();
     setError(null);
     setSaving(true);
-    try {
-      await onSaveSettings({
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message: "Your settings are saved." }, () =>
+      onSaveSettings({
         // Delivery fees are set on the Delivery Fees tab; keep the stored values as they are.
         enuguDeliveryFeeKobo: settings.enuguDeliveryFeeKobo,
         interstateDeliveryFeeKobo: settings.interstateDeliveryFeeKobo,
@@ -46,14 +46,9 @@ export function AdminSettingsPanel({
         },
         announcementBanner: announcement.trim(),
         isStoreOpen: isOpen,
-      });
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save the settings. Try again.");
-    } finally {
-      setSaving(false);
-    }
+      }),
+    );
+    setSaving(false);
   }
 
   return (
@@ -153,12 +148,6 @@ export function AdminSettingsPanel({
             <Save className="h-3.5 w-3.5" />
             {saving ? "Saving…" : "Save settings"}
           </button>
-          {saved && (
-            <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700">
-              <Check className="h-3.5 w-3.5" />
-              Saved
-            </span>
-          )}
           {error && (
             <p role="alert" className="text-sm text-red-700">
               {error}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { requestBuyerCode } from "@/lib/tracking/order-lookup";
 
 /** Asks for the private code emailed to the buyer, with a button to send it again. */
@@ -16,19 +17,13 @@ export function BuyerCodeField({
   onChange: (value: string) => void;
 }) {
   const [sending, setSending] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
 
   async function send() {
     setSending(true);
-    setMessage(null);
-    try {
-      await requestBuyerCode(orderCode, phone);
-      setMessage("Check your email. The code can take a few minutes to arrive.");
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Could not send your code. Try again.");
-    } finally {
-      setSending(false);
-    }
+    await runWithFeedback({ processing: "Sending…", success: "Sent", message: "Check your email. The code can take a few minutes to arrive." }, () =>
+      requestBuyerCode(orderCode, phone),
+    );
+    setSending(false);
   }
 
   return (
@@ -52,11 +47,6 @@ export function BuyerCodeField({
           {sending ? "Sending…" : "Email me the code"}
         </button>
       </p>
-      {message && (
-        <p role="status" className="mt-1">
-          {message}
-        </p>
-      )}
     </div>
   );
 }

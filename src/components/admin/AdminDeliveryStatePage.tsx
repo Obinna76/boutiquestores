@@ -1,5 +1,6 @@
 "use client";
 
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { adminPath } from "@/lib/utils/admin-path";
 import { DashLoading } from "@/components/ui/motion";
 import { PageHead } from "@/components/partner/workspace";
@@ -57,7 +58,6 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
   const [sellers, setSellers] = useState<Seller[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("buckets");
 
@@ -159,19 +159,14 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
   async function runPackageAction(pkg: DeliveryPackage, action: "out-for-delivery" | "delivered", key: string, done: string) {
     setBusyKey(key);
     setError(null);
-    setNotice(null);
-    try {
+    await runWithFeedback({ processing: "Processing…", success: "Done", message: `${pkg.orderCode} ${done}.` }, async () => {
       if (action === "out-for-delivery") {
         await postAdmin("/api/admin/delivery-packages/out-for-delivery", { orderId: pkg.orderId, sellerId: pkg.sellerId });
       } else {
         await postAdmin(`/api/admin/delivery-packages/${action}`, { orderId: pkg.orderId });
       }
-      setNotice(`${pkg.orderCode} ${done}.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update this package.");
-    } finally {
-      setBusyKey(null);
-    }
+    });
+    setBusyKey(null);
   }
 
   if (loading) return <DashLoading label="Loading delivery" />;
@@ -205,11 +200,6 @@ export function AdminDeliveryStatePage({ stateId }: { stateId: string }) {
       {error && (
         <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {notice}
         </p>
       )}
 

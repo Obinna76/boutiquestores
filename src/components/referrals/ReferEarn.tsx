@@ -19,6 +19,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { DashCard, DashStat } from "@/components/ui/dashboard-cards";
 import { DashLoading, Stagger, StaggerItem } from "@/components/ui/motion";
 import { claimReferralCode, clearReferralCode, fetchMyReferrals, referralLink, referralMessage } from "@/lib/referrals/client";
@@ -320,15 +321,12 @@ function ReferredBy({ data, onClaimed }: { data: MyReferrals; onClaimed: () => v
     event.preventDefault();
     setBusy(true);
     setError(null);
-    try {
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message: "Your referral code is added." }, async () => {
       await claimReferralCode(code);
       clearReferralCode();
       onClaimed();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save the code.");
-    } finally {
-      setBusy(false);
-    }
+    });
+    setBusy(false);
   }
 
   return (

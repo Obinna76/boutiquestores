@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { StateSelect } from "@/components/account/AuthModal";
 import { submitOfficerApplication } from "@/lib/officers/client";
 import { officerApplicationSchema } from "@/lib/officers/schema";
@@ -59,13 +60,8 @@ export function OfficerApplyForm({ onSubmitted }: { onSubmitted: (officer: Colle
       return;
     }
     setBusy(true);
-    try {
-      onSubmitted(await submitOfficerApplication(parsed.data));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send your application.");
-    } finally {
-      setBusy(false);
-    }
+    await runWithFeedback({ processing: "Sending your application…", success: "Application sent", message: "We will contact you once it is reviewed." }, async () => onSubmitted(await submitOfficerApplication(parsed.data)));
+    setBusy(false);
   }
 
   return (

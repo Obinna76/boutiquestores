@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { BuyerCodeField } from "@/components/tracking/BuyerCodeField";
 import { BuyerCodeNeeded, fetchPublicBanks, submitRefundDetails, type PublicBank } from "@/lib/tracking/order-lookup";
 import { formatNaira } from "@/lib/utils/currency";
@@ -83,27 +84,32 @@ function RefundForm({
     }
     setBusy(true);
     setError(null);
-    try {
-      onSent(
-        await submitRefundDetails({
-          orderCode,
-          phone,
-          refundId: refund.id,
-          bankCode,
-          bankName,
-          accountNumber,
-          buyerCode: code || undefined,
-        }),
-      );
-    } catch (err) {
-      // The first time, the code box says what is needed, so no error is shown.
-      if (err instanceof BuyerCodeNeeded) setAskCode(true);
-      if (askCode || !(err instanceof BuyerCodeNeeded)) {
-        setError(err instanceof Error ? err.message : "Could not send your bank details.");
-      }
-    } finally {
-      setBusy(false);
-    }
+    await runWithFeedback(
+      {
+        processing: "Sending…",
+        success: "Sent",
+        message: "We have your bank details for the refund.",
+        // The first time, the code box says what is needed, so no error is shown.
+        ignore: (err) => {
+          if (!(err instanceof BuyerCodeNeeded)) return false;
+          setAskCode(true);
+          return !askCode;
+        },
+      },
+      async () =>
+        onSent(
+          await submitRefundDetails({
+            orderCode,
+            phone,
+            refundId: refund.id,
+            bankCode,
+            bankName,
+            accountNumber,
+            buyerCode: code || undefined,
+          }),
+        ),
+    );
+    setBusy(false);
   }
 
   return (

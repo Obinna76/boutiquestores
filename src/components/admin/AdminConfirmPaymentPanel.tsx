@@ -1,5 +1,6 @@
 "use client";
 
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { adminPath } from "@/lib/utils/admin-path";
 import Link from "next/link";
 import { Clock, Wallet } from "lucide-react";
@@ -26,7 +27,9 @@ export function AdminConfirmPaymentPanel({ orders }: { orders: Order[] }) {
 
   function cancel(order: Order) {
     if (!window.confirm(`Cancel order ${order.orderCode}? Its items go back on sale. Do this only if the money has not arrived.`)) return;
-    pushTrackingCheckpoint({ orderId: order.id, status: "cancelled", location: "9ja Boutique Stores", note: "Payment was not received." });
+    void runWithFeedback({ processing: "Processing…", success: "Done", message: `Order ${order.orderCode} is cancelled.` }, () =>
+      pushTrackingCheckpoint({ orderId: order.id, status: "cancelled", location: "9ja Boutique Stores", note: "Payment was not received." }),
+    );
   }
 
   const awaiting = useMemo(
@@ -75,7 +78,7 @@ export function AdminConfirmPaymentPanel({ orders }: { orders: Order[] }) {
                     Cancel order
                   </button>
                 )}
-                <button type="button" onClick={() => updatePaymentStatus(order.id, "paid")} className={`${primaryButton} flex-1 sm:flex-none`}>
+                <button type="button" onClick={() => void runWithFeedback({ processing: "Processing…", success: "Done", message: `Payment confirmed for ${order.orderCode}.` }, () => updatePaymentStatus(order.id, "paid"))} className={`${primaryButton} flex-1 sm:flex-none`}>
                   Confirm payment
                 </button>
               </div>

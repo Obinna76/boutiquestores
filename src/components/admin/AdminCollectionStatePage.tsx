@@ -1,5 +1,6 @@
 "use client";
 
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { adminPath } from "@/lib/utils/admin-path";
 import { DashLoading } from "@/components/ui/motion";
 import { PageHead } from "@/components/partner/workspace";
@@ -46,7 +47,6 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savedFee, setSavedFee] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("confirm");
   const [dayDraft, setDayDraft] = useState<number[] | null>(null);
@@ -92,17 +92,12 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
     }
     setBusyId("fee");
     setError(null);
-    try {
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message: "The delivery fee is saved." }, async () => {
       await patchAdmin(`/api/admin/collection-centers/${encodeURIComponent(center.stateId)}`, { deliveryFeeNaira: parsed });
       setCenter({ ...center, deliveryFeeKobo: parsed === null ? null : Math.round(parsed * 100) });
       setDraft(null);
-      setSavedFee(true);
-      setTimeout(() => setSavedFee(false), 1800);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save the fee.");
-    } finally {
-      setBusyId(null);
-    }
+    });
+    setBusyId(null);
   }
 
   async function saveDeliveryDays() {
@@ -114,29 +109,23 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
     }
     setBusyId("days");
     setError(null);
-    try {
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message: "The delivery days are saved." }, async () => {
       await patchAdmin(`/api/admin/collection-centers/${encodeURIComponent(center.stateId)}/delivery-days`, { days });
       setCenter({ ...center, deliveryDays: [...days].sort((a, b) => a - b) });
       setDayDraft(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save the delivery days.");
-    } finally {
-      setBusyId(null);
-    }
+    });
+    setBusyId(null);
   }
 
   async function confirmCollected(goods: AwaitingGoods) {
     const key = `${goods.orderId}:${goods.sellerId}`;
     setBusyId(key);
     setError(null);
-    try {
-      await patchAdmin(`/api/admin/orders/${encodeURIComponent(goods.orderId)}/collection`, { sellerId: goods.sellerId });
-      // Orders are subscribed in realtime, so confirmed goods leave this list on their own.
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not confirm collection.");
-    } finally {
-      setBusyId(null);
-    }
+    // Orders are subscribed in realtime, so confirmed goods leave this list on their own.
+    await runWithFeedback({ processing: "Confirming…", success: "Done", message: "The goods are confirmed at the centre." }, () =>
+      patchAdmin(`/api/admin/orders/${encodeURIComponent(goods.orderId)}/collection`, { sellerId: goods.sellerId }),
+    );
+    setBusyId(null);
   }
 
   if (loading) return <DashLoading label="Loading collection centre" />;
@@ -237,7 +226,7 @@ export function AdminCollectionStatePage({ stateId }: { stateId: string }) {
           disabled={busyId === "fee" || !changed}
           className="inline-flex items-center justify-center rounded-full bg-brand px-4 h-10 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-40"
         >
-          {busyId === "fee" ? "Saving…" : savedFee ? "Saved" : "Save"}
+          {busyId === "fee" ? "Saving…" : "Save"}
         </button>
       </div>
 

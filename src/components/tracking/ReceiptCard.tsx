@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PackageCheck } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { BuyerCodeField } from "@/components/tracking/BuyerCodeField";
 import { BuyerCodeNeeded, confirmOrderReceived } from "@/lib/tracking/order-lookup";
 import type { Order } from "@/types/store";
@@ -25,16 +26,21 @@ export function ReceiptCard({ order, onConfirmed }: { order: Order; onConfirmed:
   async function handleConfirm() {
     setConfirming(true);
     setError(null);
-    try {
-      onConfirmed(await confirmOrderReceived(order.orderCode, order.customer.phone, code || undefined));
-    } catch (err) {
-      // The first time, the code box says what is needed, so no error is shown.
-      if (err instanceof BuyerCodeNeeded) setAskCode(true);
-      if (askCode || !(err instanceof BuyerCodeNeeded)) {
-        setError(err instanceof Error ? err.message : "Could not confirm receipt.");
-      }
-      setConfirming(false);
-    }
+    const worked = await runWithFeedback(
+      {
+        processing: "Processing…",
+        success: "Done",
+        message: "Thank you for confirming your order arrived.",
+        // The first time, the code box says what is needed, so no error is shown.
+        ignore: (err) => {
+          if (!(err instanceof BuyerCodeNeeded)) return false;
+          setAskCode(true);
+          return !askCode;
+        },
+      },
+      async () => onConfirmed(await confirmOrderReceived(order.orderCode, order.customer.phone, code || undefined)),
+    );
+    if (!worked) setConfirming(false);
   }
 
   return (

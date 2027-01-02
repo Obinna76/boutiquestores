@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Lock, UserRound } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
 import { useAccountStore } from "@/lib/store/account-store";
 import { fetchMyRider, updateMyRider } from "@/lib/riders/client";
@@ -140,10 +141,8 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const closeToast = useCallback(() => {
     setError(null);
-    setNotice(null);
   }, []);
 
   useEffect(() => {
@@ -195,17 +194,12 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    setNotice(null);
-    try {
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message: "Your profile is saved." }, async () => {
       const saved = await saveRecord(role, values);
       setRecord(saved);
       setValues(describe(role, saved).values);
-      setNotice("Your profile is saved.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your profile.");
-    } finally {
-      setBusy(false);
-    }
+    });
+    setBusy(false);
   }
 
   const payee = role === "collection" ? null : (record as Rider | Seller);
@@ -266,7 +260,7 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
   return (
     <div className="space-y-6">
       {payee && <PayoutAccountPrompt bank={payee.bank} onSaved={onBankSaved} />}
-      <Toast error={error} notice={notice} onClose={closeToast} />
+      <Toast error={error} onClose={closeToast} />
       {role === "seller" ? (
         <SellerProfile seller={record as Seller} onChange={setRecord} detailsForm={detailsForm} storeCard={storeCard} />
       ) : (

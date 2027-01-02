@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { StateSelect } from "@/components/account/AuthModal";
 import { submitRiderApplication } from "@/lib/riders/client";
 import { riderApplicationSchema, RIDER_VEHICLES } from "@/lib/riders/schema";
@@ -71,13 +72,8 @@ export function RiderApplyForm({ onSubmitted }: { onSubmitted: (rider: Rider) =>
       return;
     }
     setBusy(true);
-    try {
-      onSubmitted(await submitRiderApplication(parsed.data));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send your application.");
-    } finally {
-      setBusy(false);
-    }
+    await runWithFeedback({ processing: "Sending your application…", success: "Application sent", message: "We will contact you once it is reviewed." }, async () => onSubmitted(await submitRiderApplication(parsed.data)));
+    setBusy(false);
   }
 
   return (

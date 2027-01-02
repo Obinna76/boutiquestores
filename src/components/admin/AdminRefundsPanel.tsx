@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { fetchAdminSellers, setAdminRefundAction } from "@/lib/sellers/client";
 import { formatNaira } from "@/lib/utils/currency";
 import type { Order, OrderRefund, Seller } from "@/types/store";
@@ -47,13 +48,9 @@ export function AdminRefundsPanel({ orders }: { orders: Order[] }) {
   async function act(row: RefundRow, action: "approve" | "reject" | "mark_refunded") {
     setBusyId(row.refund.id);
     setError(null);
-    try {
-      await setAdminRefundAction(row.order.id, row.refund.id, action);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update this refund.");
-    } finally {
-      setBusyId(null);
-    }
+    const message = action === "approve" ? "Refund approved." : action === "reject" ? "Refund rejected." : "Marked as refunded.";
+    await runWithFeedback({ processing: "Processing…", success: "Done", message }, () => setAdminRefundAction(row.order.id, row.refund.id, action));
+    setBusyId(null);
   }
 
   if (rows.length === 0) return null;

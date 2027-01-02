@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { BankAccountFields } from "@/components/partner/BankAccountFields";
 import { PartnerCard } from "@/components/partner/ui";
 import { fetchBankOptions, savePayoutBank, type PaystackBankOption } from "@/lib/sellers/client";
@@ -21,7 +22,6 @@ export function PayoutAccountCard({ bank, onSaved }: Props) {
   const [verifiedName, setVerifiedName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     fetchBankOptions()
@@ -37,16 +37,10 @@ export function PayoutAccountCard({ bank, onSaved }: Props) {
     if (!canSave) return;
     setBusy(true);
     setError(null);
-    setNotice(null);
-    try {
-      const saved = await savePayoutBank(bankCode, accountNumber);
-      setNotice(`Payouts will go to ${saved.accountName} at ${saved.bankName}.`);
-      onSaved(saved);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your account.");
-    } finally {
-      setBusy(false);
-    }
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message: "Your payout account is saved." }, async () =>
+      onSaved(await savePayoutBank(bankCode, accountNumber)),
+    );
+    setBusy(false);
   }
 
   return (
@@ -72,7 +66,6 @@ export function PayoutAccountCard({ bank, onSaved }: Props) {
         />
 
         {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
-        {notice && <p className="text-xs font-semibold text-green-700">{notice}</p>}
 
         <div className="flex justify-end">
           <button

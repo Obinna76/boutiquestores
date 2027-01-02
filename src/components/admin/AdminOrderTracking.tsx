@@ -1,5 +1,6 @@
 "use client";
 
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { shopLink } from "@/lib/utils/shop-link";
 import { OrderStatusPill } from "@/components/ui/OrderStatusPill";
 import { useState } from "react";
@@ -27,7 +28,7 @@ import type {
 
 interface AdminOrderTrackingProps {
   order: Order;
-  onUpdatePaymentStatus: (orderId: string, status: PaymentStatus) => void;
+  onUpdatePaymentStatus: (orderId: string, status: PaymentStatus) => Promise<void>;
   onPushTrackingUpdate: (params: {
     orderId: string;
     status: TrackingStatus;
@@ -35,12 +36,12 @@ interface AdminOrderTrackingProps {
     note?: string;
     estimatedDelivery?: string;
     carrierInfo?: CarrierInfo;
-  }) => void;
+  }) => Promise<void>;
   onHandToTransport: (params: {
     orderId: string;
     carrierInfo: CarrierInfo;
     inTransitLocation: string;
-  }) => void;
+  }) => Promise<void>;
 }
 
 const LOCATION_PRESETS = [
@@ -86,7 +87,6 @@ export function AdminOrderTracking({
   const [courierName, setCourierName] = useState(order.carrierInfo?.courierName ?? "");
   const [waybillNumber, setWaybillNumber] = useState(order.carrierInfo?.waybillNumber ?? "");
   const [inTransitLocation, setInTransitLocation] = useState(defaultLocationFor("in_transit", order));
-  const [savedNotice, setSavedNotice] = useState(false);
   const [handoverError, setHandoverError] = useState<string | null>(null);
 
   const showHandover = !isSameStateOrder(order) && order.trackingStatus === "packed";
@@ -101,7 +101,8 @@ export function AdminOrderTracking({
     event.preventDefault();
     if (!nextLocation.trim()) return;
 
-    onPushTrackingUpdate({
+    void runWithFeedback({ processing: "Saving…", success: "Saved", message: "Tracking updated. The customer can see it now." }, async () => {
+      await onPushTrackingUpdate({
       orderId: order.id,
       status: nextStatus,
       location: nextLocation.trim(),
@@ -113,10 +114,9 @@ export function AdminOrderTracking({
         courierName: courierName.trim() || undefined,
         waybillNumber: waybillNumber.trim() || undefined,
       },
+      });
+      setNextNote("");
     });
-    setNextNote("");
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 2500);
   }
 
   function handleHandover() {
@@ -125,7 +125,7 @@ export function AdminOrderTracking({
       return;
     }
     setHandoverError(null);
-    onHandToTransport({
+    void runWithFeedback({ processing: "Processing…", success: "Done", message: "The goods are marked as on the way." }, () => onHandToTransport({
       orderId: order.id,
       carrierInfo: {
         riderName: riderName.trim() || undefined,
@@ -134,7 +134,7 @@ export function AdminOrderTracking({
         waybillNumber: waybillNumber.trim() || undefined,
       },
       inTransitLocation: inTransitLocation.trim(),
-    });
+    }));
   }
 
   return (
@@ -167,7 +167,9 @@ export function AdminOrderTracking({
           {order.paymentStatus !== "paid" && (
             <button
               type="button"
-              onClick={() => onUpdatePaymentStatus(order.id, "paid")}
+              onClick={() =>
+                void runWithFeedback({ processing: "Processing…", success: "Done", message: "Payment confirmed." }, () => onUpdatePaymentStatus(order.id, "paid"))
+              }
               className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 h-10 text-sm font-semibold text-white transition hover:bg-brand-hover"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
@@ -351,11 +353,6 @@ export function AdminOrderTracking({
             <Send className="h-3.5 w-3.5" />
             Update tracking
           </button>
-          {savedNotice && (
-            <span className="text-sm font-semibold text-emerald-700">
-              Tracking updated. The customer can see it now.
-            </span>
-          )}
         </div>
       </form>
 

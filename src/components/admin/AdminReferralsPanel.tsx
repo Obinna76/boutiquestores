@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AlertTriangle, ArrowRight, Gift, ShieldAlert, Users, Wallet } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { PageHead } from "@/components/partner/workspace";
 import { DashCard, DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
 import { DashLoading } from "@/components/ui/motion";
@@ -49,15 +50,12 @@ export function AdminReferralsPanel() {
   async function decide(id: string, action: "approve" | "block") {
     setBusyId(id);
     setError(null);
-    try {
+    await runWithFeedback({ processing: "Processing…", success: "Done", message: action === "approve" ? "Referral approved." : "Referral blocked." }, async () => {
       await adminRequest(`/api/admin/referrals/${encodeURIComponent(id)}`, { method: "POST", body: { action } });
       setData(await adminRequest<Overview>("/api/admin/referrals"));
       setConfirmId(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update this referral.");
-    } finally {
-      setBusyId(null);
-    }
+    });
+    setBusyId(null);
   }
 
   const alert = error && (
@@ -201,26 +199,22 @@ function SettingsForm({ settings, onSaved }: { settings: ReferralSettings; onSav
   const [reward, setReward] = useState(String(settings.rewardKobo / 100));
   const [minimum, setMinimum] = useState(String(settings.minOrderKobo / 100));
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
   async function save(event: FormEvent) {
     event.preventDefault();
     const next = { enabled, rewardKobo: Math.round(Number(reward) * 100), minOrderKobo: Math.round(Number(minimum) * 100) };
     if (!reward.trim() || !minimum.trim() || !Number.isFinite(next.rewardKobo) || !Number.isFinite(next.minOrderKobo)) {
-      setMessage({ ok: false, text: "Enter both amounts in naira." });
+      setProblem("Enter both amounts in naira.");
       return;
     }
     setBusy(true);
-    setMessage(null);
-    try {
+    setProblem(null);
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message: "The referral settings are saved." }, async () => {
       await adminRequest("/api/admin/referrals", { method: "PUT", body: next });
       onSaved(next);
-      setMessage({ ok: true, text: "Saved." });
-    } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : "Could not save." });
-    } finally {
-      setBusy(false);
-    }
+    });
+    setBusy(false);
   }
 
   return (
@@ -245,7 +239,7 @@ function SettingsForm({ settings, onSaved }: { settings: ReferralSettings; onSav
           <button type="submit" disabled={busy} className="h-11 rounded-full bg-brand px-6 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
             {busy ? "Saving…" : "Save settings"}
           </button>
-          {message && <p role={message.ok ? "status" : "alert"} className={`text-sm font-medium ${message.ok ? "text-emerald-800" : "text-red-700"}`}>{message.text}</p>}
+          {problem && <p role="alert" className="text-sm font-medium text-red-700">{problem}</p>}
         </div>
       </form>
     </DashCard>

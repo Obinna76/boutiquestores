@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, MapPin, Search } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { DashMotion, FadeSection } from "@/components/ui/motion";
 import { usePublishBadge } from "@/lib/store/workspace-badges";
 import { useAccountStore } from "@/lib/store/account-store";
@@ -52,14 +53,12 @@ export function OfficerCentrePage({ stateSlug }: { stateSlug: string }) {
     failMessage: "Could not load your collection centre.",
   });
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const tabParam = useSearchParams().get("tab");
   const tab = tabParam === "confirm" || tabParam === "submit" || tabParam === "bucket" ? tabParam : "overview";
   const closeToast = useCallback(() => {
     setError(null);
-    setNotice(null);
   }, []);
 
   const sellers = useMemo(() => (data?.sellers ?? []) as unknown as Seller[], [data]);
@@ -110,18 +109,14 @@ export function OfficerCentrePage({ stateSlug }: { stateSlug: string }) {
     const key = `${goods.orderId}:${goods.sellerId}`;
     setBusy(key);
     setError(null);
-    setNotice(null);
-    try {
+    const message = `${goods.orderCode} from ${goods.sellerName} is confirmed at the centre.`;
+    const worked = await runWithFeedback({ processing: "Confirming…", success: "Done", message }, async () => {
       await confirmOfficerCollected(goods.orderId, goods.sellerId);
-      setNotice(`${goods.orderCode} from ${goods.sellerName} is confirmed at the centre.`);
       await load().catch(() => setError("Confirmed, but the list did not refresh. Reload the page."));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not confirm these goods.");
-      // The list may be out of date, for example if the order was deleted. Load it all again.
-      void load(true).catch(() => undefined);
-    } finally {
-      setBusy(null);
-    }
+    });
+    // The list may be out of date, for example if the order was deleted. Load it all again.
+    if (!worked) void load(true).catch(() => undefined);
+    setBusy(null);
   }
 
   usePublishBadge("confirm", awaiting.length);
@@ -253,7 +248,7 @@ export function OfficerCentrePage({ stateSlug }: { stateSlug: string }) {
           </div>
         )}
       </FadeSection>
-      <Toast error={error} notice={notice} onClose={closeToast} />
+      <Toast error={error} onClose={closeToast} />
     </DashMotion>
   );
 }

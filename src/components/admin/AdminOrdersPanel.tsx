@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ClipboardList, Search, Trash2, X } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { AdminOrderList } from "@/components/admin/AdminOrderList";
 import { PillTabs } from "@/components/partner/ui";
 import { Card, Empty, PageHead } from "@/components/partner/workspace";
@@ -64,7 +65,6 @@ export function AdminOrdersPanel({
   const [pendingDelete, setPendingDelete] = useState<Order | null>(null);
   const [showClearAll, setShowClearAll] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [dialogError, setDialogError] = useState<string | null>(null);
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -94,34 +94,25 @@ export function AdminOrdersPanel({
     if (busy) return;
     setPendingDelete(null);
     setShowClearAll(false);
-    setDialogError(null);
   }
 
   async function confirmDeleteOne() {
     if (!pendingDelete) return;
     setBusy(true);
-    setDialogError(null);
-    try {
+    await runWithFeedback({ processing: "Deleting…", success: "Deleted", message: "The order is deleted." }, async () => {
       await onDeleteOrder(pendingDelete.id);
       setPendingDelete(null);
-    } catch (error) {
-      setDialogError(error instanceof Error ? error.message : "Could not delete the order.");
-    } finally {
-      setBusy(false);
-    }
+    });
+    setBusy(false);
   }
 
   async function confirmClearAll() {
     setBusy(true);
-    setDialogError(null);
-    try {
+    await runWithFeedback({ processing: "Deleting…", success: "Deleted", message: "The orders are cleared." }, async () => {
       await onClearAllOrders?.();
       setShowClearAll(false);
-    } catch (error) {
-      setDialogError(error instanceof Error ? error.message : "Could not clear the orders.");
-    } finally {
-      setBusy(false);
-    }
+    });
+    setBusy(false);
   }
 
   const dialogOpen = pendingDelete !== null || showClearAll;
@@ -158,12 +149,6 @@ export function AdminOrdersPanel({
                 : `Order ${pendingDelete?.orderCode} for ${pendingDelete?.customer.fullName} will be permanently deleted. Items that have not been sent out go back on sale. This cannot be undone.`}
             </p>
 
-            {dialogError && (
-              <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
-                {dialogError}
-              </p>
-            )}
-
             <div className="mt-6 flex justify-end gap-2">
               <button
                 type="button"
@@ -194,7 +179,6 @@ export function AdminOrdersPanel({
             <button
               type="button"
               onClick={() => {
-                setDialogError(null);
                 setShowClearAll(true);
               }}
               disabled={orders.length === 0}
@@ -265,7 +249,6 @@ export function AdminOrdersPanel({
               <AdminOrderList
                 orders={filteredOrders}
                 onDelete={(order) => {
-                  setDialogError(null);
                   setPendingDelete(order);
                 }}
               />

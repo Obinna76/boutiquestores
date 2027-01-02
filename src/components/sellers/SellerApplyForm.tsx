@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { uploadShopFrontImage } from "@/lib/cloudinary/upload";
 import { fetchBankOptions, submitSellerApplication, type PaystackBankOption } from "@/lib/sellers/client";
 import { SELLER_AGREEMENT, SELLER_AGREEMENT_TITLE, SELLER_AGREEMENT_VERSION } from "@/lib/sellers/agreement";
@@ -126,7 +127,7 @@ export function SellerApplyForm({ onSubmitted }: { onSubmitted: (seller: Seller)
     }
 
     setBusy(true);
-    try {
+    await runWithFeedback({ processing: "Sending your application…", success: "Application sent", message: "We will contact you once it is reviewed." }, async () => {
       const image: ProductImage = await uploadShopFrontImage(shopFile, check.data.businessName);
       const seller = await submitSellerApplication({
         ...check.data,
@@ -134,11 +135,8 @@ export function SellerApplyForm({ onSubmitted }: { onSubmitted: (seller: Seller)
         agreementAccepted: true,
       });
       onSubmitted(seller);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
-    } finally {
-      setBusy(false);
-    }
+    });
+    setBusy(false);
   }
 
   return (

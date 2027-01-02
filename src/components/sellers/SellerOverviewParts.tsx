@@ -15,7 +15,7 @@ import { formatNaira } from "@/lib/utils/currency";
 /** The sections of the seller home page. */
 
 const ORDERS = "/sell/dashboard?tab=orders";
-const ADD_PRODUCT = "/sell/dashboard?tab=products&add=1";
+const ADD_PRODUCT = "/sell/products/new";
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 const HOUR = 3_600_000;
 const URGENT_HOURS = 12;

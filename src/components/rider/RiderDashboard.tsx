@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
 import { Boxes, CheckCircle2, Hourglass, Inbox, MapPin, Navigation, Phone, Store, Truck } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { getClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
 import { usePublishBadge } from "@/lib/store/workspace-badges";
 import { buildWhatsAppUrl, normalizeNigerianWhatsApp } from "@/lib/utils/whatsapp";
@@ -86,13 +87,11 @@ export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }
   const packages = data?.packages ?? null;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [riderRecord, setRiderRecord] = useState<Rider | null>(null);
   const router = useRouter();
 
   const closeToast = useCallback(() => {
     setError(null);
-    setNotice(null);
   }, []);
 
   // The approved rider's record, for the payout-account pop-up.
@@ -134,17 +133,13 @@ export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }
   async function act(key: string, path: string, body: unknown, done: string) {
     setBusy(key);
     closeToast();
-    try {
+    const worked = await runWithFeedback({ processing: "Processing…", success: "Done", message: done }, async () => {
       await riderFetch(path, { method: "POST", body: JSON.stringify(body) });
-      setNotice(done);
       await load().catch(() => setError("Saved, but the list did not refresh. Reload the page."));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update this delivery.");
-      // The list may be out of date, for example if the order was deleted. Load it all again.
-      void load(true).catch(() => undefined);
-    } finally {
-      setBusy(null);
-    }
+    });
+    // The list may be out of date, for example if the order was deleted. Load it all again.
+    if (!worked) void load(true).catch(() => undefined);
+    setBusy(null);
   }
 
   /** Accepts every package still open in a bucket. Each one is accepted separately, so a taken package is skipped. */
@@ -152,23 +147,24 @@ export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }
     const open = bucket.packages.filter((p) => p.status === "available");
     setBusy(`bucket:${bucket.key}`);
     closeToast();
-    let accepted = 0;
-    let failure: string | null = null;
-    for (const pkg of open) {
-      try {
-        await riderFetch("/api/rider/accept", {
-          method: "POST",
-          body: JSON.stringify({ orderId: pkg.orderId, sellerId: pkg.sellerId, kind: "handover" }),
-        });
-        accepted += 1;
-      } catch (err) {
-        failure = err instanceof Error ? err.message : "Could not accept a delivery in this bucket.";
+    await runWithFeedback({ processing: "Accepting…", success: "Done", message: `You accepted the deliveries from ${bucket.company}.` }, async () => {
+      let accepted = 0;
+      let failure: string | null = null;
+      for (const pkg of open) {
+        try {
+          await riderFetch("/api/rider/accept", {
+            method: "POST",
+            body: JSON.stringify({ orderId: pkg.orderId, sellerId: pkg.sellerId, kind: "handover" }),
+          });
+          accepted += 1;
+        } catch (err) {
+          failure = err instanceof Error ? err.message : "Could not accept a delivery in this bucket.";
+        }
       }
-    }
-    await load().catch(() => undefined);
+      await load().catch(() => undefined);
+      if (failure) throw new Error(accepted > 0 ? `${accepted} accepted. The rest were not: ${failure}` : failure);
+    });
     setBusy(null);
-    if (accepted > 0) setNotice(`You accepted ${accepted} ${accepted === 1 ? "delivery" : "deliveries"} from ${bucket.company}.`);
-    if (failure) setError(accepted > 0 ? `${accepted} accepted. The rest were not: ${failure}` : failure);
   }
 
   const all = useMemo(() => packages ?? [], [packages]);
@@ -320,7 +316,7 @@ export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }
         <PayoutAccountPrompt bank={riderRecord.bank} onSaved={(bank) => setRiderRecord((prev) => (prev ? { ...prev, bank } : prev))} />
       )}
       <FadeSection key={view.kind === "list" ? (tabParam ?? "home") : view.kind}>{content()}</FadeSection>
-      <Toast error={error} notice={notice} onClose={closeToast} />
+      <Toast error={error} onClose={closeToast} />
     </DashMotion>
   );
 }

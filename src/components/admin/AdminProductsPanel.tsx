@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { flushSync } from "react-dom";
 import { AlertTriangle, BadgeCheck, Check, ChevronDown, Eye, EyeOff, Globe, ImagePlus, Package, Pencil, Plus, Search, X } from "lucide-react";
 import { motion } from "motion/react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
 import { NIGERIAN_STATES, stateName } from "@/lib/constants/nigeria-states";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
@@ -81,8 +82,10 @@ interface AdminProductsPanelProps {
   sellerDiscount?: SellerDiscountSetting;
   /** Seller dashboard only: what the shop sells, so the form asks nothing it already knows. */
   sellRange?: { sells?: ItemGroup[]; sellsFor?: ProductAudience[] };
-  /** Opens with the empty "Add a product" form showing. */
-  startAdding?: boolean;
+  /** Where "Add product" leads. */
+  addHref?: string;
+  /** Set on the "Add product" page: only the empty form shows, and this leaves the page. */
+  onDone?: () => void;
 }
 
 /** A size and color with this many or fewer left counts as low stock. */
@@ -356,7 +359,8 @@ export function AdminProductsPanel({
   onToggleGoogle,
   sellerDiscount,
   sellRange,
-  startAdding = false,
+  addHref = "",
+  onDone,
 }: AdminProductsPanelProps) {
   // Sellers see the discount choice only when their discounts are switched on.
   const showDiscount = sellerMode ? !!sellerDiscount?.enabled : true;
@@ -369,12 +373,19 @@ export function AdminProductsPanel({
     products[0]?.id ?? "",
   );
 
-  const [formState, setFormState] = useState<FormState>(startAdding ? { mode: "add" } : null);
-  const [draft, setDraft] = useState<ProductDraft>({
-    ...EMPTY_DRAFT,
-    ...startingChoices(sellRange),
-    discountChoice: startAdding && sellerDiscount?.enabled ? "default" : EMPTY_DRAFT.discountChoice,
-    discountColor: sellerDiscount?.tagColor ?? DEFAULT_TAG_COLOR,
+  const [formState, setFormState] = useState<FormState>(onDone ? { mode: "add" } : null);
+  const [draft, setDraft] = useState<ProductDraft>(() => {
+    // Start with the location of the newest store product, since items are often posted in batches.
+    const newest = products
+      .filter((item) => !item.sellerId && item.state)
+      .reduce<Product | null>((a, b) => (a && a.createdAt > b.createdAt ? a : b), null);
+    return {
+      ...EMPTY_DRAFT,
+      ...startingChoices(sellRange),
+      state: newest?.state ?? "",
+      discountChoice: sellerDiscount?.enabled ? "default" : "none",
+      discountColor: sellerDiscount?.tagColor ?? DEFAULT_TAG_COLOR,
+    };
   });
   const [variants, setVariants] = useState<VariantDraft[]>([]);
   // Sizes on top of the item's own: typed by the poster, or already on the product being edited.
@@ -468,7 +479,7 @@ export function AdminProductsPanel({
   const needsApproval = !!editedProduct?.reviewStatus && editedProduct.reviewStatus !== "approved";
 
   useEffect(() => {
-    if (formState) {
+    if (formState && formState.mode === "edit") {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [formState]);
@@ -565,34 +576,6 @@ export function AdminProductsPanel({
     );
   }
 
-  function openAddForm() {
-    // Start with the location of the newest store product, since items are often posted in batches.
-    const newest = products
-      .filter((p) => !p.sellerId && p.state)
-      .reduce<Product | null>((a, b) => (a && a.createdAt > b.createdAt ? a : b), null);
-    setDraft({
-      ...EMPTY_DRAFT,
-      ...startingChoices(sellRange),
-      state: newest?.state ?? "",
-      discountChoice: offersDefault ? "default" : "none",
-      discountColor: sellerDiscount?.tagColor ?? DEFAULT_TAG_COLOR,
-    });
-    setVariants([]);
-    setExtraSizes([]);
-    resetPrompts();
-    setColorOptions(COLOR_PRESETS);
-    setSelectedSizes([]);
-    setSelectedColors([]);
-    setVariantSearch("");
-    setCustomSize("");
-    setCustomColor({ name: "", colorHex: "#C9A88E" });
-    setKeptImages([]);
-    setNewFiles([]);
-    setSaveError(null);
-    setAutoPicked(false);
-    setFormState({ mode: "add" });
-  }
-
   function openEditForm(product: Product) {
     const sizes = uniqueValues(product.variants.map((v) => v.size));
     const colors = uniqueValues(product.variants.map((v) => v.color));
@@ -621,6 +604,7 @@ export function AdminProductsPanel({
   }
 
   function closeForm() {
+    if (onDone) return onDone();
     setFormState(null);
     setSaveError(null);
   }
@@ -847,14 +831,16 @@ export function AdminProductsPanel({
 
     setSaveError(null);
     setIsSaving(true);
-    let uploaded: ProductImage[] = [];
-    try {
-      uploaded = await uploadProductImages(newFiles, name, imagePurpose);
-    } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Image upload failed.");
-      setIsSaving(false);
-      return;
-    }
+    const original = formState.mode === "edit" ? formState.product : null;
+    await runWithFeedback(
+      {
+        processing: newFiles.length > 0 ? "Uploading your product…" : "Saving…",
+        success: sellerMode ? "Sent for approval" : "Saved",
+        message: sellerMode ? `${name} will show in the shop once it is approved.` : `${name} is saved.`,
+        onOk: onDone,
+      },
+      async () => {
+    const uploaded = await uploadProductImages(newFiles, name, imagePurpose);
 
     const images = [...keptImages, ...uploaded];
     const tags = draft.tags
@@ -862,7 +848,6 @@ export function AdminProductsPanel({
       .map((t) => t.trim())
       .filter(Boolean);
     const now = new Date().toISOString();
-    const original = formState.mode === "edit" ? formState.product : null;
 
     const product: Product = {
       id: productId,
@@ -906,159 +891,27 @@ export function AdminProductsPanel({
       updatedAt: now,
     };
 
-    try {
-      if (original) {
-        await onUpdateProduct(product);
-      } else {
-        await onAddProduct(product);
-        setExpandedProductId(product.id);
-      }
-    } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Could not save the product.");
-      setIsSaving(false);
-      return;
+    if (original) {
+      await onUpdateProduct(product);
+    } else {
+      await onAddProduct(product);
+      setExpandedProductId(product.id);
     }
+    // On the add page the form stays behind the screen until OK is tapped.
+    if (!onDone) closeForm();
+      },
+    );
     setIsSaving(false);
-    closeForm();
   }
 
-  return (
-    <div className="space-y-6">
-      <Stagger className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StaggerItem className="h-full">
-          <DashStat label="All products" value={products.length} hint="Show everything" icon={Package} tone="plain" onClick={clearFilters} />
-        </StaggerItem>
-        <StaggerItem className="h-full">
-          <DashStat label="Published" value={countView("published")} hint="Visible in the shop" icon={Eye} tone="plain" selected={view === "published"} onClick={() => toggleView("published")} />
-        </StaggerItem>
-        <StaggerItem className="h-full">
-          <DashStat label="Low stock" value={countView("low")} hint={`A size or colour has ${LOW_STOCK} or fewer`} icon={AlertTriangle} tone={sellerMode ? "plain" : "attention"} selected={view === "low"} onClick={() => toggleView("low")} />
-        </StaggerItem>
-        <StaggerItem className="h-full">
-          <DashStat
-            label="Awaiting review"
-            value={countView("pending")}
-            hint={sellerMode ? "Being checked by the store" : "Products to approve"}
-            icon={BadgeCheck}
-            tone={sellerMode ? "plain" : "attention"}
-            selected={view === "pending"}
-            onClick={() => toggleView("pending")}
-          />
-        </StaggerItem>
-      </Stagger>
+  const review = (productId: string, decision: "approved" | "rejected") =>
+    void runWithFeedback(
+      { processing: "Processing…", success: "Done", message: decision === "approved" ? "Product approved." : "Product rejected." },
+      async () => onReviewProduct?.(productId, decision),
+    );
 
-      {/* Toolbar */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E9E5DC] bg-surface p-4 sm:flex-row sm:items-center">
-        <div className="-mx-4 flex min-w-0 items-center gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
-          <button
-            type="button"
-            onClick={() => setCategoryFilter("all")}
-            className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition ${
-              categoryFilter === "all"
-                ? "bg-brand text-white"
-                : "bg-white text-[#111111] ring-1 ring-[#DED9D0] ring-inset hover:ring-brand"
-            }`}
-          >
-            All ({products.length})
-          </button>
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.slug}
-              type="button"
-              onClick={() => setCategoryFilter(cat.slug)}
-              className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition ${
-                categoryFilter === cat.slug
-                  ? "bg-brand text-white"
-                  : "bg-white text-[#111111] ring-1 ring-[#DED9D0] ring-inset hover:ring-brand"
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <div className="relative flex-1 sm:w-52">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6E6A63]" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search products..."
-              className="h-11 w-full rounded-full border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-9 text-base sm:text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => (isFormOpen ? closeForm() : openAddForm())}
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover"
-          >
-            {isFormOpen ? (
-              <>
-                <X className="h-3.5 w-3.5" />
-                Close
-              </>
-            ) : (
-              <>
-                <Plus className="h-3.5 w-3.5" />
-                Add product
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {(unlabelledCount > 0 || view === "unlabelled") && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-[#F2D58A] bg-[#FFF9EA] p-4 text-[#6B4300] sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-bold">
-              {unlabelledCount === 0
-                ? "Every product is labelled"
-                : `${unlabelledCount} ${unlabelledCount === 1 ? "product needs" : "products need"} a women or men label`}
-            </p>
-            <p className="mt-0.5 text-xs">
-              {unlabelledCount === 0
-                ? "Buyers can now filter all of them."
-                : "Until then, buyers do not see them under Women or Men. Tap Women, Men or Unisex on each one."}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => toggleView("unlabelled")}
-            className="h-10 shrink-0 rounded-full bg-[#6B4300] px-5 text-xs font-semibold text-white transition hover:bg-[#875600]"
-          >
-            {view === "unlabelled" ? "Show all products" : "Label them now"}
-          </button>
-        </div>
-      )}
-      {onToggleGoogle && (offGoogleCount > 0 || view === "offGoogle") && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-[#CBE9DD] bg-[#EFFAF5] p-4 text-[#0B3D2E] sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-bold">
-              {offGoogleCount === 0 ? "Every live product is on Google" : `${offGoogleCount} live ${offGoogleCount === 1 ? "product is" : "products are"} not on Google`}
-            </p>
-            <p className="mt-0.5 text-xs">
-              Check the name, photos and description, then tap “Show on Google”. Shoppers can buy these products either way.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => toggleView("offGoogle")}
-            className="h-10 shrink-0 rounded-full bg-brand px-5 text-xs font-semibold text-white transition hover:bg-brand-hover"
-          >
-            {view === "offGoogle" ? "Show all products" : "Not on Google"}
-          </button>
-        </div>
-      )}
-      {labelError && (
-        <p role="alert" className="text-xs text-red-700">
-          {labelError}
-        </p>
-      )}
-
-      {/* Add / Edit product form */}
-      {formState && (
+  const renderForm = () =>
+    formState && (
         <form
           ref={formRef}
           onSubmit={handleSubmit}
@@ -1774,7 +1627,148 @@ export function AdminProductsPanel({
             </button>
           </div>
         </form>
+    );
+
+  if (onDone) return renderForm();
+
+  return (
+    <div className="space-y-6">
+      <Stagger className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <StaggerItem className="h-full">
+          <DashStat label="All products" value={products.length} hint="Show everything" icon={Package} tone="plain" onClick={clearFilters} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Published" value={countView("published")} hint="Visible in the shop" icon={Eye} tone="plain" selected={view === "published"} onClick={() => toggleView("published")} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat label="Low stock" value={countView("low")} hint={`A size or colour has ${LOW_STOCK} or fewer`} icon={AlertTriangle} tone={sellerMode ? "plain" : "attention"} selected={view === "low"} onClick={() => toggleView("low")} />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <DashStat
+            label="Awaiting review"
+            value={countView("pending")}
+            hint={sellerMode ? "Being checked by the store" : "Products to approve"}
+            icon={BadgeCheck}
+            tone={sellerMode ? "plain" : "attention"}
+            selected={view === "pending"}
+            onClick={() => toggleView("pending")}
+          />
+        </StaggerItem>
+      </Stagger>
+
+      {/* Toolbar */}
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E9E5DC] bg-surface p-4 sm:flex-row sm:items-center">
+        <div className="-mx-4 flex min-w-0 items-center gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+          <button
+            type="button"
+            onClick={() => setCategoryFilter("all")}
+            className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition ${
+              categoryFilter === "all"
+                ? "bg-brand text-white"
+                : "bg-white text-[#111111] ring-1 ring-[#DED9D0] ring-inset hover:ring-brand"
+            }`}
+          >
+            All ({products.length})
+          </button>
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat.slug}
+              type="button"
+              onClick={() => setCategoryFilter(cat.slug)}
+              className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition ${
+                categoryFilter === cat.slug
+                  ? "bg-brand text-white"
+                  : "bg-white text-[#111111] ring-1 ring-[#DED9D0] ring-inset hover:ring-brand"
+              }`}
+            >
+              {cat.name}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <div className="relative flex-1 sm:w-52">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6E6A63]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search products..."
+              className="h-11 w-full rounded-full border border-[#DED9D0] bg-[#F7F5F2] pr-3 pl-9 text-base sm:text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          {isFormOpen ? (
+            <button
+              type="button"
+              onClick={closeForm}
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover"
+            >
+              <X className="h-3.5 w-3.5" />
+              Close
+            </button>
+          ) : (
+            <Link
+              href={addHref}
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add product
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {(unlabelledCount > 0 || view === "unlabelled") && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#F2D58A] bg-[#FFF9EA] p-4 text-[#6B4300] sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-bold">
+              {unlabelledCount === 0
+                ? "Every product is labelled"
+                : `${unlabelledCount} ${unlabelledCount === 1 ? "product needs" : "products need"} a women or men label`}
+            </p>
+            <p className="mt-0.5 text-xs">
+              {unlabelledCount === 0
+                ? "Buyers can now filter all of them."
+                : "Until then, buyers do not see them under Women or Men. Tap Women, Men or Unisex on each one."}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => toggleView("unlabelled")}
+            className="h-10 shrink-0 rounded-full bg-[#6B4300] px-5 text-xs font-semibold text-white transition hover:bg-[#875600]"
+          >
+            {view === "unlabelled" ? "Show all products" : "Label them now"}
+          </button>
+        </div>
       )}
+      {onToggleGoogle && (offGoogleCount > 0 || view === "offGoogle") && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#CBE9DD] bg-[#EFFAF5] p-4 text-[#0B3D2E] sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-bold">
+              {offGoogleCount === 0 ? "Every live product is on Google" : `${offGoogleCount} live ${offGoogleCount === 1 ? "product is" : "products are"} not on Google`}
+            </p>
+            <p className="mt-0.5 text-xs">
+              Check the name, photos and description, then tap “Show on Google”. Shoppers can buy these products either way.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => toggleView("offGoogle")}
+            className="h-10 shrink-0 rounded-full bg-brand px-5 text-xs font-semibold text-white transition hover:bg-brand-hover"
+          >
+            {view === "offGoogle" ? "Show all products" : "Not on Google"}
+          </button>
+        </div>
+      )}
+      {labelError && (
+        <p role="alert" className="text-xs text-red-700">
+          {labelError}
+        </p>
+      )}
+
+      {/* Add / Edit product form */}
+      {renderForm()}
 
       {/* Products & Inline Size x Color Stock Matrix */}
       <div className="space-y-4">
@@ -1936,7 +1930,7 @@ export function AdminProductsPanel({
                     <>
                       <button
                         type="button"
-                        onClick={() => onReviewProduct(product.id, "approved")}
+                        onClick={() => review(product.id, "approved")}
                         className="inline-flex items-center gap-1.5 h-10 rounded-full bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover"
                       >
                         <Check className="h-3.5 w-3.5" />
@@ -1945,7 +1939,7 @@ export function AdminProductsPanel({
                       {product.reviewStatus === "pending" && (
                         <button
                           type="button"
-                          onClick={() => onReviewProduct(product.id, "rejected")}
+                          onClick={() => review(product.id, "rejected")}
                           className="inline-flex items-center gap-1.5 h-10 rounded-full border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:border-red-400"
                         >
                           <X className="h-3.5 w-3.5" />

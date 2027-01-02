@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ImagePlus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ImagePlus, Save, Trash2 } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { PageHead } from "@/components/partner/workspace";
 import { DashLoading } from "@/components/ui/motion";
 import { optimizedImageUrl } from "@/lib/cloudinary/image";
@@ -19,7 +20,6 @@ export function AdminLandingPagePanel() {
   const [images, setImages] = useState<string[]>([]);
   const [busy, setBusy] = useState<"uploading" | "saving" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -42,7 +42,6 @@ export function AdminLandingPagePanel() {
 
   function change(next: string[]) {
     setImages(next);
-    setNotice(null);
     setError(null);
   }
 
@@ -54,7 +53,6 @@ export function AdminLandingPagePanel() {
 
   async function handleFiles(files: File[]) {
     if (files.length === 0) return;
-    setNotice(null);
     if (files.length > room) {
       setError(`You can add ${room} more ${room === 1 ? "picture" : "pictures"}. The limit is ${MAX_BANNER_IMAGES}.`);
       return;
@@ -74,15 +72,11 @@ export function AdminLandingPagePanel() {
   async function handleSave() {
     setBusy("saving");
     setError(null);
-    try {
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message: "The landing page now shows these pictures." }, async () => {
       await updateBannerImages(images);
       setSaved(images);
-      setNotice("Saved. The landing page now shows these pictures.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save. Try again.");
-    } finally {
-      setBusy(null);
-    }
+    });
+    setBusy(null);
   }
 
   return (
@@ -214,11 +208,6 @@ export function AdminLandingPagePanel() {
                 "Add at least one picture."
               ) : dirty ? (
                 "Not saved yet."
-              ) : notice ? (
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[#0B5A40]">
-                  <Check className="h-4 w-4" aria-hidden />
-                  {notice}
-                </span>
               ) : null}
             </p>
           </div>

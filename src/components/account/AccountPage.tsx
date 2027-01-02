@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, Gift, Heart, LayoutGrid, Lock, LogOut, MapPin, PackageSearch, ShoppingBag, Truck, UserRound } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { CurrentOrderCard, NoOrders, OrderRows } from "@/components/account/AccountOrders";
 import { DashCard, DashHero, DashNav, DashStat, type DashNavItem } from "@/components/ui/dashboard-cards";
 import { ReferEarn } from "@/components/referrals/ReferEarn";
@@ -114,7 +115,6 @@ function SignedInAccount({
   const [state, setStateId] = useState(profileState);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>(() =>
     // Reward emails link straight to /account?tab=refer. This component only renders in the browser, after sign-in.
     new URLSearchParams(window.location.search).get("tab") === "refer" ? "refer" : "overview",
@@ -138,8 +138,7 @@ function SignedInAccount({
     event.preventDefault();
     setBusy(true);
     setError(null);
-    setNotice(null);
-    try {
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message: "Your details are saved." }, async () => {
       // The saved profile is read back from the database, so it is the value the store should hold.
       const saved = await saveProfileDetails(uid, { name, phone, whatsapp, address, nearestBusStop: busStop });
       useAccountStore.setState({ profile: saved });
@@ -153,12 +152,8 @@ function SignedInAccount({
         await saveState(uid, state);
         useAccountStore.setState({ profile: { ...saved, state } });
       }
-      setNotice("Your details are saved.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your details.");
-    } finally {
-      setBusy(false);
-    }
+    });
+    setBusy(false);
   }
 
   const savedName = profileName || displayName;
@@ -363,7 +358,6 @@ function SignedInAccount({
                     </DashCard>
 
                     {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-                    {notice && !changed && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
 
                     <button
                       type="submit"

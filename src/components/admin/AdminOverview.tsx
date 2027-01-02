@@ -233,7 +233,7 @@ export function AdminOverview({ products, productsLoaded, orders, ordersLoaded }
           <DutyCard
             photoUrl={PHOTO}
             actions={
-              <SectionLink href={adminPath("?tab=products&add=1")} className={limeButton}>
+              <SectionLink href={adminPath("/products/new")} className={limeButton}>
                 <Plus className="h-4 w-4" aria-hidden />
                 Add product
               </SectionLink>

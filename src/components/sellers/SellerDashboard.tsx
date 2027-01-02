@@ -142,13 +142,6 @@ function SellerProductsTab({ sellerDiscount, sellRange }: { sellerDiscount: Sell
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const closeError = useCallback(() => setError(null), []);
-  // "Add product" on the home page links here with add=1. It is dropped at once so a refresh does not reopen the form.
-  const addParam = useSearchParams().get("add");
-  const [startAdding] = useState(addParam === "1");
-  useEffect(() => {
-    if (addParam) window.history.replaceState(null, "", "/sell/dashboard?tab=products");
-  }, [addParam]);
-
   useEffect(() => {
     fetchSellerProducts()
       .then(setProducts)
@@ -168,7 +161,7 @@ function SellerProductsTab({ sellerDiscount, sellRange }: { sellerDiscount: Sell
   return (
     <div className="space-y-5">
       <h1 className="sr-only">Products</h1>
-      <Toast error={error} notice={null} onClose={closeError} />
+      <Toast error={error} onClose={closeError} />
       {loading ? (
         <div className="space-y-3" role="status" aria-label="Loading products">
           <Skeleton className="h-28 w-full rounded-2xl" />
@@ -179,7 +172,7 @@ function SellerProductsTab({ sellerDiscount, sellRange }: { sellerDiscount: Sell
         <AdminProductsPanel
           products={products}
           sellerMode
-          startAdding={startAdding}
+          addHref="/sell/products/new"
           sellerDiscount={sellerDiscount}
           sellRange={sellRange}
           imagePurpose="seller-product"

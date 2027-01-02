@@ -32,7 +32,7 @@ const LIST_HREF = adminPath("?tab=officers");
 export function AdminOfficerDetail({ officerId }: { officerId: string }) {
   const router = useRouter();
   const { record: officer, setRecord: setOfficer, loading, loadError } = useAdminRecord(fetchAdminOfficers, officerId);
-  const { busy, error, notice, closeMessage, run } = useProfileAction();
+  const { busy, error, closeMessage, run } = useProfileAction();
 
   // A centre's packages are found through the state of the seller who brings them.
   const [sellers, setSellers] = useState<Seller[] | null>(null);
@@ -151,7 +151,7 @@ export function AdminOfficerDetail({ officerId }: { officerId: string }) {
         </div>
       </div>
 
-      <Toast error={error} notice={notice} onClose={closeMessage} />
+      <Toast error={error} onClose={closeMessage} />
     </div>
   );
 }

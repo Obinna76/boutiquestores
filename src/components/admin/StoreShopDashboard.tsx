@@ -2,7 +2,7 @@
 
 import { adminPath } from "@/lib/utils/admin-path";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { ClipboardList, Package, Plus, ShoppingBag } from "lucide-react";
 import { getClientAuth } from "@/lib/firebase/client";
 import { useAdminStore } from "@/lib/store/admin-store";
@@ -59,11 +59,6 @@ export function StoreShopDashboard() {
   const productsLoaded = useAdminStore((s) => s.productsLoaded);
   const params = useSearchParams();
   const tab = TABS.find((t) => t.id === params.get("tab"))?.id ?? "overview";
-  // Dropped once the form has opened, so a refresh does not reopen it.
-  const adding = tab === "products" && params.get("add") === "1";
-  useEffect(() => {
-    if (adding && productsLoaded) window.history.replaceState(null, "", adminPath("/shop?tab=products"));
-  }, [adding, productsLoaded]);
   const openTab = (id: Tab) => window.history.pushState(null, "", id === "overview" ? adminPath("/shop") : adminPath(`/shop?tab=${id}`));
 
   const storeProducts = useMemo(() => products.filter((p) => !p.sellerId), [products]);
@@ -98,7 +93,7 @@ export function StoreShopDashboard() {
         title="My shop"
         subtitle="The store's own items, run the same way as a seller's shop."
         action={
-          <SectionLink href={adminPath("/shop?tab=products&add=1")} className={primaryButton}>
+          <SectionLink href={adminPath("/products/new?from=shop")} className={primaryButton}>
             <Plus className="h-4 w-4" aria-hidden />
             Add product
           </SectionLink>
@@ -154,7 +149,7 @@ export function StoreShopDashboard() {
             onAddProduct={addProduct}
             onUpdateProduct={updateProduct}
             sellerDiscount={settings.discount}
-            startAdding={adding}
+            addHref={adminPath("/products/new?from=shop")}
           />
         ) : (
           <DashLoading label="Loading products" />

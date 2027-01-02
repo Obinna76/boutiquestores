@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import type { SellerDiscountInput } from "@/lib/sellers/schema";
 import { DISCOUNT_TAG_COLORS, DEFAULT_TAG_COLOR, tagColorOf, type DiscountTagColorId } from "@/lib/utils/discount";
 import { DiscountTag } from "@/components/shop/DiscountTag";
-import { ErrorLine, NoticeLine, PartnerCard, inputClass, labelClass } from "@/components/partner/ui";
+import { ErrorLine, PartnerCard, inputClass, labelClass } from "@/components/partner/ui";
 
 const PRESETS = [10, 20, 30, 50] as const;
 const DEFAULT_PERCENT = 20;
@@ -50,23 +51,14 @@ export function DiscountSettingsCard({
   const [askingScope, setAskingScope] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const dirty = !!current && (percent !== current.percent || tagColor !== current.tagColor);
 
   async function save(input: { enabled: boolean; percent: number; tagColor: DiscountTagColorId; applyToAll?: boolean }, message: string) {
     setBusy(true);
     setError(null);
-    setNotice(null);
-    try {
-      const updated = await saveDiscount(input);
-      setCurrent(updated);
-      setNotice(message);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your discount.");
-    } finally {
-      setBusy(false);
-    }
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message }, async () => setCurrent(await saveDiscount(input)));
+    setBusy(false);
   }
 
   function onToggle(next: boolean) {
@@ -242,7 +234,6 @@ export function DiscountSettingsCard({
       )}
 
       <ErrorLine message={error} />
-      <NoticeLine message={notice} />
     </PartnerCard>
   );
 }

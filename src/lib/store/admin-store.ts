@@ -50,7 +50,7 @@ interface AdminStoreState {
   addProduct: (product: Product) => Promise<void>;
   updateProduct: (product: Product) => Promise<void>;
   updateSettings: (partial: Partial<StoreSettings>) => Promise<void>;
-  updatePaymentStatus: (orderId: string, paymentStatus: PaymentStatus) => void;
+  updatePaymentStatus: (orderId: string, paymentStatus: PaymentStatus) => Promise<void>;
   /** Deletes one order. Rejects with a message if the server refuses. */
   deleteOrder: (orderId: string) => Promise<void>;
   /** Deletes every order. Resolves with the number removed. */
@@ -62,8 +62,8 @@ interface AdminStoreState {
     note?: string;
     estimatedDelivery?: string;
     carrierInfo?: CarrierInfo;
-  }) => void;
-  handToTransport: (params: { orderId: string; carrierInfo: CarrierInfo; inTransitLocation: string }) => void;
+  }) => Promise<void>;
+  handToTransport: (params: { orderId: string; carrierInfo: CarrierInfo; inTransitLocation: string }) => Promise<void>;
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -190,23 +190,23 @@ export const useAdminStore = create<AdminStoreState>()((set, get) => {
       return removed;
     },
 
-    updatePaymentStatus: (orderId, paymentStatus) => {
-      sendOrderUpdate(orderId, { type: "payment", paymentStatus }).catch(report);
+    updatePaymentStatus: async (orderId, paymentStatus) => {
+      await sendOrderUpdate(orderId, { type: "payment", paymentStatus });
     },
 
-    handToTransport: ({ orderId, carrierInfo, inTransitLocation }) => {
-      sendOrderUpdate(orderId, { type: "handed_to_transport", carrierInfo, inTransitLocation }).catch(report);
+    handToTransport: async ({ orderId, carrierInfo, inTransitLocation }) => {
+      await sendOrderUpdate(orderId, { type: "handed_to_transport", carrierInfo, inTransitLocation });
     },
 
-    pushTrackingCheckpoint: ({ orderId, status, location, note, estimatedDelivery, carrierInfo }) => {
-      sendOrderUpdate(orderId, {
+    pushTrackingCheckpoint: async ({ orderId, status, location, note, estimatedDelivery, carrierInfo }) => {
+      await sendOrderUpdate(orderId, {
         type: "checkpoint",
         status,
         location,
         note,
         estimatedDelivery,
         carrierInfo,
-      }).catch(report);
+      });
     },
   };
 });

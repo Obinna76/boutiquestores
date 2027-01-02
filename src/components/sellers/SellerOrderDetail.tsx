@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useState } from "react";
 import { Clock, Phone, Truck } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { fetchSellerOrders, forgetSellerOrders, postSellerDelivery, type SellerOrderList } from "@/lib/sellers/client";
 import { useLiveData } from "@/lib/data/use-live-data";
 import { SELLER_DELIVERY_LABELS } from "@/lib/sellers/delivery-steps";
@@ -30,12 +31,10 @@ export function SellerOrderDetail({ orderId }: { orderId: string }) {
   });
   const orders = data?.orders ?? null;
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   usePublishBadge("orders", (orders ?? []).filter(needsSeller).length);
   const closeToast = useCallback(() => {
     setError(null);
-    setNotice(null);
   }, []);
 
   if (status === "signed_out") return <BusinessAuthCard businessType="seller" />;
@@ -49,9 +48,8 @@ export function SellerOrderDetail({ orderId }: { orderId: string }) {
     <>
       <OrderView
         order={order}
-        onUpdated={async (message) => {
+        onUpdated={async () => {
           setError(null);
-          setNotice(message);
           await refresh().catch(() => setError("Saved, but the page did not refresh. Reload the page."));
         }}
         onError={(message) => {
@@ -62,7 +60,7 @@ export function SellerOrderDetail({ orderId }: { orderId: string }) {
           void refresh().catch(() => undefined);
         }}
       />
-      <Toast error={error} notice={notice} onClose={closeToast} />
+      <Toast error={error} onClose={closeToast} />
     </>
   );
 }
@@ -84,7 +82,7 @@ function OrderView({
 }: {
   order: SellerOrderView;
   /** Finishes once the new status is on screen. */
-  onUpdated: (message: string) => Promise<void>;
+  onUpdated: () => Promise<void>;
   onError: (message: string | null) => void;
 }) {
   const [note, setNote] = useState("");
@@ -98,15 +96,12 @@ function OrderView({
     if (!next || !action || busy) return;
     setBusy(true);
     onError(null);
-    try {
+    await runWithFeedback({ processing: "Processing…", success: "Done", message: action.done }, async () => {
       await postSellerDelivery(order.id, next, note);
       setNote("");
-      await onUpdated(action.done);
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Could not update this order.");
-    } finally {
-      setBusy(false);
-    }
+      await onUpdated();
+    });
+    setBusy(false);
   }
 
   const events = [

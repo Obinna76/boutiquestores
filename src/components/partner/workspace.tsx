@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
-import { AlertCircle, Check, ChevronRight, X, type LucideIcon } from "lucide-react";
+import { type ReactNode } from "react";
+import { AlertCircle, ChevronRight, X, type LucideIcon } from "lucide-react";
 import { SectionLink } from "@/components/partner/WorkspaceNav";
 import { AnimatedNumber } from "@/components/ui/dashboard-charts";
 import { Skeleton } from "@/components/ui/motion";
@@ -198,23 +198,17 @@ export function WorkspaceSkeleton({ label = "Loading your workspace" }: { label?
 }
 
 /** One result message above the bottom bar, visible wherever the person has scrolled. Success messages close themselves. */
-export function Toast({ error, notice, onClose }: { error: string | null; notice: string | null; onClose: () => void }) {
-  const message = error ?? notice;
-  useEffect(() => {
-    if (!notice || error) return;
-    const timer = window.setTimeout(onClose, 6000);
-    return () => window.clearTimeout(timer);
-  }, [notice, error, onClose]);
-
-  if (!message) return null;
+/** A problem message at the bottom of the screen. Success is shown by the feedback screen. */
+export function Toast({ error, onClose }: { error: string | null; onClose: () => void }) {
+  if (!error) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-50 flex justify-center px-4 lg:bottom-6 lg:pl-64">
       <div
-        role={error ? "alert" : "status"}
-        className={`pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-white shadow-xl ${error ? "bg-[#9F1239]" : "bg-[#10231C]"}`}
+        role="alert"
+        className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl bg-[#9F1239] px-4 py-3 text-sm font-medium text-white shadow-xl"
       >
-        {error ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> : <Check className="mt-0.5 h-4 w-4 shrink-0 text-lime" aria-hidden />}
-        <p className="min-w-0 flex-1">{message}</p>
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+        <p className="min-w-0 flex-1">{error}</p>
         <button type="button" onClick={onClose} aria-label="Close message" className="-m-2 p-2 text-white/75 hover:text-white">
           <X className="h-4 w-4" aria-hidden />
         </button>

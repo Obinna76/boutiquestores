@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, Bike, CheckCircle2, Clock, RefreshCw, Store } from "lucide-react";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { PageHead } from "@/components/partner/workspace";
 import { DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
 import { Skeleton, Stagger, StaggerItem } from "@/components/ui/motion";
@@ -38,7 +39,6 @@ export function AdminPayoutsPanel() {
   const [filter, setFilter] = useState<Filter>("all");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   // Load once on mount. Reading the list is a network call, not a synchronous state change.
   useEffect(() => {
@@ -70,16 +70,11 @@ export function AdminPayoutsPanel() {
   async function retry(payout: Payout) {
     setBusy(payout.id);
     setError(null);
-    setNotice(null);
-    try {
+    await runWithFeedback({ processing: "Sending…", success: "Sent", message: `Sent again: ${payout.payeeName} (${payout.orderCode}).` }, async () => {
       await retryAdminPayout(payout.id);
-      setNotice(`Sent again: ${payout.payeeName} (${payout.orderCode}).`);
       await reload();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not retry this payout.");
-    } finally {
-      setBusy(null);
-    }
+    });
+    setBusy(null);
   }
 
   const visible = useMemo(() => payouts.filter((p) => matchesFilter(p, filter)), [payouts, filter]);
@@ -151,7 +146,6 @@ export function AdminPayoutsPanel() {
       </div>
 
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      {notice && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
 
       {loading ? (
         <div className="space-y-3" role="status" aria-label="Loading payouts">

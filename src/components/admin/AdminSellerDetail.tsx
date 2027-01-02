@@ -72,7 +72,7 @@ function saleKobo(order: Order, sellerId: string): number {
 export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
   const router = useRouter();
   const { record: seller, setRecord: setSeller, loading, loadError } = useAdminRecord(fetchAdminSellers, sellerId);
-  const { busy, error, notice, closeMessage, run } = useProfileAction();
+  const { busy, error, closeMessage, run } = useProfileAction();
   const { payouts, payoutError, paidOut, stillToPay } = usePayeePayouts(sellerId);
   // The admin frame already keeps the products in sync, so this page shares them.
   const allProducts = useAdminStore((s) => s.products);
@@ -317,7 +317,7 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
 
       {tab === "payouts" && <PayoutsCard payouts={payouts} error={payoutError} />}
 
-      <Toast error={error} notice={notice} onClose={closeMessage} />
+      <Toast error={error} onClose={closeMessage} />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { adminPath } from "@/lib/utils/admin-path";
 import Image from "next/image";
 import Link from "next/link";
@@ -74,34 +75,24 @@ export function useAdminRecord<T extends { id: string }>(load: () => Promise<T[]
   return { record, setRecord, loading, loadError };
 }
 
-/** Runs one profile action at a time and keeps its result message for the toast. */
+/** Runs one profile action at a time, on the processing and done screen. */
 export function useProfileAction() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
-  const closeMessage = useCallback(() => {
-    setError(null);
-    setNotice(null);
-  }, []);
+  const closeMessage = useCallback(() => setError(null), []);
 
   /** Returns true when the action worked. */
   async function run(key: string, action: () => Promise<void>, done?: string): Promise<boolean> {
     setBusy(key);
     closeMessage();
-    try {
-      await action();
-      if (done) setNotice(done);
-      return true;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "That did not work. Try again.");
-      return false;
-    } finally {
-      setBusy(null);
-    }
+    const success = key === "delete" ? "Deleted" : key === "state" || key === "followers" ? "Saved" : "Done";
+    const worked = await runWithFeedback({ processing: "Processing…", success, message: done }, action);
+    setBusy(null);
+    return worked;
   }
 
-  return { busy, error, notice, closeMessage, run };
+  return { busy, error, closeMessage, run };
 }
 
 /** What to show before there is a profile: loading, a load problem, or not found. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { adminPath } from "@/lib/utils/admin-path";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -22,7 +23,6 @@ export function AdminCollectionCentresPanel({ orders }: { orders: Order[] }) {
   const [sellers, setSellers] = useState<Seller[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [savedDefaults, setSavedDefaults] = useState(false);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -77,17 +77,12 @@ export function AdminCollectionCentresPanel({ orders }: { orders: Order[] }) {
     }
     setBusy(true);
     setError(null);
-    try {
+    await runWithFeedback({ processing: "Saving…", success: "Saved", message: "The default delivery fees are saved." }, async () => {
       await patchAdmin("/api/admin/delivery-defaults", { sameStateNaira: same, otherStateNaira: other });
       setDefaults({ sameStateKobo: Math.round(same * 100), otherStateKobo: Math.round(other * 100) });
       setDefaultDrafts(null);
-      setSavedDefaults(true);
-      setTimeout(() => setSavedDefaults(false), 1800);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save the default fees.");
-    } finally {
-      setBusy(false);
-    }
+    });
+    setBusy(false);
   }
 
   return (
@@ -134,7 +129,7 @@ export function AdminCollectionCentresPanel({ orders }: { orders: Order[] }) {
             disabled={!defaultsChanged || busy}
             className="inline-flex items-center justify-center rounded-full bg-brand px-4 h-10 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-40"
           >
-            {busy ? "Saving…" : savedDefaults ? "Saved" : "Save defaults"}
+            {busy ? "Saving…" : "Save defaults"}
           </button>
         </div>
       </div>
