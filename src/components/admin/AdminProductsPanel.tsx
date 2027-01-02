@@ -257,7 +257,7 @@ const labelClass = "block text-xs font-semibold text-[#111111]";
 const tipClass = "mt-1.5 text-xs leading-relaxed text-[#5D5952]";
 
 const choiceClass = (on: boolean) =>
-  `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+  `inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-3 text-[13px] sm:min-h-12 sm:rounded-xl sm:text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
     on
       ? "border-brand bg-[#EFFAF5] text-[#0B3D2E] ring-1 ring-brand"
       : "border-[#E4E0D8] bg-white text-[#111111] hover:border-[#0F7A56] hover:bg-[#F6FAF8]"
@@ -1026,9 +1026,9 @@ export function AdminProductsPanel({
                     type="button"
                     aria-pressed={draft.group === g.id}
                     onClick={() => chooseGroup(g.id)}
-                    className={`min-h-20 flex-col ${choiceClass(draft.group === g.id)}`}
+                    className={`sm:min-h-20! sm:flex-col ${choiceClass(draft.group === g.id)}`}
                   >
-                    <Icon className="h-6 w-6" aria-hidden />
+                    <Icon className="h-4 w-4 sm:h-6 sm:w-6" aria-hidden />
                     {g.label}
                   </button>
                 );
@@ -1285,7 +1285,7 @@ export function AdminProductsPanel({
                     {sizeOptions.map((size) => {
                       const on = selectedSizes.some((s) => sameText(s, size));
                       return (
-                        <button key={size} type="button" onClick={() => toggleSize(size)} aria-pressed={on} className={`min-w-14 ${choiceClass(on)}`}>
+                        <button key={size} type="button" onClick={() => toggleSize(size)} aria-pressed={on} className={`min-w-12 sm:min-w-14 ${choiceClass(on)}`}>
                           {on && <Check className="h-3 w-3" />}
                           {size}
                         </button>

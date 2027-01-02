@@ -29,7 +29,7 @@ function TickBoxes<T extends string>({
           return (
             <label
               key={option.id}
-              className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border px-3 text-sm font-semibold text-[#111111] ${
+              className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-[13px] sm:min-h-11 sm:gap-2.5 sm:rounded-xl sm:px-3 sm:text-sm font-semibold text-[#111111] ${
                 on ? "border-brand bg-[#EFFAF5]" : "border-[#DED9D0] bg-white"
               }`}
             >
