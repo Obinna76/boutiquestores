@@ -195,7 +195,8 @@ export function ProductCard({
           </div>
         )}
         {uniqueColors.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1">
+          /* One line on every card; many colours swipe sideways. The padding keeps the selected ring whole. */
+          <div className="mt-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {uniqueColors.map((swatch) => {
               const isActive = selectedColor === swatch.color;
               return (
@@ -205,7 +206,7 @@ export function ProductCard({
                   onClick={() => selectColor(swatch.color, swatch.imageIndex)}
                   title={swatch.color}
                   aria-label={`Select color ${swatch.color}`}
-                  className={`h-3 w-3 rounded-full border border-black/15 transition ${
+                  className={`h-3 w-3 shrink-0 rounded-full border border-black/15 transition ${
                     isActive ? "ring-1 ring-[#111111] ring-offset-2" : ""
                   }`}
                   style={{ backgroundColor: swatch.colorHex }}

@@ -24,6 +24,11 @@ export function showSuccess(title: string, message?: string) {
   useFeedbackStore.setState({ view: { kind: "success", title, message } });
 }
 
+/** Tells the person why something they tapped was not done. */
+export function showError(title: string, message?: string) {
+  useFeedbackStore.setState({ view: { kind: "error", title, message } });
+}
+
 interface FeedbackText {
   processing: string;
   success: string;

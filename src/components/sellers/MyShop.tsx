@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ChevronRight, Pin, Plus, Search, Shirt, Store } from "lucide-react";
+import { AlertTriangle, ChevronRight, Heart, Pin, Plus, Search, Shirt, Store } from "lucide-react";
 import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
 import { LoadProblem, MessagePanel, Pill, WorkspaceSkeleton, primaryButton, type PillTone } from "@/components/partner/workspace";
 import { PinnedRow } from "@/components/sellers/PinnedRow";
@@ -12,10 +12,14 @@ import { StockSheet } from "@/components/sellers/StockSheet";
 import { optimizedImageUrl } from "@/lib/cloudinary/image";
 import { fetchMySeller, fetchSellerOrders, fetchSellerProducts, updateMyPins } from "@/lib/sellers/client";
 import { MAX_PINNED } from "@/lib/sellers/schema";
-import { runWithFeedback } from "@/lib/store/feedback-store";
+import { runWithFeedback, showError } from "@/lib/store/feedback-store";
 import { buildShelf, type Shelf, type ShelfItem } from "@/lib/sellers/inventory";
 import { useAccountStore } from "@/lib/store/account-store";
 import { formatNaira } from "@/lib/utils/currency";
+import { DiscountTag } from "@/components/shop/DiscountTag";
+import { getUniqueColors } from "@/lib/utils/catalog";
+import { productDiscount } from "@/lib/utils/discount";
+import { formatCompactCount } from "@/lib/utils/format-count";
 import type { Product, Seller } from "@/types/store";
 import type { SellerOrderView } from "@/lib/sellers/seller-orders";
 
@@ -102,6 +106,10 @@ function Shop({ products, orders, pinnedIds, onProductSaved, onSellerSaved }: Sh
   async function togglePin(id: string) {
     const ids = pinned.map((p) => p.id);
     const unpin = ids.includes(id);
+    if (!unpin && ids.length >= MAX_PINNED) {
+      showError("Pin limit reached", `You can pin up to ${MAX_PINNED} products. Unpin one first, then pin this one.`);
+      return;
+    }
     setPinning(true);
     await runWithFeedback(
       { processing: "Saving…", success: unpin ? "Unpinned" : "Pinned", message: unpin ? "Removed from the top of your shop page." : "Buyers now see it at the top of your shop page." },
@@ -198,7 +206,7 @@ function Shop({ products, orders, pinnedIds, onProductSaved, onSellerSaved }: Sh
                     onOpen={() => setOpenId(item.product.id)}
                     pinned={pinnedIds.includes(item.product.id)}
                     // Buyers cannot see a hidden product, so it cannot be newly pinned.
-                    pinDisabled={pinning || (!pinnedIds.includes(item.product.id) && (pinned.length >= MAX_PINNED || hiddenLabel(item.product) !== null))}
+                    pinDisabled={pinning || (!pinnedIds.includes(item.product.id) && hiddenLabel(item.product) !== null)}
                     onPin={() => void togglePin(item.product.id)}
                   />
                 ))}
@@ -308,6 +316,9 @@ function ShelfCard({ item, onOpen, pinned, pinDisabled, onPin }: ShelfCardProps)
   const { product, pieces, state, sold, emptyOptions, lastSoldAt } = item;
   const image = product.images[0]?.url;
   const hidden = hiddenLabel(product);
+  const likes = (product.likeBoost ?? 0) + (product.likeCount ?? 0);
+  const discount = productDiscount(product, product.priceKobo);
+  const colors = getUniqueColors(product.variants);
   const tone: PillTone = state === "out" ? "bad" : state === "low" ? "todo" : "done";
   const lastSale = lastSoldAt && new Date(lastSoldAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
@@ -319,7 +330,7 @@ function ShelfCard({ item, onOpen, pinned, pinDisabled, onPin }: ShelfCardProps)
         disabled={pinDisabled}
         aria-pressed={pinned}
         aria-label={`${pinned ? "Unpin" : "Pin"} ${product.name}`}
-        className={`absolute top-2 right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full shadow transition active:scale-95 disabled:opacity-40 ${FOCUS} ${pinned ? "bg-[#55198B] text-white" : "bg-white/95 text-[#111111]"}`}
+        className={`absolute top-2 right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full shadow transition active:scale-95 disabled:opacity-40 ${FOCUS} ${pinned ? "bg-brand text-white" : "bg-white/95 text-[#111111]"}`}
       >
         <Pin className={`h-4 w-4 ${pinned ? "fill-current" : ""}`} aria-hidden />
       </button>
@@ -329,11 +340,29 @@ function ShelfCard({ item, onOpen, pinned, pinDisabled, onPin }: ShelfCardProps)
           <span className="absolute top-2 left-2">
             <Pill tone={tone}>{state === "out" ? "Sold out" : `${pieces} left`}</Pill>
           </span>
+          <span className={`absolute right-2 flex h-7 items-center gap-1 rounded-full bg-white/95 px-2 text-[#111111] shadow ${hidden ? "bottom-8" : "bottom-2"}`}>
+            <Heart className="h-3.5 w-3.5 stroke-[1.75]" aria-hidden />
+            <span className="text-[11px] font-semibold tabular-nums">{formatCompactCount(likes)}</span>
+            <span className="sr-only">likes</span>
+          </span>
           {hidden && <span className="absolute inset-x-0 bottom-0 bg-black/70 px-2 py-1 text-center text-xs font-semibold text-white">{hidden}</span>}
         </span>
         <span className="flex flex-1 flex-col gap-0.5 p-3">
           <span className="truncate text-sm font-semibold">{product.name}</span>
-          <span className="text-sm font-extrabold tabular-nums">{formatNaira(product.priceKobo)}</span>
+          <span className="text-sm font-extrabold text-[#0B5A40] tabular-nums">{formatNaira(product.priceKobo)}</span>
+          {discount && (
+            <span className="flex items-center justify-between gap-1">
+              <span className="truncate text-xs text-[#9E9990] line-through">{formatNaira(discount.originalKobo)}</span>
+              <DiscountTag percent={discount.percent} color={discount.color} small className="shrink-0" />
+            </span>
+          )}
+          {/* One line, however many colours there are. */}
+          <span className="flex flex-nowrap items-center gap-1.5 overflow-hidden py-1">
+            {colors.map((swatch) => (
+              <span key={swatch.color} title={swatch.color} className="h-3 w-3 shrink-0 rounded-full border border-black/15" style={{ backgroundColor: swatch.colorHex }} />
+            ))}
+            <span className="sr-only">Colours: {colors.map((c) => c.color).join(", ")}</span>
+          </span>
           <span className="text-xs text-[#6E6A63]">
             {sold} sold{lastSale ? ` · last ${lastSale}` : ""}
           </span>
