@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Check, CheckCircle2, ChevronRight, Clock, Plus } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, CheckCircle2, ChevronDown, ChevronRight, Clock, Plus } from "lucide-react";
 import { Card, Pill, formatWhen } from "@/components/partner/workspace";
 import { DutyCard, StageStrip, limeButton, type Stage } from "@/components/partner/duty";
 import { SectionLink } from "@/components/partner/WorkspaceNav";
@@ -183,6 +183,8 @@ const PERIODS = [7, 30] as const;
 /** Daily sales, with the total compared to the same number of days before. */
 export function SalesPanel({ sales }: { sales: SellerOrderView[] }) {
   const [days, setDays] = useState<(typeof PERIODS)[number]>(7);
+  // Phones show the total only, until the chart is asked for.
+  const [chart, setChart] = useState(false);
 
   const { points, total, before } = useMemo(() => {
     const today = new Date();
@@ -217,7 +219,7 @@ export function SalesPanel({ sales }: { sales: SellerOrderView[] }) {
 
   return (
     <Card className="lg:col-span-3">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 sm:mb-5">
         <div>
           <h2 className="text-sm font-medium tracking-normal text-[#5D5952]">Sales</h2>
           <p className="font-sans text-2xl font-extrabold tracking-tight tabular-nums">{formatNaira(total)}</p>
@@ -242,7 +244,18 @@ export function SalesPanel({ sales }: { sales: SellerOrderView[] }) {
           ))}
         </div>
       </div>
-      <TrendChart key={days} points={points} ariaLabel={`Sales for the last ${days} days`} formatValue={formatNaira} formatTick={formatNairaCompact} />
+      <button
+        type="button"
+        onClick={() => setChart((v) => !v)}
+        aria-expanded={chart}
+        className={`mt-2 flex h-11 w-full items-center justify-center gap-1 rounded-full text-sm font-semibold text-[#0F6A4B] sm:hidden ${FOCUS}`}
+      >
+        {chart ? "Hide chart" : "Show chart"}
+        <ChevronDown className={`h-4 w-4 transition-transform ${chart ? "rotate-180" : ""}`} aria-hidden />
+      </button>
+      <div className={chart ? "max-sm:mt-3" : "max-sm:hidden"}>
+        <TrendChart key={days} points={points} ariaLabel={`Sales for the last ${days} days`} formatValue={formatNaira} formatTick={formatNairaCompact} />
+      </div>
     </Card>
   );
 }

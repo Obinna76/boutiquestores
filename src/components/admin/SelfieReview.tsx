@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { getClientAuth } from "@/lib/firebase/client";
 import { SELFIE_CHALLENGE_LABELS, type SelfieRecord } from "@/lib/business/selfie-schema";
 
-/** Admin view of an applicant's live selfie frames, through short-lived signed links. */
-export function SelfieReview({ selfie }: { selfie?: SelfieRecord }) {
+/** An applicant's live selfie frames, through short-lived signed links. The admin's by default; sellers pass their own. */
+export function SelfieReview({ selfie, endpoint = "/api/admin/selfie-urls" }: { selfie?: SelfieRecord; endpoint?: string }) {
   const [urls, setUrls] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -16,7 +16,7 @@ export function SelfieReview({ selfie }: { selfie?: SelfieRecord }) {
       const user = getClientAuth().currentUser;
       if (!user) throw new Error("Please log in first.");
       const token = await user.getIdToken();
-      const response = await fetch("/api/admin/selfie-urls", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ publicIds: selfie.frames }),
@@ -30,7 +30,7 @@ export function SelfieReview({ selfie }: { selfie?: SelfieRecord }) {
     return () => {
       active = false;
     };
-  }, [selfie]);
+  }, [selfie, endpoint]);
 
   if (!selfie) return <p className="text-sm text-red-700">No live selfie on file.</p>;
   if (error) return <p className="text-sm text-red-700">{error}</p>;

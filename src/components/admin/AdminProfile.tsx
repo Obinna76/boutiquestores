@@ -129,7 +129,8 @@ export function ProfileHeader({
   cover?: { url: string; alt: string };
   phone?: string;
   whatsApp?: string;
-  email: string;
+  /** Left out on a person's own profile, which needs no contact buttons. */
+  email?: string;
 }) {
   const waNumber = normalizeNigerianWhatsApp(whatsApp ?? "");
   const contact = `${secondaryButton} max-sm:px-2!`;
@@ -168,10 +169,12 @@ export function ProfileHeader({
                   WhatsApp
                 </a>
               )}
-              <a href={`mailto:${email}`} className={contact}>
-                <Mail className="h-4 w-4" aria-hidden />
-                Email
-              </a>
+              {email && (
+                <a href={`mailto:${email}`} className={contact}>
+                  <Mail className="h-4 w-4" aria-hidden />
+                  Email
+                </a>
+              )}
             </div>
           </div>
         </div>
@@ -218,7 +221,7 @@ export function Detail({ label, value, wide = false }: { label: string; value: s
 
 export function BankCard({ bank }: { bank: PayoutBankAccount | undefined }) {
   return (
-    <Card title="Payout account">
+    <Card title="Payout account" fold>
       {bank?.accountNumber ? (
         <DetailList>
           <Detail label="Bank" value={bank.bankName} />
@@ -232,10 +235,10 @@ export function BankCard({ bank }: { bank: PayoutBankAccount | undefined }) {
   );
 }
 
-export function IdentityCard({ selfie }: { selfie: Seller["selfie"] }) {
+export function IdentityCard({ selfie, endpoint }: { selfie: Seller["selfie"]; endpoint?: string }) {
   return (
-    <Card title="Identity check">
-      <SelfieReview selfie={selfie} />
+    <Card title="Identity check" fold>
+      <SelfieReview selfie={selfie} endpoint={endpoint} />
     </Card>
   );
 }
@@ -243,7 +246,7 @@ export function IdentityCard({ selfie }: { selfie: Seller["selfie"] }) {
 /** Account changes, with delete kept apart at the bottom. */
 export function AccountCard({ children, deleteText, deleting, disabled, onDelete }: { children?: ReactNode; deleteText: string; deleting: boolean; disabled: boolean; onDelete: () => void }) {
   return (
-    <Card title="Account">
+    <Card title="Account" fold>
       {children && <div className="mb-4 space-y-3 border-b border-[#F0EDE7] pb-4">{children}</div>}
       <p className="text-sm text-[#5D5952]">{deleteText}</p>
       <button type="button" onClick={onDelete} disabled={disabled} className={`${dangerButton} mt-3 w-full`}>

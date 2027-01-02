@@ -56,7 +56,7 @@ type Tab = "overview" | "products" | "orders" | "payouts";
 
 /** This seller's items in one order, when the order is paid (or pay on delivery) and their part was not cancelled. */
 /** For example "Footwear, Bags for Men". */
-function sellsText(seller: Seller): string {
+export function sellsText(seller: Seller): string {
   const kinds = ITEM_GROUPS.filter((g) => seller.sells?.includes(g.id)).map((g) => g.label);
   if (kinds.length === 0) return "Not answered";
   const audiences = (seller.sellsFor ?? []).map((a) => AUDIENCE_LABEL[a]);
@@ -184,7 +184,7 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
       {tab === "overview" && (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="space-y-5">
-            <Card title="Business details">
+            <Card title="Business details" fold>
               <DetailList>
                 <Detail label="Business name" value={businessName} />
                 <Detail label="Owner" value={seller.ownerName} />
@@ -203,7 +203,7 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
           </div>
 
           <div className="space-y-5">
-            <Card title="Followers">
+            <Card title="Followers" fold>
               <p className="text-3xl font-extrabold tabular-nums">{followerTotal(seller).toLocaleString("en-NG")}</p>
               <p className="mt-1 text-sm text-[#6E6A63]">
                 Shown on their shop. Real followers: {(seller.followerCount ?? 0).toLocaleString("en-NG")}.

@@ -1,7 +1,7 @@
 "use client";
 
-import { type ReactNode } from "react";
-import { AlertCircle, ChevronRight, X, type LucideIcon } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { AlertCircle, ChevronDown, ChevronRight, X, type LucideIcon } from "lucide-react";
 import { SectionLink } from "@/components/partner/WorkspaceNav";
 import { AnimatedNumber } from "@/components/ui/dashboard-charts";
 import { Skeleton } from "@/components/ui/motion";
@@ -62,27 +62,48 @@ export function PageHead({
   );
 }
 
-/** White surface with an optional title row. */
+/** White surface with an optional title row. With `fold`, phones show only the title until it is tapped. */
 export function Card({
   title,
   count,
   link,
   children,
   className = "",
+  fold = false,
 }: {
   title?: string;
   count?: number;
   link?: { href: string; label: string };
   children: ReactNode;
   className?: string;
+  fold?: boolean;
 }) {
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
+  const folds = fold && !!title;
+  const closed = folds && !open;
+  const heading = (
+    <>
+      {title}
+      {count !== undefined && <span className="ml-2 text-sm font-semibold text-[#6E6A63] tabular-nums">{count}</span>}
+    </>
+  );
   return (
     <section className={`min-w-0 rounded-2xl border border-[#E9E5DC] bg-white p-4 shadow-[0_1px_2px_rgba(17,17,17,0.04)] sm:p-5 ${className}`}>
       {title && (
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="min-w-0 truncate font-sans text-base font-bold text-[#111111]">
-            {title}
-            {count !== undefined && <span className="ml-2 text-sm font-semibold text-[#6E6A63] tabular-nums">{count}</span>}
+        <div className={`flex items-center justify-between gap-3 ${closed ? "sm:mb-3" : "mb-3"}`}>
+          <h2 className={`min-w-0 font-sans text-base font-bold text-[#111111] ${folds ? "flex-1" : "truncate"}`}>
+            {folds ? (
+              <>
+                <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={bodyId} className={`-my-2 flex min-h-11 w-full items-center gap-2 text-left sm:hidden ${FOCUS}`}>
+                  <span className="min-w-0 flex-1 truncate">{heading}</span>
+                  <ChevronDown className={`h-5 w-5 shrink-0 text-[#6E6A63] transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+                </button>
+                <span className="hidden truncate sm:block">{heading}</span>
+              </>
+            ) : (
+              heading
+            )}
           </h2>
           {link && (
             <SectionLink href={link.href} className={`-my-2 inline-flex h-10 shrink-0 items-center gap-0.5 rounded-full text-sm font-semibold text-[#0F6A4B] hover:text-brand ${FOCUS}`}>
@@ -92,7 +113,13 @@ export function Card({
           )}
         </div>
       )}
-      {children}
+      {folds ? (
+        <div id={bodyId} className={closed ? "max-sm:hidden" : ""}>
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </section>
   );
 }

@@ -37,6 +37,7 @@ export function workspacePageFor(pathname: string, params: Params): WorkspacePag
   if (pathname === "/sell/dashboard") return tabPage("seller", params);
   if (pathname === "/sell/products/new") return opened("Add product", "/sell/dashboard?tab=products");
   if (pathname === "/sell/shop") return { title: "My shop" };
+  if (pathname === "/sell/profile") return opened("Profile", "/sell/dashboard");
   if (pathname === "/sell/settings") return profilePage("seller", pathname, params, opened("Settings", "/sell/shop"));
   if (pathname.startsWith("/sell/orders/")) return opened("Order", "/sell/dashboard?tab=orders");
   if (pathname === "/sell") return { title: "Application" };

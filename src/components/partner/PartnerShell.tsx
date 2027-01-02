@@ -116,7 +116,8 @@ async function loadProfile(role: Role): Promise<ProfileDetails | null> {
 
 /**
  * The frame around every partner workspace. Desktop: a green sidebar with the sections.
- * Phones: a slim header and a bottom bar. The profile icon opens the worker's details.
+ * Phones: a slim header and a bottom bar. The profile icon opens the worker's details: on their own page for
+ * sellers, in a drop-down for riders and officers.
  * `wide` is for public landing pages, which set their own width and spacing.
  */
 export function PartnerShell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
@@ -173,15 +174,10 @@ export function PartnerShell({ children, wide = false }: { children: React.React
 
   // Partners see their profile button, a greeting and their name on the left, in place of the store name.
   const identityLeft = !!role && status === "signed_in" && (!!profile || !profileLoaded);
-  /** `greet` puts the greeting and name beside the profile button. */
-  const profileMenu = (greet: boolean) => (
-    <div ref={menuRef} className="relative min-w-0">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="group flex max-w-full items-center gap-3 rounded-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-      >
+  const profileButtonClass = "group flex max-w-full items-center gap-3 rounded-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  /** The badge on the profile button. `greet` puts the greeting and name beside it. */
+  const profileFace = (greet: boolean) => (
+    <>
         {role && profile ? (
           // Their badge, with the tick on its bottom edge once approved.
           <span className="relative flex shrink-0">
@@ -204,6 +200,19 @@ export function PartnerShell({ children, wide = false }: { children: React.React
             <span className="block truncate font-sans text-base leading-tight font-extrabold tracking-tight">{profile.name}</span>
           </span>
         )}
+    </>
+  );
+
+  /** A seller's button opens their profile page. Riders and officers get a drop-down. */
+  const profileMenu = (greet: boolean) =>
+    role === "seller" ? (
+      <Link href="/sell/profile" className={`${profileButtonClass} min-w-0`}>
+        {profileFace(greet)}
+      </Link>
+    ) : (
+    <div ref={menuRef} className="relative min-w-0">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={profileButtonClass}>
+        {profileFace(greet)}
       </button>
 
       {open && (

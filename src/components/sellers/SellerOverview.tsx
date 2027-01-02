@@ -88,7 +88,7 @@ export function SellerOverview({ seller, orders }: Props) {
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="grid min-w-0 gap-4 lg:col-span-2">
           {hasOrders ? (
-            <Card title="Recent orders" link={{ href: ORDERS, label: "All orders" }}>
+            <Card fold title="Recent orders" link={{ href: ORDERS, label: "All orders" }}>
               <SellerOrderList orders={orders.slice(0, 5)} />
             </Card>
           ) : products || productsFailed ? (
@@ -112,7 +112,7 @@ export function SellerOverview({ seller, orders }: Props) {
 function BestSellers({ products }: { products: Array<{ id: string; name: string; imageUrl: string; quantity: number; kobo: number }> }) {
   const most = products[0].quantity;
   return (
-    <Card title="Best sellers">
+    <Card fold title="Best sellers">
       <ol className="space-y-4">
         {products.map((p) => (
           <li key={p.id} className="flex items-center gap-3">
@@ -152,7 +152,7 @@ function StockCard({ products, failed, live }: { products: Product[] | null; fai
   const waiting = products?.filter((p) => p.reviewStatus === "pending").length ?? 0;
 
   return (
-    <Card title="Your stock" link={{ href: PRODUCTS, label: "Products" }}>
+    <Card fold title="Your stock" link={{ href: PRODUCTS, label: "Products" }}>
       {failed ? (
         <p className="text-sm text-[#6E6A63]">Stock did not load. Refresh the page to try again.</p>
       ) : !products ? (

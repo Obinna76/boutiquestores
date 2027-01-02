@@ -65,7 +65,9 @@ function navItems(role: WorkspaceRole, home: string): NavItem[] {
 
 /** Which section a page belongs to, so order and delivery pages keep their section highlighted. */
 function activeKey(pathname: string, tab: string | null, items: NavItem[]): string {
-  if (/^\/(sell|ride|collect)\/profile$/.test(pathname) || pathname === "/sell/shop" || pathname === "/sell/settings") return "profile";
+  // The seller's profile is opened from the top bar, so it belongs to no section.
+  if (pathname === "/sell/profile") return "";
+  if (/^\/(ride|collect)\/profile$/.test(pathname) || pathname === "/sell/shop" || pathname === "/sell/settings") return "profile";
   if (pathname.startsWith("/sell/orders")) return "orders";
   if (pathname.startsWith("/ride/delivery")) return "deliveries";
   if (pathname.startsWith("/ride/bucket")) return "offers";
