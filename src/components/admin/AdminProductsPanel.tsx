@@ -4,11 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { AlertTriangle, BadgeCheck, Check, ChevronDown, Eye, EyeOff, Globe, ImagePlus, Package, Pencil, Plus, Search, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Check, ChevronDown, Circle, Eye, EyeOff, Footprints, Globe, ImagePlus, Package, Pencil, Plus, Search, Shirt, ShoppingBag, Watch, X } from "lucide-react";
 import { motion } from "motion/react";
 import { runWithFeedback } from "@/lib/store/feedback-store";
 import { DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
-import { NIGERIAN_STATES, stateName } from "@/lib/constants/nigeria-states";
+import { NIGERIAN_STATES } from "@/lib/constants/nigeria-states";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { fetchAdminSellers } from "@/lib/sellers/client";
@@ -252,23 +252,51 @@ function startingChoices(range: AdminProductsPanelProps["sellRange"]): Pick<Prod
 }
 
 const inputClass =
-  "mt-1 h-10 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none";
+  "mt-1.5 h-12 w-full rounded-xl border border-[#DED9D0] bg-white px-3.5 text-base text-[#111111] transition placeholder:text-[#9E9990] focus:border-[#0F7A56] focus:ring-4 focus:ring-[#0F7A56]/15 focus:outline-none sm:text-sm";
 const labelClass = "block text-xs font-semibold text-[#111111]";
 const tipClass = "mt-1.5 text-xs leading-relaxed text-[#5D5952]";
 
 const choiceClass = (on: boolean) =>
-  `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition ${
-    on ? "border-brand bg-brand text-white" : "border-[#DED9D0] bg-white text-[#111111] hover:border-[#0F7A56] hover:bg-[#F6FAF8]"
+  `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+    on
+      ? "border-brand bg-[#EFFAF5] text-[#0B3D2E] ring-1 ring-brand"
+      : "border-[#E4E0D8] bg-white text-[#111111] hover:border-[#0F7A56] hover:bg-[#F6FAF8]"
   }`;
 
-/** One part of the form. A missing answer is shown in red, right where it belongs. */
-function Section({ field, error, children }: { field: Field; error: { field: Field; message: string } | null; children: ReactNode }) {
+const cardClass = "rounded-2xl border bg-white p-4 shadow-[0_1px_3px_rgba(17,17,17,0.05)] sm:p-5";
+
+const GROUP_ICON = { clothes: Shirt, footwear: Footprints, bags: ShoppingBag, accessories: Watch };
+
+function CardTitle({ title, hint }: { title: string; hint?: ReactNode }) {
+  return (
+    <div className="mb-3">
+      <h4 className="font-sans text-[15px] font-bold text-[#111111]">{title}</h4>
+      {hint && <p className="mt-0.5 text-xs leading-relaxed text-[#6E6A63]">{hint}</p>}
+    </div>
+  );
+}
+
+/** One part of the form, on its own card. A missing answer is shown in red, right where it belongs. */
+function Section({
+  field,
+  error,
+  title,
+  hint,
+  children,
+}: {
+  field: Field;
+  error: { field: Field; message: string } | null;
+  title?: string;
+  hint?: ReactNode;
+  children: ReactNode;
+}) {
   const message = error?.field === field ? error.message : null;
   return (
-    <div data-field={field} className={message ? "rounded-xl p-2 ring-2 ring-red-500" : ""}>
+    <div data-field={field} className={`${cardClass} ${message ? "border-red-500 ring-2 ring-red-500/30" : "border-[#E9E5DC]"}`}>
+      {title && <CardTitle title={title} hint={hint} />}
       {children}
       {message && (
-        <p role="alert" className="mt-1.5 text-sm font-semibold text-red-700">
+        <p role="alert" className="mt-3 text-sm font-semibold text-red-700">
           {message}
         </p>
       )}
@@ -409,6 +437,9 @@ export function AdminProductsPanel({
   // Set when the colours were picked from a photo, not by the poster. Cleared when the poster taps a colour.
   const [autoPicked, setAutoPicked] = useState(false);
   // Latest picks, read by the async colour detection so it never overwrites a choice made meanwhile.
+  // The photos just picked, shown as pictures before they are uploaded.
+  const previews = useMemo(() => newFiles.map((file) => URL.createObjectURL(file)), [newFiles]);
+  useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
   const picksRef = useRef({ sizes: [] as string[], colors: [] as string[] });
   useEffect(() => {
     picksRef.current = { sizes: selectedSizes, colors: selectedColors };
@@ -513,9 +544,15 @@ export function AdminProductsPanel({
     setSearch("");
   }
 
+  /** Any change to the form takes the last warning off the fields and the Save buttons. */
+  function clearError() {
+    setFieldError(null);
+    setSaveError(null);
+  }
+
   function patchDraft(patch: Partial<ProductDraft>) {
     setDraft((prev) => ({ ...prev, ...patch }));
-    setFieldError(null);
+    clearError();
   }
 
   /** Ticks only these sizes and rebuilds the stock rows. */
@@ -598,7 +635,7 @@ export function AdminProductsPanel({
 
   function resetPrompts() {
     setSizeError(null);
-    setFieldError(null);
+    clearError();
     setColorsOpen(false);
     setMoreOpen(false);
   }
@@ -654,7 +691,7 @@ export function AdminProductsPanel({
       const index = sizeOptions.findIndex((o) => sameText(o, value));
       return index === -1 ? sizeOptions.length : index;
     };
-    setFieldError(null);
+    clearError();
     applySizes([...next].sort((a, b) => order(a) - order(b)));
   }
 
@@ -668,7 +705,7 @@ export function AdminProductsPanel({
       : [...selectedColors, color];
     setSelectedColors(next);
     setAutoPicked(false);
-    setFieldError(null);
+    clearError();
     syncVariants(selectedSizes, next);
   }
 
@@ -696,7 +733,7 @@ export function AdminProductsPanel({
     if (!selectedColors.some((c) => sameText(c, name))) {
       const next = [...selectedColors, name];
       setSelectedColors(next);
-      setFieldError(null);
+      clearError();
       syncVariants(selectedSizes, next, options);
     }
     setCustomColor((prev) => ({ ...prev, name: "" }));
@@ -910,23 +947,64 @@ export function AdminProductsPanel({
       async () => onReviewProduct?.(productId, decision),
     );
 
+  function addPhotos(list: FileList | null) {
+    clearError();
+    const picked = Array.from(list ?? []);
+    const offset = keptImages.length + newFiles.length;
+    const accepted = picked.slice(0, Math.max(0, MAX_PRODUCT_IMAGES - offset));
+    setNewFiles((prev) => [...prev, ...accepted].slice(0, Math.max(0, MAX_PRODUCT_IMAGES - keptImages.length)));
+    if (accepted.length > 0) void autoPickColors(accepted, offset);
+  }
+
+  const photos = [
+    ...keptImages.map((image, index) => ({
+      key: image.publicId,
+      url: image.url,
+      remove: () => setKeptImages((prev) => prev.filter((_, i) => i !== index)),
+    })),
+    ...newFiles.map((file, index) => ({
+      key: `${file.name}-${index}`,
+      url: previews[index],
+      remove: () => setNewFiles((prev) => prev.filter((_, i) => i !== index)),
+    })),
+  ];
+
+  const price = Number(draft.priceNaira);
+  const checklist: { field: Field; label: string; done: boolean }[] = [
+    { field: draft.group ? (draft.audience ? "item" : "audience") : "group", label: "What it is", done: !!pickedItem },
+    ...(sellerMode ? [{ field: "photos" as const, label: "Photo", done: photos.length > 0 }] : []),
+    { field: "colors", label: "Colour", done: selectedColors.length > 0 },
+    { field: "sizes", label: "Size", done: selectedSizes.length > 0 },
+    { field: "price", label: "Price", done: price >= 500 },
+    ...(picksState ? [{ field: "state" as const, label: "Location", done: !!draft.state }] : []),
+  ];
+  const leftToDo = checklist.filter((item) => !item.done).length;
+
+  function showField(form: HTMLFormElement | null, field: Field) {
+    form?.querySelector(`[data-field="${field}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  const saveLabel = isSaving ? "Saving…" : isEditing ? "Save changes" : "Save product";
+  const saveClass = "h-12 rounded-full bg-brand px-6 text-sm font-bold text-white transition hover:bg-brand-hover disabled:opacity-60";
+  const cancelClass = "h-12 rounded-full border border-[#DED9D0] bg-white px-5 text-sm font-semibold text-[#111111] transition hover:border-[#0F7A56]";
+
   const renderForm = () =>
     formState && (
         <form
           ref={formRef}
           onSubmit={handleSubmit}
           noValidate
-          className="scroll-mt-20 rounded-2xl border border-[#9FD4BF] bg-surface p-4 sm:p-6"
+          className={`scroll-mt-20 ${onDone ? "" : "rounded-3xl border border-[#9FD4BF] bg-[#F7F5F2] p-3 sm:p-5"}`}
         >
-          <h3 className="font-sans text-base font-bold text-[#111111]">
-            {isEditing
-              ? `Edit product: ${formState.product.name}`
-              : "Add a product"}
+          {/* The add page is named by its top bar and heading, so the title shows only when editing. */}
+          <h3 className={onDone ? "sr-only" : "mb-4 font-sans text-lg font-extrabold text-[#111111]"}>
+            {isEditing ? `Edit product: ${formState.product.name}` : "Add a product"}
           </h3>
 
-          <div className="mt-4 space-y-5">
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="min-w-0 space-y-4">
           {(knownGroup || knownAudience) && (
-            <p className="text-sm text-[#5D5952]">
+            <p className="rounded-2xl border border-[#CBE9DD] bg-[#EFFAF5] px-4 py-3 text-sm text-[#5D5952]">
               <span className="font-semibold text-[#111111]">
                 {knownGroup ? `${knownGroup}${knownAudience ? ` for ${knownAudience}` : ""}` : `For ${knownAudience}`}
               </span>
@@ -938,23 +1016,30 @@ export function AdminProductsPanel({
           )}
 
           {!knownGroup && (
-          <Section field="group" error={fieldError}>
-            <p className={labelClass}>What are you selling? *</p>
-            <div role="group" aria-label="What are you selling?" className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {offeredGroups.map((g) => (
-                <button key={g.id} type="button" aria-pressed={draft.group === g.id} onClick={() => chooseGroup(g.id)} className={choiceClass(draft.group === g.id)}>
-                  {draft.group === g.id && <Check className="h-4 w-4" aria-hidden />}
-                  {g.label}
-                </button>
-              ))}
+          <Section field="group" error={fieldError} title="What are you selling?">
+            <div role="group" aria-label="What are you selling?" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {offeredGroups.map((g) => {
+                const Icon = GROUP_ICON[g.id];
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    aria-pressed={draft.group === g.id}
+                    onClick={() => chooseGroup(g.id)}
+                    className={`min-h-20 flex-col ${choiceClass(draft.group === g.id)}`}
+                  >
+                    <Icon className="h-6 w-6" aria-hidden />
+                    {g.label}
+                  </button>
+                );
+              })}
             </div>
           </Section>
           )}
 
           {draft.group && !knownAudience && (
-            <Section field="audience" error={fieldError}>
-              <p className={labelClass}>Who is it for? *</p>
-              <div role="group" aria-label="Who is it for?" className="mt-1.5 flex max-w-md gap-2">
+            <Section field="audience" error={fieldError} title="Who is it for?">
+              <div role="group" aria-label="Who is it for?" className="flex max-w-md gap-2.5">
                 {offeredAudiences.map((option) => (
                   <button
                     key={option}
@@ -972,9 +1057,8 @@ export function AdminProductsPanel({
           )}
 
           {draft.group && draft.audience && (
-            <Section field="item" error={fieldError}>
-              <p className={labelClass}>What is it? *</p>
-              <div role="group" aria-label="What is it?" className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+            <Section field="item" error={fieldError} title="What is it?">
+              <div role="group" aria-label="What is it?" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
                 {itemsFor(draft.group, draft.audience).map((i) => (
                   <button key={i.id} type="button" aria-pressed={draft.itemId === i.id} onClick={() => chooseItem(i)} className={choiceClass(draft.itemId === i.id)}>
                     {i.name || "Other"}
@@ -985,91 +1069,62 @@ export function AdminProductsPanel({
           )}
 
           {/* Images */}
-          <Section field="photos" error={fieldError}>
-            <label className={labelClass}>
-              Product Images ({keptImages.length + newFiles.length}/{MAX_PRODUCT_IMAGES})
-            </label>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {keptImages.map((image, index) => (
-                <div
-                  key={image.publicId}
-                  className="relative h-20 w-16 overflow-hidden rounded-lg border border-[#E9E5DC] bg-[#EFEDE8]"
+          <Section
+            field="photos"
+            error={fieldError}
+            title="Photos"
+            hint={`Clear pictures sell faster. The first one is the cover. Up to ${MAX_PRODUCT_IMAGES}.`}
+          >
+            <div className={photos.length === 0 ? "" : "grid grid-cols-3 gap-2.5 sm:grid-cols-4 xl:grid-cols-6"}>
+              {photos.map((photo, index) => (
+                <div key={photo.key} className="relative aspect-[4/5] overflow-hidden rounded-xl border border-[#E9E5DC] bg-[#EFEDE8]">
+                  {photo.url && <Image src={photo.url} alt={`Photo ${index + 1}`} fill unoptimized sizes="160px" className="object-cover" />}
+                  {index === 0 && (
+                    <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">Cover</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={photo.remove}
+                    aria-label={`Remove photo ${index + 1}`}
+                    className="absolute top-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#111111] shadow"
+                  >
+                    <X className="h-4 w-4" aria-hidden />
+                  </button>
+                </div>
+              ))}
+
+              {photos.length < MAX_PRODUCT_IMAGES && (
+                <label
+                  className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#CBE9DD] bg-[#F6FAF8] text-center text-[#0B5A40] transition hover:border-[#0F7A56] focus-within:border-brand ${
+                    photos.length === 0 ? "w-full px-4 py-8" : "aspect-[4/5]"
+                  }`}
                 >
-                  <Image
-                    src={image.url}
-                    alt={image.alt}
-                    fill
-                    sizes="64px"
-                    className="object-cover"
+                  <ImagePlus className={photos.length === 0 ? "h-9 w-9" : "h-6 w-6"} aria-hidden />
+                  <span className="text-sm font-bold">{photos.length === 0 ? "Add photos" : "Add"}</span>
+                  {photos.length === 0 && <span className="text-xs text-[#6E6A63]">Take a picture or choose from your phone</span>}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    data-focus
+                    className="sr-only"
+                    onChange={(e) => {
+                      addPhotos(e.target.files);
+                      e.target.value = "";
+                    }}
                   />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setKeptImages((prev) => prev.filter((_, i) => i !== index))
-                    }
-                    aria-label="Remove image"
-                    className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-[#111111] shadow"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
-
-              {newFiles.map((file, index) => (
-                <div
-                  key={`${file.name}-${index}`}
-                  className="relative flex h-20 w-16 flex-col items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#0F7A56] bg-white p-1"
-                >
-                  <span className="line-clamp-2 text-center text-[9px] text-[#6E6A63]">
-                    {file.name}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setNewFiles((prev) => prev.filter((_, i) => i !== index))
-                    }
-                    aria-label="Remove selected image"
-                    className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-[#111111] shadow"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
-
-              <label className="flex h-20 w-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[#DED9D0] bg-[#F7F5F2] text-[10px] text-[#6E6A63] hover:border-[#0F7A56]">
-                <ImagePlus className="h-4 w-4 text-[#111111]" />
-                Add
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="sr-only"
-                  onChange={(e) => {
-                    setFieldError(null);
-                    const picked = Array.from(e.target.files ?? []);
-                    const offset = keptImages.length + newFiles.length;
-                    const accepted = picked.slice(0, Math.max(0, MAX_PRODUCT_IMAGES - offset));
-                    setNewFiles((prev) =>
-                      [...prev, ...accepted].slice(0, Math.max(0, MAX_PRODUCT_IMAGES - keptImages.length)),
-                    );
-                    e.target.value = "";
-                    if (accepted.length > 0) void autoPickColors(accepted, offset);
-                  }}
-                />
-              </label>
+                </label>
+              )}
             </div>
-            <p className="mt-2 text-[11px] text-[#6E6A63]">
-              Removing an image takes it off this product. New images upload when you save.
-            </p>
           </Section>
 
           {/* Colours */}
           <Section field="colors" error={fieldError}>
-            <div className="rounded-xl border border-[#E9E5DC] bg-white p-3">
+            <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#111111]">
-                  Colours * · {selectedColors.length}/{MAX_PRODUCT_COLORS}
-                </p>
+                <h4 className="font-sans text-[15px] font-bold text-[#111111]">
+                  Colours <span className="text-xs font-semibold text-[#6E6A63]">{selectedColors.length}/{MAX_PRODUCT_COLORS}</span>
+                </h4>
                 <div className="hidden sm:block">
                 <div className="relative w-44">
                   <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6A63]" />
@@ -1217,10 +1272,11 @@ export function AdminProductsPanel({
 
           {/* Sizes */}
           <Section field="sizes" error={fieldError}>
-            <div className="rounded-xl border border-[#E9E5DC] bg-white p-3">
-              <p className="text-xs font-semibold text-[#111111]">
-                {pickedItem?.scale === "shoe" ? "Shoe sizes" : pickedItem?.scale === "waist" ? "Waist sizes" : "Sizes"} * (tap to select)
-              </p>
+            <div>
+              <CardTitle
+                title={pickedItem?.scale === "shoe" ? "Shoe sizes" : pickedItem?.scale === "waist" ? "Waist sizes" : "Sizes"}
+                hint="Tap every size you have."
+              />
               {sizeOptions.length === 0 ? (
                 <p className="mt-2 text-xs text-[#6E6A63]">Choose what it is above to see its sizes.</p>
               ) : (
@@ -1272,10 +1328,8 @@ export function AdminProductsPanel({
 
             {/* Stock grid */}
             {selectedSizes.length > 0 && selectedColors.length > 0 ? (
-              <div className="rounded-xl border border-[#E9E5DC] bg-white p-3">
-                <p className="text-xs font-semibold text-[#111111]">
-                  Stock per size × colour
-                </p>
+              <div className={`${cardClass} border-[#E9E5DC]`}>
+                <CardTitle title="How many do you have?" hint="We filled in a number. Change it to what is in stock." />
                 <div className="mt-3 overflow-x-auto">
                   <div
                     className="grid w-max gap-2"
@@ -1318,7 +1372,7 @@ export function AdminProductsPanel({
                               value={cell.stock}
                               aria-label={`Stock for ${size} ${color}`}
                               onChange={(e) => patchVariant(cell.key, { stock: e.target.value })}
-                              className="h-9 w-full rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-2.5 text-xs text-[#111111]"
+                              className="h-11 w-full rounded-lg border border-[#DED9D0] bg-white px-2.5 text-center text-base font-semibold text-[#111111] focus:border-[#0F7A56] focus:outline-none sm:text-sm"
                             />
                           );
                         })}
@@ -1368,85 +1422,81 @@ export function AdminProductsPanel({
                 </div>
               </div>
             ) : (
-              <p className="rounded-xl border border-dashed border-[#DED9D0] p-4 text-center text-xs text-[#6E6A63]">
+              <p className="rounded-2xl border border-dashed border-[#DED9D0] p-4 text-center text-xs text-[#6E6A63]">
                 Pick at least one colour and one size to set stock.
               </p>
             )}
 
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Section field="price" error={fieldError}>
-              <label htmlFor="product-price" className={labelClass}>Price (₦) *</label>
-              <input
-                id="product-price"
-                type="number"
-                inputMode="numeric"
-                min={500}
-                value={draft.priceNaira}
-                onChange={(e) => patchDraft({ priceNaira: e.target.value })}
-                placeholder="e.g. 15000"
-                className={inputClass}
-              />
-            </Section>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Section field="name" error={fieldError}>
+                <label htmlFor="product-name" className={labelClass}>Product Name *</label>
+                <input
+                  id="product-name"
+                  aria-describedby="product-name-tip"
+                  type="text"
+                  value={productName}
+                  onChange={(e) => patchDraft({ name: e.target.value, nameEdited: true })}
+                  placeholder="e.g. Men's black chinos trousers"
+                  className={inputClass}
+                />
+                <p id="product-name-tip" className={tipClass}>Filled in from your choices. You can change it.</p>
+              </Section>
+            </div>
 
-            <Section field="name" error={fieldError}>
-              <label htmlFor="product-name" className={labelClass}>Product Name *</label>
-              <input
-                id="product-name"
-                aria-describedby="product-name-tip"
-                type="text"
-                value={productName}
-                onChange={(e) => patchDraft({ name: e.target.value, nameEdited: true })}
-                placeholder="e.g. Men's black chinos trousers"
-                className={inputClass}
-              />
-              <p id="product-name-tip" className={tipClass}>Filled in from your choices. You can change it.</p>
-            </Section>
+            <div className={picksState ? undefined : "sm:col-span-2"}>
+              <Section field="price" error={fieldError}>
+                <label htmlFor="product-price" className={labelClass}>Price *</label>
+                <div className="relative">
+                  <span aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 mt-[3px] -translate-y-1/2 text-base font-bold text-[#6E6A63]">₦</span>
+                  <input
+                    id="product-price"
+                    type="number"
+                    inputMode="numeric"
+                    min={500}
+                    value={draft.priceNaira}
+                    onChange={(e) => patchDraft({ priceNaira: e.target.value })}
+                    placeholder="15000"
+                    className={`${inputClass} pl-8 font-bold`}
+                  />
+                </div>
+                {price >= 500 && <p className={tipClass}>{formatNaira(nairaToKobo(price))}</p>}
+              </Section>
+            </div>
 
-            <Section field="state" error={fieldError}>
-              {picksState ? (
-                <>
-                  <label htmlFor="product-state" className={labelClass}>Item location *</label>
-                  <select
-                    id="product-state"
-                    required
-                    value={draft.state}
-                    onChange={(e) => patchDraft({ state: e.target.value })}
-                    aria-describedby="product-state-hint"
-                    className={`${inputClass} font-semibold`}
-                  >
-                    <option value="" disabled>
-                      Choose a state
+            {/* Sellers' items take the state from their profile, so there is nothing to show them. */}
+            {picksState && (
+              <Section field="state" error={fieldError}>
+                <label htmlFor="product-state" className={labelClass}>Item location *</label>
+                <select
+                  id="product-state"
+                  required
+                  value={draft.state}
+                  onChange={(e) => patchDraft({ state: e.target.value })}
+                  aria-describedby="product-state-hint"
+                  className={`${inputClass} font-semibold`}
+                >
+                  <option value="" disabled>
+                    Choose a state
+                  </option>
+                  {NIGERIAN_STATES.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
                     </option>
-                    {NIGERIAN_STATES.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </>
-              ) : (
-                <>
-                  <p className={labelClass}>Item location</p>
-                  <p className="mt-1 flex h-10 items-center text-sm font-semibold text-[#111111]">
-                    {(editedProduct?.state && stateName(editedProduct.state)) || "The state in the seller's profile"}
-                  </p>
-                </>
-              )}
-              <p id="product-state-hint" className="mt-1.5 text-xs text-[#6E6A63]">
-                {picksState
-                  ? "Buyers see this, and it sets the delivery fee."
-                  : sellerMode
-                    ? "This comes from your profile."
-                    : "This comes from the seller's profile."}
-              </p>
-            </Section>
+                  ))}
+                </select>
+                <p id="product-state-hint" className="mt-1.5 text-xs text-[#6E6A63]">
+                  Buyers see this, and it sets the delivery fee.
+                </p>
+              </Section>
+            )}
           </div>
 
           {(showDiscount || !sellerMode) && (
             <details
               open={moreOpen}
               onToggle={(e) => setMoreOpen(e.currentTarget.open)}
-              className="rounded-xl border border-[#E9E5DC] bg-white p-3"
+              className={`${cardClass} border-[#E9E5DC]`}
             >
               <summary className="cursor-pointer text-sm font-semibold text-[#111111]">
                 More options{sellerMode ? " (discount)" : ""}
@@ -1600,31 +1650,62 @@ export function AdminProductsPanel({
           )}
           </div>
 
-          {/* Footer */}
-          <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
-            {saveError && (
-              <p role="alert" className="mr-auto text-xs text-red-700">
-                {saveError}
-              </p>
-            )}
-            <button
-              type="button"
-              onClick={closeForm}
-              className="h-11 rounded-full border border-[#DED9D0] px-6 text-xs font-semibold text-[#111111] hover:border-[#0F7A56]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="h-11 rounded-full bg-brand px-6 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-            >
-              {isSaving
-                ? "Saving…"
-                : isEditing
-                  ? "Save Changes"
-                  : "Save Product"}
-            </button>
+          <aside className="hidden lg:sticky lg:top-20 lg:block">
+            <div className={`${cardClass} border-[#E9E5DC]`}>
+              <div className="relative aspect-square overflow-hidden rounded-xl bg-[#EFEDE8]">
+                {photos[0]?.url ? (
+                  <Image src={photos[0].url} alt="" fill unoptimized sizes="260px" className="object-cover" />
+                ) : (
+                  <span className="flex h-full items-center justify-center text-[#9E9990]">
+                    <ImagePlus className="h-10 w-10" aria-hidden />
+                  </span>
+                )}
+              </div>
+              <p className="mt-3 font-sans text-sm font-bold break-words text-[#111111]">{productName || "Your product"}</p>
+              <p className="text-lg font-extrabold text-[#0B5A40]">{price >= 500 ? formatNaira(nairaToKobo(price)) : "₦ —"}</p>
+              <ul className="mt-3 space-y-1 border-t border-[#F0EDE7] pt-3">
+                {checklist.map((item) => (
+                  <li key={item.label}>
+                    <button
+                      type="button"
+                      onClick={(e) => showField(e.currentTarget.form, item.field)}
+                      className={`flex w-full items-center gap-2 py-0.5 text-left text-sm ${item.done ? "text-[#0B5A40]" : "text-[#6E6A63] hover:text-[#111111]"}`}
+                    >
+                      {item.done ? <Check className="h-4 w-4" aria-hidden /> : <Circle className="h-4 w-4" aria-hidden />}
+                      {item.label}
+                      <span className="sr-only">{item.done ? " done" : " still needed"}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {saveError && (
+                <p role="alert" className="mt-3 text-xs font-semibold text-red-700">
+                  {saveError}
+                </p>
+              )}
+              <button type="submit" disabled={isSaving} className={`${saveClass} mt-3 w-full`}>
+                {saveLabel}
+              </button>
+              <button type="button" onClick={closeForm} className={`${cancelClass} mt-2 w-full`}>
+                Cancel
+              </button>
+            </div>
+          </aside>
+          </div>
+
+          {/* Phones and tablets: Save stays within reach, above the bottom menu. */}
+          <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] z-20 mt-4 rounded-2xl border border-[#E4E0D8] bg-white/95 p-3 shadow-[0_8px_30px_rgba(17,17,17,0.16)] backdrop-blur lg:hidden">
+            <p className={`mb-2 text-xs font-semibold ${saveError ? "text-red-700" : leftToDo === 0 ? "text-[#0B5A40]" : "text-[#6E6A63]"}`}>
+              {saveError ?? (leftToDo === 0 ? "Ready to save" : `${leftToDo} ${leftToDo === 1 ? "thing" : "things"} left to fill`)}
+            </p>
+            <div className="flex gap-2">
+              <button type="button" onClick={closeForm} className={cancelClass}>
+                Cancel
+              </button>
+              <button type="submit" disabled={isSaving} className={`${saveClass} flex-1`}>
+                {saveLabel}
+              </button>
+            </div>
           </div>
         </form>
     );
