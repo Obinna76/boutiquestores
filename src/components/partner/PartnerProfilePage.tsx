@@ -9,13 +9,13 @@ import { fetchMyRider, updateMyRider } from "@/lib/riders/client";
 import { fetchMySeller, updateMySeller } from "@/lib/sellers/client";
 import { fetchMyOfficer, updateMyOfficer } from "@/lib/officers/client";
 import { SellerProfile } from "@/components/sellers/SellerProfile";
+import { WorkerProfile } from "@/components/partner/WorkerProfile";
 import { RIDER_VEHICLES } from "@/lib/riders/schema";
 import { stateName } from "@/lib/constants/nigeria-states";
 import type { CollectionOfficer, PayoutBankAccount, Rider, Seller } from "@/types/store";
-import { PayoutAccountCard, PayoutAccountPrompt } from "@/components/partner/PayoutAccountCard";
-import { PayoutHistory } from "@/components/partner/PayoutHistory";
-import { StatusBadge, inputClass, labelClass } from "@/components/partner/ui";
-import { Card, LoadProblem, MessagePanel, PageHead, Toast, WorkspaceSkeleton, primaryButton } from "@/components/partner/workspace";
+import { PayoutAccountPrompt } from "@/components/partner/PayoutAccountCard";
+import { inputClass, labelClass } from "@/components/partner/ui";
+import { Card, LoadProblem, MessagePanel, Toast, WorkspaceSkeleton, primaryButton } from "@/components/partner/workspace";
 
 export type PartnerRole = "rider" | "seller" | "collection";
 
@@ -270,19 +270,7 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
       {role === "seller" ? (
         <SellerProfile seller={record as Seller} onChange={setRecord} detailsForm={detailsForm} storeCard={storeCard} />
       ) : (
-        <>
-          <PageHead title={described.name || "Your profile"} subtitle={described.email} action={<StatusBadge status={described.status} />} />
-          <div className="grid items-start gap-4 lg:grid-cols-5">
-            <div className="space-y-4 lg:col-span-3">
-              {detailsForm}
-              {payee && <PayoutAccountCard bank={payee.bank} onSaved={onBankSaved} />}
-            </div>
-            <div className="space-y-4 lg:col-span-2">
-              {payee && <PayoutHistory />}
-              {storeCard}
-            </div>
-          </div>
-        </>
+        <WorkerProfile role={role} record={record as Rider | CollectionOfficer} onBankSaved={onBankSaved} detailsForm={detailsForm} storeCard={storeCard} />
       )}
     </div>
   );

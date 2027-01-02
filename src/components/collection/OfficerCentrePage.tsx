@@ -21,7 +21,6 @@ import {
   Empty,
   LoadProblem,
   MessagePanel,
-  PageHead,
   Pill,
   Toast,
   WorkspaceSkeleton,
@@ -164,7 +163,8 @@ export function OfficerCentrePage({ stateSlug }: { stateSlug: string }) {
 
         {tab === "confirm" && (
           <div className="space-y-5">
-            <PageHead title="Confirm goods" subtitle="Check each parcel against its order, then confirm it arrived." />
+            <h1 className="sr-only">Confirm goods</h1>
+            <p className="text-sm text-[#5D5952]">Check each parcel against its order, then confirm it arrived.</p>
             {awaiting.length >= SEARCH_FROM && <SearchBox value={query} onChange={setQuery} />}
             {shownAwaiting.length === 0 ? (
               <Card>
@@ -201,7 +201,8 @@ export function OfficerCentrePage({ stateSlug }: { stateSlug: string }) {
 
         {tab === "submit" && (
           <div className="space-y-5">
-            <PageHead title="Expected from sellers" subtitle="Orders that sellers in your state still have to bring in." />
+            <h1 className="sr-only">Expected from sellers</h1>
+            <p className="text-sm text-[#5D5952]">Orders that sellers in your state still have to bring in.</p>
             {outstanding.length >= SEARCH_FROM && <SearchBox value={query} onChange={setQuery} />}
             {shownOutstanding.length === 0 ? (
               <Card>
@@ -239,7 +240,8 @@ export function OfficerCentrePage({ stateSlug }: { stateSlug: string }) {
 
         {tab === "bucket" && (
           <div className="space-y-5">
-            <PageHead title="Bus hand-over" subtitle="Confirmed goods, grouped by destination and travel day." />
+            <h1 className="sr-only">Bus hand-over</h1>
+            <p className="text-sm text-[#5D5952]">Confirmed goods, grouped by destination and travel day.</p>
             <AdminCentreBucketPanel
               stateId={stateSlug}
               orders={orders}

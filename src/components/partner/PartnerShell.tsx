@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { signOut } from "firebase/auth";
-import { CircleUser, LogOut } from "lucide-react";
+import { CircleUser, LogOut, Settings } from "lucide-react";
 import { InstallAppButton } from "@/components/partner/InstallAppButton";
 import { getClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
 import { useAccountStore } from "@/lib/store/account-store";
@@ -14,11 +14,14 @@ import { fetchMySeller } from "@/lib/sellers/client";
 import { fetchMyOfficer } from "@/lib/officers/client";
 import { isPrivateWorkspacePath } from "@/lib/business/workspaces";
 import { STORE_INFO } from "@/lib/constants/store";
-import { BackButton, TopBarBack, type BackTarget } from "@/components/ui/BackButton";
+import { BackButton } from "@/components/ui/BackButton";
 import { recordPageView } from "@/lib/navigation/visit-trail";
 import { shopLink } from "@/lib/utils/shop-link";
-import { StatusBadge } from "@/components/partner/ui";
-import { sellerPageFor, type SellerPageInfo } from "@/components/partner/seller-page";
+import { WorkspaceMenu } from "@/components/partner/WorkspaceMenu";
+import { badgeIcon } from "@/components/partner/badge-icon";
+import { ShopBadge } from "@/components/sellers/ShopBadge";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
+import { workspacePageFor, type WorkspacePageInfo } from "@/components/partner/workspace-page";
 import { greeting } from "@/components/partner/workspace";
 import { profileHref, WorkspaceBottomNav, WorkspaceSideNav, type WorkspaceRole as Role } from "@/components/partner/WorkspaceNav";
 
@@ -50,24 +53,19 @@ export function partnerRoleFor(pathname: string): Role | null {
   return null;
 }
 
-/** Pages opened from a list show a back button. The sections in the menu do not need one. */
-function backTargetFor(pathname: string): BackTarget | null {
-  if (pathname.startsWith("/ride/delivery/")) return { title: "Delivery", fallback: "/ride?tab=deliveries" };
-  if (pathname.startsWith("/ride/bucket/")) return { title: "Bus bucket", fallback: "/ride?tab=offers" };
-  return null;
-}
-
 interface ProfileDetails {
   name: string;
   status?: string;
+  /** A rider's vehicle, shown on their badge. */
+  vehicle?: string;
   /** The address of this person's workspace home. */
   home: string;
   rows: [string, string | undefined][];
 }
 
-/** Reads which seller page is open. Kept apart because reading ?tab= and ?section= needs its own Suspense. */
-function SellerPageReader({ children }: { children: (page: SellerPageInfo | null) => React.ReactNode }) {
-  const page = sellerPageFor(usePathname(), useSearchParams());
+/** Reads which page is open. Kept apart because reading ?tab= and ?section= needs its own Suspense. */
+function PageReader({ children }: { children: (page: WorkspacePageInfo | null) => React.ReactNode }) {
+  const page = workspacePageFor(usePathname(), useSearchParams());
   return children(page);
 }
 
@@ -79,6 +77,7 @@ async function loadProfile(role: Role): Promise<ProfileDetails | null> {
     return {
       name: r.name || "Your profile",
       status: r.status ?? "approved",
+      vehicle: r.vehicleType,
       home: "/ride",
       rows: [
         ["WhatsApp", r.whatsappNumber ?? r.phone],
@@ -113,15 +112,6 @@ async function loadProfile(role: Role): Promise<ProfileDetails | null> {
       ["Collection centre", stateName(o.state)],
     ],
   };
-}
-
-function initialsOf(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "?";
 }
 
 /**
@@ -183,7 +173,6 @@ export function PartnerShell({ children, wide = false }: { children: React.React
 
   // Partners see their profile button, a greeting and their name on the left, in place of the store name.
   const identityLeft = !!role && status === "signed_in" && (!!profile || !profileLoaded);
-  const back = status === "signed_out" ? null : backTargetFor(pathname);
   /** `greet` puts the greeting and name beside the profile button. */
   const profileMenu = (greet: boolean) => (
     <div ref={menuRef} className="relative min-w-0">
@@ -193,13 +182,21 @@ export function PartnerShell({ children, wide = false }: { children: React.React
         aria-expanded={open}
         className="group flex max-w-full items-center gap-3 rounded-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white transition group-hover:bg-brand-hover">
-          {profile ? (
-            <span aria-hidden className="text-xs font-bold">{initialsOf(profile.name)}</span>
-          ) : (
+        {role && profile ? (
+          // Their badge, with the tick on its bottom edge once approved.
+          <span className="relative flex shrink-0">
+            <ShopBadge name={profile.name} icon={badgeIcon(role, profile.vehicle)} small />
+            {profile.status === "approved" && (
+              <span className="absolute -right-1.5 -bottom-1 flex rounded-full bg-white p-px">
+                <VerifiedBadge size={13} />
+              </span>
+            )}
+          </span>
+        ) : (
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white transition group-hover:bg-brand-hover">
             <CircleUser className="h-5 w-5" aria-hidden />
-          )}
-        </span>
+          </span>
+        )}
         <span className="sr-only">Your profile</span>
         {greet && profile && (
           <span className="min-w-0">
@@ -210,58 +207,34 @@ export function PartnerShell({ children, wide = false }: { children: React.React
       </button>
 
       {open && (
-        <div className={`absolute ${identityLeft ? "left-0" : "right-0"} mt-2 w-72 overflow-hidden rounded-2xl border border-[#ECE8E1] bg-white shadow-xl`}>
-          <div className="border-b border-[#ECE8E1] bg-[#F7F5F2] px-4 py-4">
-            <p className="font-sans text-sm font-bold">{profile?.name ?? "Your profile"}</p>
-            <p className="mt-0.5 truncate text-[11px] text-[#6E6A63]">{user?.email}</p>
-            {profile?.status && (
-              <div className="mt-2">
-                <StatusBadge status={profile.status} />
-              </div>
-            )}
-          </div>
-          {role && (
-            <div className="border-b border-[#ECE8E1] px-4 py-3">
-              <Link
-                href={profileHref(role)}
-                onClick={() => setOpen(false)}
-                className="block rounded-full bg-brand px-4 py-2 text-center text-xs font-semibold text-white hover:bg-brand-hover"
-              >
-                View and edit profile
-              </Link>
-            </div>
-          )}
-          <dl className="space-y-2.5 px-4 py-4 text-xs">
-            {(profile?.rows ?? [])
-              .filter(([, value]) => !!value)
-              .map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-4">
-                  <dt className="text-[#6E6A63]">{label}</dt>
-                  <dd className="text-right font-medium text-[#111111]">{value}</dd>
-                </div>
-              ))}
-            {profileError && <p className="text-red-700">{profileError}</p>}
-          </dl>
-          <div className="border-t border-[#ECE8E1] px-4 py-3">
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="flex w-full items-center justify-center gap-2 rounded-full border border-[#111111] px-4 py-2 text-xs font-semibold text-[#111111] hover:bg-brand hover:text-white"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden />
-              Sign out
-            </button>
-          </div>
-        </div>
+        <WorkspaceMenu
+          name={profile?.name}
+          email={user?.email}
+          status={profile?.status}
+          rows={profile?.rows ?? []}
+          icon={role ? badgeIcon(role, profile?.vehicle) : undefined}
+          error={profileError}
+          onSignOut={handleSignOut}
+        />
       )}
     </div>
   );
 
+  /** Opens their profile, where they edit their details. Not needed on the profile pages themselves. */
+  const settingsLink =
+    role && status === "signed_in" && profile && pathname !== profileHref(role) ? (
+      <Link
+        href={profileHref(role)}
+        aria-label="Settings"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] bg-white text-[#111111] transition hover:border-brand hover:bg-[#F6FAF8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      >
+        <Settings className="h-5 w-5" aria-hidden />
+      </Link>
+    ) : null;
+
   const mainBar = (
     <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-      {back ? (
-        <TopBarBack target={back} area="business" />
-      ) : identityLeft ? (
+      {identityLeft ? (
         profileMenu(true)
       ) : (
         <Link
@@ -276,7 +249,7 @@ export function PartnerShell({ children, wide = false }: { children: React.React
       <div className="flex shrink-0 items-center gap-2">
         {role && <InstallAppButton appName={APP_LABEL[role]} />}
         {status === "signed_in" ? (
-          !identityLeft && !back && profileMenu(false)
+          !identityLeft && profileMenu(false)
         ) : status === "signed_out" ? (
           <button
             type="button"
@@ -286,16 +259,18 @@ export function PartnerShell({ children, wide = false }: { children: React.React
             Sign in
           </button>
         ) : null}
+        {settingsLink}
       </div>
     </div>
   );
 
-  /** A seller's other pages: the page name in the middle, with the back or profile button on the left. */
-  const titledBar = (page: SellerPageInfo) => (
-    <div className="mx-auto grid h-16 max-w-6xl grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 px-4 sm:px-6 lg:px-8">
+  /** Pages other than the home screen: the page name in the middle, with the back or profile button on the left. */
+  const titledBar = (page: WorkspacePageInfo) => (
+    <div className="mx-auto grid h-16 max-w-6xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 sm:px-6 lg:px-8">
       {page.back ? <BackButton fallback={page.back.fallback} area="business" /> : profileMenu(false)}
       {/* Not a heading: each page has its own h1. */}
       <p className="truncate text-center font-sans text-base font-bold sm:text-lg">{page.title}</p>
+      <div className="justify-self-end">{settingsLink}</div>
     </div>
   );
 
@@ -331,9 +306,9 @@ export function PartnerShell({ children, wide = false }: { children: React.React
 
       <div className={sidebar ? "lg:pl-64" : ""}>
         <header className="sticky top-0 z-30 border-b border-[#ECE8E1] bg-white/95 backdrop-blur">
-          {role === "seller" && status === "signed_in" ? (
+          {role && status === "signed_in" ? (
             <Suspense fallback={<div className="h-16" />}>
-              <SellerPageReader>{(page) => (page ? titledBar(page) : mainBar)}</SellerPageReader>
+              <PageReader>{(page) => (page ? titledBar(page) : mainBar)}</PageReader>
             </Suspense>
           ) : (
             mainBar

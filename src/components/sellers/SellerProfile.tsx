@@ -3,25 +3,24 @@
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ChevronRight, ImageIcon, Landmark, Link2, ReceiptText, ShieldCheck, Store, Tag, type LucideIcon } from "lucide-react";
+import { ChevronRight, ImageIcon, Landmark, Link2, ReceiptText, ShieldCheck, Store, Tag } from "lucide-react";
 import { DiscountSettingsCard } from "@/components/partner/DiscountSettingsCard";
 import { PayoutAccountCard } from "@/components/partner/PayoutAccountCard";
 import { PayoutHistory } from "@/components/partner/PayoutHistory";
 import { StatusBadge } from "@/components/partner/ui";
 import { SectionLink } from "@/components/partner/WorkspaceNav";
+import { menuFocus, MenuGroup, MenuRow, MenuRowBody } from "@/components/partner/ProfileMenu";
 import { primaryButton, secondaryButton } from "@/components/partner/workspace";
 import { ShopLinkShare } from "@/components/sellers/ShopLinkShare";
 import { ShopPhotoCard } from "@/components/sellers/ShopPhotoCard";
 import { optimizedImageUrl } from "@/lib/cloudinary/image";
 import { updateMyDiscount } from "@/lib/sellers/client";
 import { followerTotal } from "@/lib/sellers/follower-total";
-import { parseProfileSection, PROFILE_SECTIONS, type ProfileSection } from "@/lib/sellers/profile-sections";
+import { parseProfileSection, PROFILE_SECTIONS } from "@/lib/sellers/profile-sections";
 import { DEFAULT_TAG_COLOR } from "@/lib/utils/discount";
 import type { PayoutBankAccount, Seller } from "@/types/store";
 
 const HOME = "/sell/profile";
-
-const FOCUS = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
 
 interface Props {
   seller: Seller;
@@ -94,65 +93,29 @@ function Menu({ seller, onChange }: { seller: Seller; onChange: (seller: Seller)
         </div>
       </header>
 
-      <Group title="Your shop">
-        <Row section="details" icon={Store} summary={seller.businessAddress || "Name, address and phone numbers"} />
-        <Row section="photo" icon={ImageIcon} summary={seller.shopBanner === "photo" ? "Banner: your shop photo" : "Banner: default design"} />
-        {approved && <Row section="link" icon={Link2} summary="Copy or share your shop" />}
-      </Group>
+      <MenuGroup title="Your shop">
+        <MenuRow href={`${HOME}?section=details`} title={PROFILE_SECTIONS.details} icon={Store} summary={seller.businessAddress || "Name, address and phone numbers"} />
+        <MenuRow href={`${HOME}?section=photo`} title={PROFILE_SECTIONS.photo} icon={ImageIcon} summary={seller.shopBanner === "photo" ? "Banner: your shop photo" : "Banner: default design"} />
+        {approved && <MenuRow href={`${HOME}?section=link`} title={PROFILE_SECTIONS.link} icon={Link2} summary="Copy or share your shop" />}
+      </MenuGroup>
 
-      <Group title="Sales and money">
+      <MenuGroup title="Sales and money">
         <DiscountRow seller={seller} onChange={onChange} />
-        <Row
-          section="bank"
+        <MenuRow
+          href={`${HOME}?section=bank`}
+          title={PROFILE_SECTIONS.bank}
           icon={Landmark}
           summary={bank?.accountNumber ? `${bank.bankName} · ••••${bank.accountNumber.slice(-4)}` : "Not added yet"}
           warn={!bank?.accountNumber}
         />
-        <Row section="payouts" icon={ReceiptText} summary="Money paid to you" />
-      </Group>
+        <MenuRow href={`${HOME}?section=payouts`} title={PROFILE_SECTIONS.payouts} icon={ReceiptText} summary="Money paid to you" />
+      </MenuGroup>
 
-      <Group title="Account">
-        <Row section="account" icon={ShieldCheck} summary="Details set by the store" />
-      </Group>
+      <MenuGroup title="Account">
+        <MenuRow href={`${HOME}?section=account`} title={PROFILE_SECTIONS.account} icon={ShieldCheck} summary="Details set by the store" />
+      </MenuGroup>
 
     </div>
-  );
-}
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section>
-      <h2 className="px-1 text-xs font-bold tracking-wider text-[#6E6A63] uppercase">{title}</h2>
-      <ul className="mt-2 divide-y divide-[#F0EDE7] overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
-        {children}
-      </ul>
-    </section>
-  );
-}
-
-/** The icon, name and current setting shown on a menu button. */
-function RowBody({ section, icon: Icon, summary, warn = false }: { section: ProfileSection; icon: LucideIcon; summary: string; warn?: boolean }) {
-  return (
-    <>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6F2] text-[#0F7A56]">
-        <Icon className="h-5 w-5" aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold text-[#111111]">{PROFILE_SECTIONS[section]}</span>
-        <span className={`block truncate text-sm ${warn ? "font-semibold text-[#8A5200]" : "text-[#6E6A63]"}`}>{summary}</span>
-      </span>
-    </>
-  );
-}
-
-function Row(props: { section: ProfileSection; icon: LucideIcon; summary: string; warn?: boolean }) {
-  return (
-    <li>
-      <SectionLink href={`${HOME}?section=${props.section}`} className={`flex min-h-18 items-center gap-3 px-4 py-3 transition hover:bg-[#F6FAF8] ${FOCUS}`}>
-        <RowBody {...props} />
-        <ChevronRight className="h-5 w-5 shrink-0 text-[#9E9990]" aria-hidden />
-      </SectionLink>
-    </li>
   );
 }
 
@@ -180,8 +143,8 @@ function DiscountRow({ seller, onChange }: { seller: Seller; onChange: (seller: 
   return (
     <li>
       <div className="flex items-center pr-4">
-        <SectionLink href={`${HOME}?section=discount`} className={`flex min-h-18 min-w-0 flex-1 items-center gap-3 px-4 py-3 transition hover:bg-[#F6FAF8] ${FOCUS}`}>
-          <RowBody section="discount" icon={Tag} summary={busy ? "Saving…" : enabled ? `On · ${percent}% off` : "Off"} />
+        <SectionLink href={`${HOME}?section=discount`} className={`flex min-h-18 min-w-0 flex-1 items-center gap-3 px-4 py-3 transition hover:bg-[#F6FAF8] ${menuFocus}`}>
+          <MenuRowBody title={PROFILE_SECTIONS.discount} icon={Tag} summary={busy ? "Saving…" : enabled ? `On · ${percent}% off` : "Off"} />
           <ChevronRight className="h-5 w-5 shrink-0 text-[#9E9990]" aria-hidden />
         </SectionLink>
         <button

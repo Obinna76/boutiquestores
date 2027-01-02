@@ -14,6 +14,7 @@ import { AdminSupportProvider, useLoadAdminSupport } from "@/components/admin/ad
 import { SectionLink } from "@/components/partner/WorkspaceNav";
 import { TopBarBack, type BackTarget } from "@/components/ui/BackButton";
 import { recordPageView } from "@/lib/navigation/visit-trail";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { WorkspaceSkeleton, greeting, primaryButton, secondaryButton } from "@/components/partner/workspace";
 import { DashMotion } from "@/components/ui/motion";
 import { getClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
@@ -90,8 +91,12 @@ function AccountMenu({ email }: { email: string | null | undefined }) {
         aria-expanded={open}
         className="group flex max-w-full items-center gap-3 rounded-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white transition group-hover:bg-brand-hover">
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white transition group-hover:bg-brand-hover">
           <CircleUser className="h-5 w-5" aria-hidden />
+          {/* Sits on the picture's bottom edge with a white ring around it, as on Facebook. */}
+          <span className="absolute -right-1 -bottom-0.5 flex rounded-full bg-white p-px">
+            <VerifiedBadge size={15} />
+          </span>
         </span>
         <span className="sr-only">Your account</span>
         <span className="min-w-0">

@@ -1,4 +1,4 @@
-/** The pages inside the seller's profile, each opened with ?section=. */
+/** The pages inside a partner's profile, each opened with ?section=. Riders and officers use some of them. */
 export const PROFILE_SECTIONS = {
   details: "Business details",
   photo: "Shop photo and banner",
@@ -13,4 +13,11 @@ export type ProfileSection = keyof typeof PROFILE_SECTIONS;
 
 export function parseProfileSection(value: string | null): ProfileSection | undefined {
   return value !== null && Object.hasOwn(PROFILE_SECTIONS, value) ? (value as ProfileSection) : undefined;
+}
+
+export type ProfileRole = "seller" | "rider" | "collection";
+
+/** Riders and officers are people, not businesses, so their details page is named for them. */
+export function profileSectionTitle(section: ProfileSection, role: ProfileRole): string {
+  return section === "details" && role !== "seller" ? "My details" : PROFILE_SECTIONS[section];
 }

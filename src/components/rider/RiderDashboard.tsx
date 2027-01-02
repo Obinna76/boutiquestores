@@ -231,7 +231,8 @@ export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }
     if (tab === "offers") {
       return (
         <div className="space-y-6">
-          <PageHead title="Offers" subtitle="Deliveries open in your state. The first rider to accept takes it." />
+          <h1 className="sr-only">Offers</h1>
+            <p className="text-sm text-[#5D5952]">Deliveries open in your state. The first rider to accept takes it.</p>
           {waiting === 0 && (
             <Card>
               <Empty icon={Inbox} title="No offers right now" text="This page checks for new deliveries every minute." />
@@ -274,7 +275,8 @@ export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }
     if (tab === "deliveries") {
       return (
         <div className="space-y-5">
-          <PageHead title="Your deliveries" subtitle={mine.length > 0 ? `${mine.length} in progress` : undefined} />
+          <h1 className="sr-only">Your deliveries</h1>
+            {mine.length > 0 && <p className="text-sm text-[#5D5952]">{mine.length} in progress</p>}
           <Card>
             {mine.length === 0 ? (
               <Empty
@@ -299,7 +301,8 @@ export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }
 
     return (
       <div className="space-y-5">
-        <PageHead title="Delivered" subtitle={delivered.length > 0 ? `${delivered.length} completed` : undefined} />
+        <h1 className="sr-only">Delivered</h1>
+            {delivered.length > 0 && <p className="text-sm text-[#5D5952]">{delivered.length} completed</p>}
         <Card>
           {delivered.length === 0 ? (
             <Empty icon={CheckCircle2} title="No deliveries yet" text="Your completed deliveries show here." />
