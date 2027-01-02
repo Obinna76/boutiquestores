@@ -6,7 +6,7 @@ import { PRODUCT_TYPE_SLUGS, typesForCategory } from "@/lib/constants/product-ty
 import type { CategorySlug, Product, ProductLabels, ProductType } from "@/types/store";
 import { getSellerById } from "@/lib/sellers/sellers";
 import { MAX_PRODUCT_COLORS, countColors } from "@/lib/products/color-limit";
-import { descriptionProblem } from "@/lib/products/description";
+import { defaultDescription, realDescription } from "@/lib/products/description";
 import { discountTagColorSchema } from "@/lib/sellers/schema";
 import { discountedKobo, type DiscountTagColorId } from "@/lib/utils/discount";
 import type { Seller } from "@/types/store";
@@ -172,8 +172,6 @@ export async function listSellerProducts(sellerId: string): Promise<Product[]> {
 export async function createSellerProduct(sellerId: string, input: unknown): Promise<Product> {
   const data = parseInput(input);
   if (!data.id.startsWith("prod-")) throw new SellerProductError("Invalid product ID.", 400);
-  const problem = descriptionProblem(data.description);
-  if (problem) throw new SellerProductError(problem, 400);
   const seller = await getSellerById(sellerId);
   const now = new Date().toISOString();
   const base: SellerProductInput = { ...data };
@@ -184,6 +182,7 @@ export async function createSellerProduct(sellerId: string, input: unknown): Pro
   const product: Product = withoutUndefined({
     ...base,
     ...pricing.fields,
+    description: realDescription(data.description) || defaultDescription(seller?.businessName || "9ja Boutique Stores"),
     sellerId,
     // Products are sold from the seller's state, so the shop filter can use it.
     ...(seller?.state ? { state: seller.state } : {}),

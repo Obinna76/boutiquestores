@@ -71,14 +71,13 @@ beforeEach(() => {
   seed("sellers", "seller1", { businessName: "Ada", state: "enugu" });
 });
 
-test("a new seller product needs a useful description, but an old one can still be edited", async () => {
+test("a seller may leave the description out, and an edit keeps what the product has", async () => {
   const input = (description: string) => {
     const { id, slug, name, category, priceKobo, images, variants, tags } = product();
     return { id, slug, name, category, priceKobo, images, variants, tags, description };
   };
-  await assert.rejects(createSellerProduct("seller1", input("Nice trouser")), /at least 30 characters/);
-  await assert.rejects(createSellerProduct("seller1", input("Curated piece from 9ja Boutique Stores.")), /at least 30 characters/);
-  await createSellerProduct("seller1", input("Soft cotton chinos in black, slim fit."));
+  const created = await createSellerProduct("seller1", input(""));
+  assert.equal(created.description, "Curated piece from Ada.");
   seed("products", "prod-1", { ...input("Old"), sellerId: "seller1" });
   await updateSellerProduct("seller1", "prod-1", input("Old"));
   assert.equal((read("products", "prod-1") as Product).description, "Old");

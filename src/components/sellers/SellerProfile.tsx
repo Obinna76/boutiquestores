@@ -3,18 +3,22 @@
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ChevronRight, ImageIcon, Landmark, Link2, ReceiptText, ShieldCheck, Store, Tag } from "lucide-react";
+import { ChevronRight, ImageIcon, Landmark, Link2, ReceiptText, Shirt, ShieldCheck, Store, Tag } from "lucide-react";
 import { DiscountSettingsCard } from "@/components/partner/DiscountSettingsCard";
 import { PayoutAccountCard } from "@/components/partner/PayoutAccountCard";
 import { PayoutHistory } from "@/components/partner/PayoutHistory";
 import { StatusBadge } from "@/components/partner/ui";
 import { SectionLink } from "@/components/partner/WorkspaceNav";
 import { menuFocus, MenuGroup, MenuRow, MenuRowBody } from "@/components/partner/ProfileMenu";
-import { primaryButton, secondaryButton } from "@/components/partner/workspace";
+import { Card, primaryButton, secondaryButton } from "@/components/partner/workspace";
 import { ShopLinkShare } from "@/components/sellers/ShopLinkShare";
 import { ShopPhotoCard } from "@/components/sellers/ShopPhotoCard";
+import { SellRangeFields, type SellRange } from "@/components/sellers/SellRangeFields";
 import { optimizedImageUrl } from "@/lib/cloudinary/image";
-import { updateMyDiscount } from "@/lib/sellers/client";
+import { updateMyDiscount, updateMySellRange } from "@/lib/sellers/client";
+import { sellerRangeSchema } from "@/lib/sellers/schema";
+import { ITEM_GROUPS } from "@/lib/constants/product-items";
+import { AUDIENCE_LABEL } from "@/lib/utils/audience";
 import { followerTotal } from "@/lib/sellers/follower-total";
 import { parseProfileSection, PROFILE_SECTIONS } from "@/lib/sellers/profile-sections";
 import { DEFAULT_TAG_COLOR } from "@/lib/utils/discount";
@@ -43,6 +47,7 @@ export function SellerProfile({ seller, onChange, detailsForm, storeCard }: Prop
       {/* The top bar shows the page name and the back button. */}
       <h1 className="sr-only">{PROFILE_SECTIONS[section]}</h1>
       {section === "details" && detailsForm}
+      {section === "sells" && <SellRangeCard seller={seller} onChange={onChange} />}
       {section === "photo" && <ShopPhotoCard seller={seller} onChange={onChange} />}
       {section === "link" && <ShopLinkShare />}
       {section === "discount" && (
@@ -96,6 +101,13 @@ function Menu({ seller, onChange }: { seller: Seller; onChange: (seller: Seller)
       <MenuGroup title="Your shop">
         <MenuRow href={`${HOME}?section=details`} title={PROFILE_SECTIONS.details} icon={Store} summary={seller.businessAddress || "Name, address and phone numbers"} />
         <MenuRow href={`${HOME}?section=photo`} title={PROFILE_SECTIONS.photo} icon={ImageIcon} summary={seller.shopBanner === "photo" ? "Banner: your shop photo" : "Banner: default design"} />
+        <MenuRow
+          href={`${HOME}?section=sells`}
+          title={PROFILE_SECTIONS.sells}
+          icon={Shirt}
+          summary={sellSummary(seller)}
+          warn={!seller.sells?.length}
+        />
         {approved && <MenuRow href={`${HOME}?section=link`} title={PROFILE_SECTIONS.link} icon={Link2} summary="Copy or share your shop" />}
       </MenuGroup>
 
@@ -116,6 +128,60 @@ function Menu({ seller, onChange }: { seller: Seller; onChange: (seller: Seller)
       </MenuGroup>
 
     </div>
+  );
+}
+
+/** For example "Footwear, Bags · Men". */
+function sellSummary(seller: Seller): string {
+  if (!seller.sells?.length) return "Not set yet";
+  const kinds = ITEM_GROUPS.filter((g) => seller.sells?.includes(g.id)).map((g) => g.label);
+  const audiences = (seller.sellsFor ?? []).map((a) => AUDIENCE_LABEL[a]);
+  return [kinds.join(", "), audiences.join(", ")].filter(Boolean).join(" · ");
+}
+
+/** The answers given at registration, which shorten the product form. */
+function SellRangeCard({ seller, onChange }: { seller: Seller; onChange: (seller: Seller) => void }) {
+  const [range, setRange] = useState<SellRange>({ sells: seller.sells ?? [], sellsFor: seller.sellsFor ?? [] });
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function save() {
+    const check = sellerRangeSchema.safeParse(range);
+    if (!check.success) {
+      setMessage({ ok: false, text: check.error.issues[0]?.message ?? "Tick your choices." });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      onChange(await updateMySellRange(check.data));
+      setMessage({ ok: true, text: "Saved." });
+    } catch (err) {
+      setMessage({ ok: false, text: err instanceof Error ? err.message : "Could not save. Try again." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title="What you sell">
+      <p className="mb-4 text-sm text-[#5D5952]">Adding a product only asks about what you tick here.</p>
+      <SellRangeFields
+        value={range}
+        onChange={(next) => {
+          setRange(next);
+          setMessage(null);
+        }}
+      />
+      <button type="button" onClick={() => void save()} disabled={busy} className={`${primaryButton} mt-5 w-full sm:w-auto`}>
+        {busy ? "Saving…" : "Save changes"}
+      </button>
+      {message && (
+        <p role={message.ok ? "status" : "alert"} className={`mt-2 text-sm font-semibold ${message.ok ? "text-[#0B5A40]" : "text-red-700"}`}>
+          {message.text}
+        </p>
+      )}
+    </Card>
   );
 }
 

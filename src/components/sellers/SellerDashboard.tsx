@@ -121,7 +121,7 @@ export function SellerDashboard() {
       <PayoutAccountPrompt bank={seller.bank} onSaved={(bank) => setSeller((prev) => (prev ? { ...prev, bank } : prev))} />
       <FadeSection key={tab}>
         {tab === "products" ? (
-          <SellerProductsTab sellerDiscount={seller.discount} />
+          <SellerProductsTab sellerDiscount={seller.discount} sellRange={{ sells: seller.sells, sellsFor: seller.sellsFor }} />
         ) : ordersError ? (
           <LoadProblem message={ordersError} />
         ) : !orders ? (
@@ -136,7 +136,7 @@ export function SellerDashboard() {
   );
 }
 
-function SellerProductsTab({ sellerDiscount }: { sellerDiscount: Seller["discount"] }) {
+function SellerProductsTab({ sellerDiscount, sellRange }: { sellerDiscount: Seller["discount"]; sellRange: Pick<Seller, "sells" | "sellsFor"> }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -181,6 +181,7 @@ function SellerProductsTab({ sellerDiscount }: { sellerDiscount: Seller["discoun
           sellerMode
           startAdding={startAdding}
           sellerDiscount={sellerDiscount}
+          sellRange={sellRange}
           imagePurpose="seller-product"
           onAddProduct={async (product) => replaceProduct(await createSellerProductRequest(product))}
           onUpdateProduct={async (product) => replaceProduct(await updateSellerProductRequest(product))}

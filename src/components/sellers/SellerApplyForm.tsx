@@ -7,6 +7,7 @@ import { fetchBankOptions, submitSellerApplication, type PaystackBankOption } fr
 import { SELLER_AGREEMENT, SELLER_AGREEMENT_TITLE, SELLER_AGREEMENT_VERSION } from "@/lib/sellers/agreement";
 import { StateSelect } from "@/components/account/AuthModal";
 import { sellerApplicationSchema } from "@/lib/sellers/schema";
+import { SellRangeFields, type SellRange } from "@/components/sellers/SellRangeFields";
 import { aboutYouPartError, EMPTY_ABOUT_YOU } from "@/lib/registration/about-you";
 import { useAccountStore } from "@/lib/store/account-store";
 import { AboutYouFields, type AboutYouDraft } from "@/components/ui/AboutYouFields";
@@ -35,7 +36,13 @@ export function SellerApplyForm({ onSubmitted }: { onSubmitted: (seller: Seller)
   const accountEmail = useAccountStore((s) => s.user?.email ?? "");
   const [step, setStep] = useState(0);
   const [about, setAbout] = useState<AboutYouDraft>({ ...EMPTY_ABOUT_YOU, email: accountEmail, sameAsPhone: true });
-  const [business, setBusiness] = useState({ businessName: "", businessAddress: "", state: "" });
+  const [business, setBusiness] = useState<SellRange & { businessName: string; businessAddress: string; state: string }>({
+    businessName: "",
+    sells: [],
+    sellsFor: [],
+    businessAddress: "",
+    state: "",
+  });
   const [shopFile, setShopFile] = useState<File | null>(null);
   const [bankCode, setBankCode] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
@@ -68,7 +75,7 @@ export function SellerApplyForm({ onSubmitted }: { onSubmitted: (seller: Seller)
   function checkStep(index: number): string | null {
     if (index === 0) return aboutYouPartError(aboutValues, "reach");
     if (index === 1) {
-      const check = sellerApplicationSchema.pick({ businessName: true, businessAddress: true }).safeParse(business);
+      const check = sellerApplicationSchema.pick({ businessName: true, sells: true, sellsFor: true, businessAddress: true }).safeParse(business);
       if (!check.success) return check.error.issues[0]?.message ?? "Check your business details.";
       if (!business.state) return "Choose the state your business is in.";
       if (!shopFile) return "Upload a photo of your shop front.";
@@ -147,6 +154,7 @@ export function SellerApplyForm({ onSubmitted }: { onSubmitted: (seller: Seller)
                 Business name
                 <input className={inputClass} value={business.businessName} onChange={(e) => setBusiness({ ...business, businessName: e.target.value })} />
               </label>
+              <SellRangeFields value={business} onChange={(range) => setBusiness({ ...business, ...range })} />
               <label className={labelClass}>
                 Business address
                 <textarea

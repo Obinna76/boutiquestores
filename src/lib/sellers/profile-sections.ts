@@ -1,6 +1,7 @@
 /** The pages inside a partner's profile, each opened with ?section=. Riders and officers use some of them. */
 export const PROFILE_SECTIONS = {
   details: "Business details",
+  sells: "What you sell",
   photo: "Shop photo and banner",
   link: "Shop link",
   discount: "Discounts",

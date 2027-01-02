@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { AlertTriangle, BadgeCheck, Check, ChevronDown, Eye, EyeOff, Globe, ImagePlus, Package, Pencil, Plus, Search, X } from "lucide-react";
 import { motion } from "motion/react";
 import { DashEmpty, DashStat } from "@/components/ui/dashboard-cards";
@@ -10,11 +12,28 @@ import { Stagger, StaggerItem } from "@/components/ui/motion";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { fetchAdminSellers } from "@/lib/sellers/client";
 import { productTypeName, typesForCategory } from "@/lib/constants/product-types";
+import {
+  ITEM_GROUPS,
+  audiencesFor,
+  audiencesOffered,
+  categoryFor,
+  defaultSizes,
+  findItem,
+  groupOfCategory,
+  groupsOffered,
+  isNumberSized,
+  itemFromProduct,
+  itemsFor,
+  sizesFor,
+  suggestName,
+  type ItemGroup,
+  type ProductItem,
+} from "@/lib/constants/product-items";
+import { ColorDropdown } from "@/components/admin/ColorDropdown";
 import { CATEGORIES } from "@/lib/constants/store";
 import { AUDIENCE_LABEL, AUDIENCE_OPTIONS, categoryAudience, productAudience } from "@/lib/utils/audience";
 import { getProductTotalStock } from "@/lib/utils/catalog";
 import { MAX_PRODUCT_COLORS } from "@/lib/products/color-limit";
-import { descriptionProblem, MIN_DESCRIPTION } from "@/lib/products/description";
 import { isOnGoogle } from "@/lib/seo/structured-data";
 import { MAX_PRODUCT_IMAGES, uploadProductImages, type UploadPurpose } from "@/lib/cloudinary/upload";
 import { nextRandomStock } from "@/lib/products/random-stock";
@@ -60,6 +79,8 @@ interface AdminProductsPanelProps {
   onToggleGoogle?: (productId: string) => void;
   /** Seller dashboard only: the seller's discount settings. Hides the discount choice when off. */
   sellerDiscount?: SellerDiscountSetting;
+  /** Seller dashboard only: what the shop sells, so the form asks nothing it already knows. */
+  sellRange?: { sells?: ItemGroup[]; sellsFor?: ProductAudience[] };
   /** Opens with the empty "Add a product" form showing. */
   startAdding?: boolean;
 }
@@ -90,6 +111,11 @@ interface ProductDraft {
   /** State id the item is sold from. Only for the store's own products; a seller's come from their profile. */
   state: string;
   name: string;
+  /** Set once the poster types a name, so the suggested one no longer replaces it. */
+  nameEdited: boolean;
+  /** What is being sold. With the audience it decides the category. */
+  group: ItemGroup | "";
+  itemId: string;
   /** Empty until chosen, so nothing is posted under the wrong heading by default. */
   category: CategorySlug | "";
   audience: ProductAudience | "";
@@ -128,7 +154,8 @@ interface ColorOption {
 
 type FormState = { mode: "add" } | { mode: "edit"; product: Product } | null;
 
-const SIZE_PRESETS = ["XS", "S", "M", "L", "XL", "XXL", "One Size"];
+/** A part of the form that can be missing or wrong. Saving scrolls to it. */
+type Field = "group" | "audience" | "item" | "photos" | "colors" | "sizes" | "price" | "name" | "state" | "discount";
 
 const COLOR_PRESETS: ColorOption[] = [
   { name: "Cream", colorHex: "#EFEAE1" },
@@ -194,10 +221,13 @@ function buildColorOptions(existing: ProductVariant[]): ColorOption[] {
 const EMPTY_DRAFT: ProductDraft = {
   state: "",
   name: "",
+  nameEdited: false,
+  group: "",
+  itemId: "",
   category: "",
   audience: "",
   productType: "",
-  priceNaira: "35000",
+  priceNaira: "",
   discountChoice: "none",
   discountPercentInput: "",
   discountColor: DEFAULT_TAG_COLOR,
@@ -209,10 +239,39 @@ const EMPTY_DRAFT: ProductDraft = {
   likeBoost: "0",
 };
 
+/** The answers a new product starts with when the shop has only one to give. */
+function startingChoices(range: AdminProductsPanelProps["sellRange"]): Pick<ProductDraft, "group" | "audience" | "category"> {
+  const groups = groupsOffered(range?.sells);
+  const group = groups.length === 1 ? groups[0] : "";
+  const audiences = audiencesOffered(group, range?.sellsFor);
+  const audience = group && audiences.length === 1 ? audiences[0] : "";
+  return { group, audience, category: categoryFor(group, audience) };
+}
+
 const inputClass =
   "mt-1 h-10 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none";
 const labelClass = "block text-xs font-semibold text-[#111111]";
 const tipClass = "mt-1.5 text-xs leading-relaxed text-[#5D5952]";
+
+const choiceClass = (on: boolean) =>
+  `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition ${
+    on ? "border-brand bg-brand text-white" : "border-[#DED9D0] bg-white text-[#111111] hover:border-[#0F7A56] hover:bg-[#F6FAF8]"
+  }`;
+
+/** One part of the form. A missing answer is shown in red, right where it belongs. */
+function Section({ field, error, children }: { field: Field; error: { field: Field; message: string } | null; children: ReactNode }) {
+  const message = error?.field === field ? error.message : null;
+  return (
+    <div data-field={field} className={message ? "rounded-xl p-2 ring-2 ring-red-500" : ""}>
+      {children}
+      {message && (
+        <p role="alert" className="mt-1.5 text-sm font-semibold text-red-700">
+          {message}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function randomKey() {
   return Math.random().toString(36).slice(2, 10);
@@ -258,6 +317,9 @@ function productToDraft(product: Product, sellerMode: boolean): ProductDraft {
   return {
     state: product.state ?? "",
     name: product.name,
+    nameEdited: true,
+    group: groupOfCategory(product.category),
+    itemId: itemFromProduct(product).id,
     category: product.category,
     audience: productAudience(product) ?? "",
     productType: product.productType ?? "",
@@ -293,6 +355,7 @@ export function AdminProductsPanel({
   onReviewProduct,
   onToggleGoogle,
   sellerDiscount,
+  sellRange,
   startAdding = false,
 }: AdminProductsPanelProps) {
   // Sellers see the discount choice only when their discounts are switched on.
@@ -309,11 +372,17 @@ export function AdminProductsPanel({
   const [formState, setFormState] = useState<FormState>(startAdding ? { mode: "add" } : null);
   const [draft, setDraft] = useState<ProductDraft>({
     ...EMPTY_DRAFT,
+    ...startingChoices(sellRange),
     discountChoice: startAdding && sellerDiscount?.enabled ? "default" : EMPTY_DRAFT.discountChoice,
     discountColor: sellerDiscount?.tagColor ?? DEFAULT_TAG_COLOR,
   });
   const [variants, setVariants] = useState<VariantDraft[]>([]);
-  const [sizeOptions, setSizeOptions] = useState<string[]>(SIZE_PRESETS);
+  // Sizes on top of the item's own: typed by the poster, or already on the product being edited.
+  const [extraSizes, setExtraSizes] = useState<string[]>([]);
+  const [sizeError, setSizeError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<{ field: Field; message: string } | null>(null);
+  const [colorsOpen, setColorsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [colorOptions, setColorOptions] = useState<ColorOption[]>(COLOR_PRESETS);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
@@ -344,7 +413,21 @@ export function AdminProductsPanel({
       .catch(() => setSellerNames({}));
   }, [sellerMode]);
 
-  const draftTypes = typesForCategory(draft.category);
+  const editedProduct = formState?.mode === "edit" ? formState.product : null;
+  const pickedItem = findItem(draft.itemId);
+  const sizeOptions = uniqueValues([...(pickedItem ? sizesFor(pickedItem, draft.audience) : []), ...extraSizes]);
+  // The shop's own answers, plus those of the product being edited.
+  const offeredGroups = ITEM_GROUPS.filter(
+    (g) => groupsOffered(sellRange?.sells).includes(g.id) || (editedProduct && groupOfCategory(editedProduct.category) === g.id),
+  );
+  const editedAudience = editedProduct ? productAudience(editedProduct) : undefined;
+  const offeredAudiences = audiencesFor(draft.group).filter(
+    (a) => audiencesOffered(draft.group, sellRange?.sellsFor).includes(a) || a === editedAudience,
+  );
+  // A question with one possible answer, already given, is not asked.
+  const knownGroup = offeredGroups.length === 1 && offeredGroups[0].id === draft.group ? offeredGroups[0].label : "";
+  const knownAudience = offeredAudiences.length === 1 && offeredAudiences[0] === draft.audience ? AUDIENCE_LABEL[offeredAudiences[0]] : "";
+  const productName = draft.nameEdited ? draft.name : suggestName(draft.audience, selectedColors[0] ?? "", pickedItem);
   // A seller's products follow the seller's default. The store's own products follow the store's default.
   const editingSellerProduct = formState?.mode === "edit" && !!formState.product.sellerId;
   const offersDefault = !!sellerDiscount?.enabled && (sellerMode || !editingSellerProduct);
@@ -380,7 +463,6 @@ export function AdminProductsPanel({
       : null;
   const isFormOpen = formState !== null;
   const isEditing = formState?.mode === "edit";
-  const editedProduct = formState?.mode === "edit" ? formState.product : null;
   const picksState = !sellerMode && !editedProduct?.sellerId;
   // Waiting for review or rejected: only Approve puts it in the shop.
   const needsApproval = !!editedProduct?.reviewStatus && editedProduct.reviewStatus !== "approved";
@@ -422,24 +504,47 @@ export function AdminProductsPanel({
 
   function patchDraft(patch: Partial<ProductDraft>) {
     setDraft((prev) => ({ ...prev, ...patch }));
+    setFieldError(null);
   }
 
-  /** Women's Wear and Men's Wear set who the product is for. Leaving them asks again. */
-  function changeCategory(category: CategorySlug) {
-    const fixed = categoryAudience(category);
-    const wasFixed = categoryAudience(draft.category) !== undefined;
-    const keepsType = typesForCategory(category).some((t) => t.slug === draft.productType);
+  /** Ticks only these sizes and rebuilds the stock rows. */
+  function applySizes(sizes: string[]) {
+    setSelectedSizes(sizes);
+    setSizeError(null);
+    syncVariants(sizes, selectedColors);
+  }
+
+  /** Keeps the ticked sizes the item still comes in. */
+  function fitSizes(picked: ProductItem | undefined, audience: ProductAudience | "") {
+    const offered = picked ? sizesFor(picked, audience) : [];
+    const kept = selectedSizes.filter((size) => offered.some((o) => sameText(o, size)));
+    setExtraSizes([]);
+    applySizes(kept.length > 0 || !picked ? kept : defaultSizes(picked));
+  }
+
+  function chooseGroup(group: ItemGroup) {
+    if (group === draft.group) return;
+    const offered = audiencesOffered(group, sellRange?.sellsFor);
+    const audience = offered.length === 1 ? offered[0] : draft.audience && offered.includes(draft.audience) ? draft.audience : "";
+    patchDraft({ group, audience, itemId: "", productType: "", category: categoryFor(group, audience) });
+    fitSizes(undefined, audience);
+  }
+
+  function chooseAudience(audience: ProductAudience) {
+    if (audience === draft.audience) return;
+    const picked = pickedItem?.audiences.includes(audience) ? pickedItem : undefined;
     patchDraft({
-      category,
-      audience: fixed ?? (wasFixed ? "" : draft.audience),
-      productType: keepsType ? draft.productType : "",
+      audience,
+      category: categoryFor(draft.group, audience),
+      ...(picked ? {} : { itemId: "", productType: "" }),
     });
+    fitSizes(picked, audience);
   }
 
-  /** Clothing has one category per side, so switching side switches the category too. */
-  function changeAudience(audience: ProductAudience) {
-    if (!categoryAudience(draft.category)) patchDraft({ audience });
-    else if (audience !== "unisex") patchDraft({ audience, category: audience === "women" ? "womens-wear" : "mens-wear" });
+  function chooseItem(picked: ProductItem) {
+    if (picked.id === draft.itemId) return;
+    patchDraft({ itemId: picked.id, productType: picked.productType ?? "" });
+    fitSizes(picked, draft.audience);
   }
 
   async function labelProduct(productId: string, labels: ProductLabels) {
@@ -467,12 +572,14 @@ export function AdminProductsPanel({
       .reduce<Product | null>((a, b) => (a && a.createdAt > b.createdAt ? a : b), null);
     setDraft({
       ...EMPTY_DRAFT,
+      ...startingChoices(sellRange),
       state: newest?.state ?? "",
       discountChoice: offersDefault ? "default" : "none",
       discountColor: sellerDiscount?.tagColor ?? DEFAULT_TAG_COLOR,
     });
     setVariants([]);
-    setSizeOptions(SIZE_PRESETS);
+    setExtraSizes([]);
+    resetPrompts();
     setColorOptions(COLOR_PRESETS);
     setSelectedSizes([]);
     setSelectedColors([]);
@@ -491,7 +598,8 @@ export function AdminProductsPanel({
     const colors = uniqueValues(product.variants.map((v) => v.color));
     setDraft(productToDraft(product, sellerMode));
     setVariants(product.variants.map(variantToDraft));
-    setSizeOptions(uniqueValues([...SIZE_PRESETS, ...sizes]));
+    setExtraSizes(sizes);
+    resetPrompts();
     setColorOptions(buildColorOptions(product.variants));
     setSelectedSizes(sizes);
     setSelectedColors(colors);
@@ -503,6 +611,13 @@ export function AdminProductsPanel({
     setSaveError(null);
     setAutoPicked(false);
     setFormState({ mode: "edit", product });
+  }
+
+  function resetPrompts() {
+    setSizeError(null);
+    setFieldError(null);
+    setColorsOpen(false);
+    setMoreOpen(false);
   }
 
   function closeForm() {
@@ -550,8 +665,13 @@ export function AdminProductsPanel({
     const next = selectedSizes.some((s) => sameText(s, size))
       ? selectedSizes.filter((s) => !sameText(s, size))
       : [...selectedSizes, size];
-    setSelectedSizes(next);
-    syncVariants(next, selectedColors);
+    // Kept in the order the buttons show them, whatever order they were tapped in.
+    const order = (value: string) => {
+      const index = sizeOptions.findIndex((o) => sameText(o, value));
+      return index === -1 ? sizeOptions.length : index;
+    };
+    setFieldError(null);
+    applySizes([...next].sort((a, b) => order(a) - order(b)));
   }
 
   const colorLimitReached = selectedColors.length >= MAX_PRODUCT_COLORS;
@@ -564,14 +684,19 @@ export function AdminProductsPanel({
       : [...selectedColors, color];
     setSelectedColors(next);
     setAutoPicked(false);
+    setFieldError(null);
     syncVariants(selectedSizes, next);
   }
 
   function addCustomSize() {
     const size = customSize.trim();
     if (!size) return;
+    if (pickedItem && isNumberSized(pickedItem) && !/^\d{1,2}(\.5)?$/.test(size)) {
+      setSizeError(`${pickedItem.name || "This item"} is sized in numbers, like ${sizeOptions[0]}.`);
+      return;
+    }
     if (!sizeOptions.some((s) => sameText(s, size))) {
-      setSizeOptions((prev) => [...prev, size]);
+      setExtraSizes((prev) => [...prev, size]);
     }
     if (!selectedSizes.some((s) => sameText(s, size))) toggleSize(size);
     setCustomSize("");
@@ -587,6 +712,7 @@ export function AdminProductsPanel({
     if (!selectedColors.some((c) => sameText(c, name))) {
       const next = [...selectedColors, name];
       setSelectedColors(next);
+      setFieldError(null);
       syncVariants(selectedSizes, next, options);
     }
     setCustomColor((prev) => ({ ...prev, name: "" }));
@@ -627,76 +753,60 @@ export function AdminProductsPanel({
     );
   }
 
+  /** Says what is missing under that part of the form, scrolls to it and puts the cursor there. */
+  function fail(field: Field, message: string) {
+    // Drawn straight away: a closed list must be open before it can be focused, and phones
+    // only raise the keyboard while the tap on Save is still being handled.
+    flushSync(() => {
+      setFieldError({ field, message });
+      setSaveError(message);
+      if (field === "colors") setColorsOpen(true);
+      if (field === "discount") setMoreOpen(true);
+    });
+    const section = formRef.current?.querySelector(`[data-field="${field}"]`);
+    if (!section) return;
+    section.scrollIntoView({ behavior: "smooth", block: "center" });
+    const targets = [...section.querySelectorAll<HTMLElement>("[data-focus]"), ...section.querySelectorAll<HTMLElement>("input, select, button")];
+    // The first one on screen: phones and wider screens show different colour pickers.
+    targets.find((el) => el.getClientRects().length > 0)?.focus({ preventScroll: true });
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!formState || isSaving) return;
 
-    const name = draft.name.trim();
-    if (!name) {
-      setSaveError("Product name is required.");
-      return;
-    }
+    if (!draft.group) return fail("group", "Choose what you are selling.");
     const { category, audience } = draft;
-    if (!category) {
-      setSaveError("Choose a category.");
-      return;
+    if (!audience || !category) return fail("audience", "Choose who it is for.");
+    if (!pickedItem) return fail("item", "Choose what it is.");
+    if (sellerMode && keptImages.length + newFiles.length === 0) return fail("photos", "Add a photo.");
+    if (keptImages.length + newFiles.length > MAX_PRODUCT_IMAGES) {
+      return fail("photos", `A product can have up to ${MAX_PRODUCT_IMAGES} images.`);
     }
-    if (!audience) {
-      setSaveError("Choose who this product is for: women, men or unisex.");
-      return;
+    if (selectedColors.length === 0) return fail("colors", "Choose a colour.");
+    if (selectedColors.length > MAX_PRODUCT_COLORS) {
+      return fail("colors", `A product can have up to ${MAX_PRODUCT_COLORS} colours. Remove ${selectedColors.length - MAX_PRODUCT_COLORS} to save.`);
     }
-    if (picksState && !draft.state) {
-      setSaveError("Choose the state this item is in.");
-      return;
-    }
-    // Only new products: an older one must still be editable with the description it has.
-    const problem = sellerMode && formState.mode === "add" ? descriptionProblem(draft.description) : null;
-    if (problem) {
-      setSaveError(problem);
-      return;
-    }
+    if (selectedSizes.length === 0 || variants.length === 0) return fail("sizes", "Choose a size.");
+    if (!draft.priceNaira.trim()) return fail("price", "Add a price.");
     const priceNum = Number(draft.priceNaira);
-    if (!Number.isFinite(priceNum) || priceNum < 500) {
-      setSaveError("Price must be at least ₦500.");
-      return;
-    }
+    if (!Number.isFinite(priceNum) || priceNum < 500) return fail("price", "Price must be at least ₦500.");
+    const name = productName.trim();
+    if (!name) return fail("name", "Type the product name.");
+    if (picksState && !draft.state) return fail("state", "Choose the state this item is in.");
     // The discount the form asked for. A seller's "default" is worked out on the server from their settings.
     const choice: DiscountChoice = showDiscount ? draft.discountChoice : "none";
     const discountApplies = choice === "custom" || (choice === "default" && offersDefault);
     const customPercent = Math.floor(Number(draft.discountPercentInput));
     if (choice === "custom" && (!Number.isFinite(customPercent) || customPercent < 1 || customPercent > 90)) {
-      setSaveError("Enter a discount from 1 to 90%.");
-      return;
+      return fail("discount", "Enter a discount from 1 to 90%.");
     }
     if (discountApplies) {
       const salePrice = discountedKobo(
         nairaToKobo(priceNum),
         choice === "custom" ? customPercent : (sellerDiscount?.percent ?? 0),
       );
-      if (salePrice < 50000) {
-        setSaveError("With this discount the price would be under ₦500.");
-        return;
-      }
-    }
-    if (selectedColors.length === 0) {
-      setSaveError(
-        keptImages.length + newFiles.length === 0
-          ? "Add a photo so we can pick the colour, or choose a colour yourself."
-          : "We could not read a colour from your photo. Choose one yourself.",
-      );
-      return;
-    }
-    if (selectedColors.length > MAX_PRODUCT_COLORS) {
-      setSaveError(`A product can have up to ${MAX_PRODUCT_COLORS} colours. Remove ${selectedColors.length - MAX_PRODUCT_COLORS} to save.`);
-      return;
-    }
-    if (variants.length === 0) {
-      setSaveError("Choose at least one size.");
-      return;
-    }
-    if (keptImages.length + newFiles.length > MAX_PRODUCT_IMAGES) {
-      setSaveError(`A product can have up to ${MAX_PRODUCT_IMAGES} images.`);
-      return;
+      if (salePrice < 50000) return fail("discount", "With this discount the price would be under ₦500.");
     }
 
     const productId =
@@ -952,6 +1062,7 @@ export function AdminProductsPanel({
         <form
           ref={formRef}
           onSubmit={handleSubmit}
+          noValidate
           className="scroll-mt-20 rounded-2xl border border-[#9FD4BF] bg-surface p-4 sm:p-6"
         >
           <h3 className="font-sans text-base font-bold text-[#111111]">
@@ -960,285 +1071,68 @@ export function AdminProductsPanel({
               : "Add a product"}
           </h3>
 
-          {/* Basic details */}
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-2">
-              <label htmlFor="product-name" className={labelClass}>Product Name *</label>
-              <input
-                id="product-name"
-                aria-describedby="product-name-tip"
-                type="text"
-                required
-                value={draft.name}
-                onChange={(e) => patchDraft({ name: e.target.value })}
-                placeholder="e.g. Men's black chinos trousers"
-                className={inputClass}
-              />
-              <p id="product-name-tip" className={tipClass}>
-                Use the words buyers search for: who it is for, the colour and what it is. Write “Men’s black chinos trousers”, not “Trouser”. Check the spelling.
-              </p>
-            </div>
+          <div className="mt-4 space-y-5">
+          {(knownGroup || knownAudience) && (
+            <p className="text-sm text-[#5D5952]">
+              <span className="font-semibold text-[#111111]">
+                {knownGroup ? `${knownGroup}${knownAudience ? ` for ${knownAudience}` : ""}` : `For ${knownAudience}`}
+              </span>
+              {" · "}
+              <Link href="/sell/profile?section=sells" className="font-semibold text-[#0B5A40] underline underline-offset-4">
+                Change what you sell
+              </Link>
+            </p>
+          )}
 
-            <div>
-              <label htmlFor="product-category" className={labelClass}>Category *</label>
-              <select
-                id="product-category"
-                required
-                value={draft.category}
-                onChange={(e) => changeCategory(e.target.value as CategorySlug)}
-                className={`${inputClass} font-semibold`}
-              >
-                <option value="" disabled>
-                  Choose a category
-                </option>
-                {CATEGORIES.map((c) => (
-                  <option key={c.slug} value={c.slug}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div role="group" aria-labelledby="product-audience-label" className="sm:col-span-3">
-              <p id="product-audience-label" className={labelClass}>Who is it for? *</p>
-              <div className="mt-1.5 grid max-w-md grid-cols-3 gap-2">
-                {AUDIENCE_OPTIONS.map((option) => {
-                  const on = draft.audience === option;
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      aria-pressed={on}
-                      disabled={option === "unisex" && categoryAudience(draft.category) !== undefined}
-                      onClick={() => changeAudience(option)}
-                      className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-full border text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                        on
-                          ? "border-brand bg-brand text-white"
-                          : "border-[#DED9D0] bg-white text-[#111111] enabled:hover:border-[#0F7A56] enabled:hover:bg-[#F6FAF8]"
-                      }`}
-                    >
-                      {on && <Check className="h-4 w-4" aria-hidden />}
-                      {AUDIENCE_LABEL[option]}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="mt-1.5 text-xs text-[#6E6A63]">
-                {categoryAudience(draft.category)
-                  ? "Clothing is listed under Women's Wear or Men's Wear."
-                  : "Buyers use this to filter shoes, bags and accessories. Unisex shows under both."}
-              </p>
-            </div>
-
-            {draftTypes.length > 0 && (
-              <div>
-                <label htmlFor="product-type" className={labelClass}>Product type (optional)</label>
-                <select
-                  id="product-type"
-                  value={draft.productType}
-                  onChange={(e) => patchDraft({ productType: e.target.value as ProductType | "" })}
-                  className={`${inputClass} font-semibold`}
-                >
-                  <option value="">None of these</option>
-                  {draftTypes.map((t) => (
-                    <option key={t.slug} value={t.slug}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <div>
-              {picksState ? (
-                <>
-                  <label htmlFor="product-state" className={labelClass}>Item location *</label>
-                  <select
-                    id="product-state"
-                    required
-                    value={draft.state}
-                    onChange={(e) => patchDraft({ state: e.target.value })}
-                    aria-describedby="product-state-hint"
-                    className={`${inputClass} font-semibold`}
-                  >
-                    <option value="" disabled>
-                      Choose a state
-                    </option>
-                    {NIGERIAN_STATES.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </>
-              ) : (
-                <>
-                  <p className={labelClass}>Item location</p>
-                  <p className="mt-1 flex h-10 items-center text-sm font-semibold text-[#111111]">
-                    {(editedProduct?.state && stateName(editedProduct.state)) || "The state in the seller's profile"}
-                  </p>
-                </>
-              )}
-              <p id="product-state-hint" className="mt-1.5 text-xs text-[#6E6A63]">
-                {picksState
-                  ? "Buyers see this, and it sets the delivery fee."
-                  : sellerMode
-                    ? "This comes from your profile."
-                    : "This comes from the seller's profile."}
-              </p>
-            </div>
-
-            <div>
-              <label className={labelClass}>Price (₦ NGN)</label>
-              <input
-                type="number"
-                min={500}
-                value={draft.priceNaira}
-                onChange={(e) => patchDraft({ priceNaira: e.target.value })}
-                className={inputClass}
-              />
-            </div>
-
-            {!sellerMode && (
-            <div>
-              <label className={labelClass}>Starting Likes</label>
-              <input
-                type="number"
-                min={0}
-                value={draft.likeBoost}
-                onChange={(e) => patchDraft({ likeBoost: e.target.value })}
-                placeholder="0"
-                className={inputClass}
-              />
-            </div>
-            )}
-
-            {showDiscount && (
-              <div role="group" aria-label="Discount" className="rounded-xl border border-[#E9E5DC] bg-white p-3 sm:col-span-3">
-                <p className={labelClass}>Discount (optional)</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {discountOptions.map((option) => {
-                    const on = draft.discountChoice === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => patchDraft({ discountChoice: option.id })}
-                        className={`h-10 rounded-full border px-4 text-xs font-semibold transition ${
-                          on ? "border-brand bg-brand text-white" : "border-[#DED9D0] bg-white text-[#111111] hover:border-[#0F7A56]"
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {draft.discountChoice === "custom" && (
-                  <div className="mt-3 flex flex-wrap items-end gap-4">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-[#6E6A63]">Percent off (1 to 90)</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={90}
-                        value={draft.discountPercentInput}
-                        onChange={(e) => patchDraft({ discountPercentInput: e.target.value })}
-                        className="mt-1 h-9 w-28 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-2.5 text-xs text-[#111111]"
-                      />
-                    </div>
-                    <div>
-                      <p className="block text-[11px] font-semibold text-[#6E6A63]">Tag colour</p>
-                      <div className="mt-1 flex flex-wrap gap-2">
-                        {DISCOUNT_TAG_COLORS.map((c) => (
-                          <button
-                            key={c.id}
-                            type="button"
-                            aria-label={`Tag colour ${c.name}`}
-                            aria-pressed={draft.discountColor === c.id}
-                            onClick={() => patchDraft({ discountColor: c.id })}
-                            className={`h-7 w-7 rounded-full border border-black/15 transition ${
-                              draft.discountColor === c.id ? "ring-2 ring-[#111111] ring-offset-2" : ""
-                            }`}
-                            style={{ backgroundColor: c.bg }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {discountPreview && (
-                  <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#4D4942]">
-                    Shoppers see
-                    <span className="font-bold text-[#0B5A40]">{formatNaira(discountPreview.saleKobo)}</span>
-                    <span className="text-[#9E9990] line-through">{formatNaira(discountPreview.normalKobo)}</span>
-                    <DiscountTag percent={discountPreview.percent} color={discountPreview.color} />
-                  </p>
-                )}
-                <p className="mt-2 text-[11px] text-[#6E6A63]">
-                  A discount covers every size and colour, so size prices are not used with one.
-                </p>
-              </div>
-            )}
-
-            <div>
-              <label className={labelClass}>Tags (comma separated)</label>
-              <input
-                type="text"
-                value={draft.tags}
-                onChange={(e) => patchDraft({ tags: e.target.value })}
-                placeholder="silk, midi, office"
-                className={inputClass}
-              />
-            </div>
-
-            <div className="sm:col-span-3">
-              <label htmlFor="product-description" className={labelClass}>Description{sellerMode && !isEditing ? " *" : ""}</label>
-              <textarea
-                id="product-description"
-                aria-describedby="product-description-tip"
-                rows={3}
-                value={draft.description}
-                onChange={(e) => patchDraft({ description: e.target.value })}
-                placeholder="e.g. Soft cotton chinos in black, slim fit with two back pockets. Good for work or church."
-                className="mt-1 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 py-2 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
-              />
-              <p id="product-description-tip" className={tipClass}>
-                Say the material, colour, fit and when to wear it. This helps buyers decide and helps Google show your product.
-                {sellerMode && !isEditing ? ` At least ${MIN_DESCRIPTION} characters.` : ""}
-              </p>
-            </div>
-
-            {!sellerMode && (
-            <div className="flex flex-wrap items-center gap-5 sm:col-span-3">
-              {(
-                [
-                  ["isPublished", "Published"],
-                  ["featured", "Featured"],
-                  ["isNewArrival", "New arrival"],
-                ] as const
-              ).filter(([key]) => key !== "isPublished" || !needsApproval).map(([key, label]) => (
-                <label
-                  key={key}
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-[#111111]"
-                >
-                  <input
-                    type="checkbox"
-                    checked={draft[key]}
-                    onChange={(e) => patchDraft({ [key]: e.target.checked })}
-                    className="h-4 w-4 accent-brand"
-                  />
-                  {label}
-                </label>
+          {!knownGroup && (
+          <Section field="group" error={fieldError}>
+            <p className={labelClass}>What are you selling? *</p>
+            <div role="group" aria-label="What are you selling?" className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {offeredGroups.map((g) => (
+                <button key={g.id} type="button" aria-pressed={draft.group === g.id} onClick={() => chooseGroup(g.id)} className={choiceClass(draft.group === g.id)}>
+                  {draft.group === g.id && <Check className="h-4 w-4" aria-hidden />}
+                  {g.label}
+                </button>
               ))}
             </div>
-            )}
-          </div>
+          </Section>
+          )}
+
+          {draft.group && !knownAudience && (
+            <Section field="audience" error={fieldError}>
+              <p className={labelClass}>Who is it for? *</p>
+              <div role="group" aria-label="Who is it for?" className="mt-1.5 flex max-w-md gap-2">
+                {offeredAudiences.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={draft.audience === option}
+                    onClick={() => chooseAudience(option)}
+                    className={`flex-1 ${choiceClass(draft.audience === option)}`}
+                  >
+                    {draft.audience === option && <Check className="h-4 w-4" aria-hidden />}
+                    {AUDIENCE_LABEL[option]}
+                  </button>
+                ))}
+              </div>
+            </Section>
+          )}
+
+          {draft.group && draft.audience && (
+            <Section field="item" error={fieldError}>
+              <p className={labelClass}>What is it? *</p>
+              <div role="group" aria-label="What is it?" className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                {itemsFor(draft.group, draft.audience).map((i) => (
+                  <button key={i.id} type="button" aria-pressed={draft.itemId === i.id} onClick={() => chooseItem(i)} className={choiceClass(draft.itemId === i.id)}>
+                    {i.name || "Other"}
+                  </button>
+                ))}
+              </div>
+            </Section>
+          )}
 
           {/* Images */}
-          <div className="mt-6">
+          <Section field="photos" error={fieldError}>
             <label className={labelClass}>
               Product Images ({keptImages.length + newFiles.length}/{MAX_PRODUCT_IMAGES})
             </label>
@@ -1298,6 +1192,7 @@ export function AdminProductsPanel({
                   multiple
                   className="sr-only"
                   onChange={(e) => {
+                    setFieldError(null);
                     const picked = Array.from(e.target.files ?? []);
                     const offset = keptImages.length + newFiles.length;
                     const accepted = picked.slice(0, Math.max(0, MAX_PRODUCT_IMAGES - offset));
@@ -1313,18 +1208,16 @@ export function AdminProductsPanel({
             <p className="mt-2 text-[11px] text-[#6E6A63]">
               Removing an image takes it off this product. New images upload when you save.
             </p>
-          </div>
+          </Section>
 
-          {/* Variants */}
-          <div className="mt-6 space-y-4">
-            <label className={labelClass}>Sizes, Colours &amp; Stock</label>
-
-            {/* Colours */}
+          {/* Colours */}
+          <Section field="colors" error={fieldError}>
             <div className="rounded-xl border border-[#E9E5DC] bg-white p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-[#111111]">
-                  Colours (tap to select) · {selectedColors.length}/{MAX_PRODUCT_COLORS}
+                  Colours * · {selectedColors.length}/{MAX_PRODUCT_COLORS}
                 </p>
+                <div className="hidden sm:block">
                 <div className="relative w-44">
                   <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6A63]" />
                   <input
@@ -1335,8 +1228,52 @@ export function AdminProductsPanel({
                     className="h-8 w-full rounded-lg border border-[#DED9D0] bg-[#F7F5F2] pr-2.5 pl-8 text-xs text-[#111111]"
                   />
                 </div>
+                </div>
               </div>
 
+              <div className="mt-3 sm:hidden">
+                <ColorDropdown
+                  options={colorOptions}
+                  selected={selectedColors}
+                  onToggle={toggleColor}
+                  limitReached={colorLimitReached}
+                  open={colorsOpen}
+                  onOpenChange={setColorsOpen}
+                >
+              <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-[#E9E5DC] pt-3">
+                <div className="min-w-[10rem] flex-1">
+                  <label className="block text-[11px] font-semibold text-[#6E6A63]">New colour name</label>
+                  <input
+                    type="text"
+                    value={customColor.name}
+                    onChange={(e) => setCustomColor((prev) => ({ ...prev, name: e.target.value }))}
+                    placeholder="e.g. Terracotta"
+                    className="mt-1 h-9 w-full rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-2.5 text-xs text-[#111111]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#6E6A63]">Swatch</label>
+                  <input
+                    type="color"
+                    value={customColor.colorHex}
+                    onChange={(e) => setCustomColor((prev) => ({ ...prev, colorHex: e.target.value }))}
+                    className="mt-1 h-9 w-12 rounded-lg border border-[#DED9D0] bg-white p-1"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={addCustomColor}
+                  disabled={colorLimitReached}
+                  className="disabled:cursor-not-allowed disabled:opacity-40 inline-flex h-9 items-center gap-1 rounded-full border border-[#DED9D0] px-3.5 text-[11px] font-semibold text-[#111111] hover:border-[#0F7A56]"
+                >
+                  <Plus className="h-3 w-3" />
+                  Add colour
+                </button>
+              </div>
+                </ColorDropdown>
+              </div>
+
+              <div className="hidden sm:block">
               <div className="mt-3 flex flex-wrap gap-2">
                 {colorOptions
                   .filter((o) => {
@@ -1376,6 +1313,8 @@ export function AdminProductsPanel({
                 )}
               </div>
 
+              </div>
+
               {colorLimitReached && (
                 <p role="status" className="mt-3 text-xs font-semibold text-amber-700">
                   You can choose up to {MAX_PRODUCT_COLORS} colours. Remove one to pick another.
@@ -1388,6 +1327,7 @@ export function AdminProductsPanel({
                 </p>
               )}
 
+              <div className="hidden sm:block">
               <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-[#E9E5DC] pt-3">
                 <div className="min-w-[10rem] flex-1">
                   <label className="block text-[11px] font-semibold text-[#6E6A63]">New colour name</label>
@@ -1418,34 +1358,31 @@ export function AdminProductsPanel({
                   Add colour
                 </button>
               </div>
+              </div>
             </div>
+          </Section>
 
-            {/* Sizes */}
+          {/* Sizes */}
+          <Section field="sizes" error={fieldError}>
             <div className="rounded-xl border border-[#E9E5DC] bg-white p-3">
               <p className="text-xs font-semibold text-[#111111]">
-                Sizes (tap to select)
+                {pickedItem?.scale === "shoe" ? "Shoe sizes" : pickedItem?.scale === "waist" ? "Waist sizes" : "Sizes"} * (tap to select)
               </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {sizeOptions.map((size) => {
-                  const on = selectedSizes.some((s) => sameText(s, size));
-                  return (
-                    <button
-                      key={size}
-                      type="button"
-                      onClick={() => toggleSize(size)}
-                      aria-pressed={on}
-                      className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
-                        on
-                          ? "border-brand bg-brand text-white"
-                          : "border-[#DED9D0] bg-white text-[#111111] hover:border-[#0F7A56]"
-                      }`}
-                    >
-                      {on && <Check className="h-3 w-3" />}
-                      {size}
-                    </button>
-                  );
-                })}
-              </div>
+              {sizeOptions.length === 0 ? (
+                <p className="mt-2 text-xs text-[#6E6A63]">Choose what it is above to see its sizes.</p>
+              ) : (
+                <>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {sizeOptions.map((size) => {
+                      const on = selectedSizes.some((s) => sameText(s, size));
+                      return (
+                        <button key={size} type="button" onClick={() => toggleSize(size)} aria-pressed={on} className={`min-w-14 ${choiceClass(on)}`}>
+                          {on && <Check className="h-3 w-3" />}
+                          {size}
+                        </button>
+                      );
+                    })}
+                  </div>
               <div className="mt-3 flex items-end gap-2 border-t border-[#E9E5DC] pt-3">
                 <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
                   <label className="block text-[11px] font-semibold text-[#6E6A63]">Other size</label>
@@ -1472,7 +1409,13 @@ export function AdminProductsPanel({
                   Add size
                 </button>
               </div>
+                  {sizeError && (
+                    <p role="alert" className="mt-2 text-xs font-semibold text-red-700">{sizeError}</p>
+                  )}
+                </>
+              )}
             </div>
+          </Section>
 
             {/* Stock grid */}
             {selectedSizes.length > 0 && selectedColors.length > 0 ? (
@@ -1576,6 +1519,232 @@ export function AdminProductsPanel({
                 Pick at least one colour and one size to set stock.
               </p>
             )}
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Section field="price" error={fieldError}>
+              <label htmlFor="product-price" className={labelClass}>Price (₦) *</label>
+              <input
+                id="product-price"
+                type="number"
+                inputMode="numeric"
+                min={500}
+                value={draft.priceNaira}
+                onChange={(e) => patchDraft({ priceNaira: e.target.value })}
+                placeholder="e.g. 15000"
+                className={inputClass}
+              />
+            </Section>
+
+            <Section field="name" error={fieldError}>
+              <label htmlFor="product-name" className={labelClass}>Product Name *</label>
+              <input
+                id="product-name"
+                aria-describedby="product-name-tip"
+                type="text"
+                value={productName}
+                onChange={(e) => patchDraft({ name: e.target.value, nameEdited: true })}
+                placeholder="e.g. Men's black chinos trousers"
+                className={inputClass}
+              />
+              <p id="product-name-tip" className={tipClass}>Filled in from your choices. You can change it.</p>
+            </Section>
+
+            <Section field="state" error={fieldError}>
+              {picksState ? (
+                <>
+                  <label htmlFor="product-state" className={labelClass}>Item location *</label>
+                  <select
+                    id="product-state"
+                    required
+                    value={draft.state}
+                    onChange={(e) => patchDraft({ state: e.target.value })}
+                    aria-describedby="product-state-hint"
+                    className={`${inputClass} font-semibold`}
+                  >
+                    <option value="" disabled>
+                      Choose a state
+                    </option>
+                    {NIGERIAN_STATES.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              ) : (
+                <>
+                  <p className={labelClass}>Item location</p>
+                  <p className="mt-1 flex h-10 items-center text-sm font-semibold text-[#111111]">
+                    {(editedProduct?.state && stateName(editedProduct.state)) || "The state in the seller's profile"}
+                  </p>
+                </>
+              )}
+              <p id="product-state-hint" className="mt-1.5 text-xs text-[#6E6A63]">
+                {picksState
+                  ? "Buyers see this, and it sets the delivery fee."
+                  : sellerMode
+                    ? "This comes from your profile."
+                    : "This comes from the seller's profile."}
+              </p>
+            </Section>
+          </div>
+
+          {(showDiscount || !sellerMode) && (
+            <details
+              open={moreOpen}
+              onToggle={(e) => setMoreOpen(e.currentTarget.open)}
+              className="rounded-xl border border-[#E9E5DC] bg-white p-3"
+            >
+              <summary className="cursor-pointer text-sm font-semibold text-[#111111]">
+                More options{sellerMode ? " (discount)" : ""}
+              </summary>
+              <div className="mt-3 grid gap-4 sm:grid-cols-3">
+                <div className="sm:col-span-3 empty:hidden">
+            {showDiscount && (
+              <div data-field="discount" role="group" aria-label="Discount" className="rounded-xl border border-[#E9E5DC] bg-white p-3">
+                <p className={labelClass}>Discount (optional)</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {discountOptions.map((option) => {
+                    const on = draft.discountChoice === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => patchDraft({ discountChoice: option.id })}
+                        className={`h-10 rounded-full border px-4 text-xs font-semibold transition ${
+                          on ? "border-brand bg-brand text-white" : "border-[#DED9D0] bg-white text-[#111111] hover:border-[#0F7A56]"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {draft.discountChoice === "custom" && (
+                  <div className="mt-3 flex flex-wrap items-end gap-4">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#6E6A63]">Percent off (1 to 90)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={90}
+                        value={draft.discountPercentInput}
+                        onChange={(e) => patchDraft({ discountPercentInput: e.target.value })}
+                        className="mt-1 h-9 w-28 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-2.5 text-xs text-[#111111]"
+                      />
+                    </div>
+                    <div>
+                      <p className="block text-[11px] font-semibold text-[#6E6A63]">Tag colour</p>
+                      <div className="mt-1 flex flex-wrap gap-2">
+                        {DISCOUNT_TAG_COLORS.map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            aria-label={`Tag colour ${c.name}`}
+                            aria-pressed={draft.discountColor === c.id}
+                            onClick={() => patchDraft({ discountColor: c.id })}
+                            className={`h-7 w-7 rounded-full border border-black/15 transition ${
+                              draft.discountColor === c.id ? "ring-2 ring-[#111111] ring-offset-2" : ""
+                            }`}
+                            style={{ backgroundColor: c.bg }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {discountPreview && (
+                  <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#4D4942]">
+                    Shoppers see
+                    <span className="font-bold text-[#0B5A40]">{formatNaira(discountPreview.saleKobo)}</span>
+                    <span className="text-[#9E9990] line-through">{formatNaira(discountPreview.normalKobo)}</span>
+                    <DiscountTag percent={discountPreview.percent} color={discountPreview.color} />
+                  </p>
+                )}
+                {fieldError?.field === "discount" && (
+                  <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{fieldError.message}</p>
+                )}
+                <p className="mt-2 text-[11px] text-[#6E6A63]">
+                  A discount covers every size and colour, so size prices are not used with one.
+                </p>
+              </div>
+            )}
+
+                </div>
+
+                {!sellerMode && (
+                  <>
+                    <div>
+                      <label htmlFor="product-likes" className={labelClass}>Starting Likes</label>
+                      <input
+                        id="product-likes"
+                        type="number"
+                        min={0}
+                        value={draft.likeBoost}
+                        onChange={(e) => patchDraft({ likeBoost: e.target.value })}
+                        placeholder="0"
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label htmlFor="product-tags" className={labelClass}>Tags (comma separated)</label>
+                      <input
+                        id="product-tags"
+                        type="text"
+                        value={draft.tags}
+                        onChange={(e) => patchDraft({ tags: e.target.value })}
+                        placeholder="silk, midi, office"
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div className="sm:col-span-3">
+                      <label htmlFor="product-description" className={labelClass}>Description</label>
+                      <textarea
+                        id="product-description"
+                        aria-describedby="product-description-tip"
+                        rows={3}
+                        value={draft.description}
+                        onChange={(e) => patchDraft({ description: e.target.value })}
+                        placeholder="e.g. Soft cotton chinos in black, slim fit with two back pockets. Good for work or church."
+                        className="mt-1 w-full rounded-xl border border-[#DED9D0] bg-[#F7F5F2] px-3 py-2 text-sm text-[#111111] focus:border-[#0F7A56] focus:bg-white focus:ring-2 focus:ring-[#0F7A56]/20 focus:outline-none"
+                      />
+                      <p id="product-description-tip" className={tipClass}>
+                        Say the material, colour, fit and when to wear it. This helps buyers decide and helps Google show your product.
+                      </p>
+                    </div>
+
+            <div className="flex flex-wrap items-center gap-5 sm:col-span-3">
+              {(
+                [
+                  ["isPublished", "Published"],
+                  ["featured", "Featured"],
+                  ["isNewArrival", "New arrival"],
+                ] as const
+              ).filter(([key]) => key !== "isPublished" || !needsApproval).map(([key, label]) => (
+                <label
+                  key={key}
+                  className="inline-flex items-center gap-2 text-xs font-semibold text-[#111111]"
+                >
+                  <input
+                    type="checkbox"
+                    checked={draft[key]}
+                    onChange={(e) => patchDraft({ [key]: e.target.checked })}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+                  </>
+                )}
+              </div>
+            </details>
+          )}
           </div>
 
           {/* Footer */}

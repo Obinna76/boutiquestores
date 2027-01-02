@@ -26,6 +26,8 @@ import {
 import { PillTabs, inputClass, labelClass } from "@/components/partner/ui";
 import { Card, Empty, Metric, Pill, Toast, primaryButton, secondaryButton, type PillTone } from "@/components/partner/workspace";
 import { stateName } from "@/lib/constants/nigeria-states";
+import { ITEM_GROUPS } from "@/lib/constants/product-items";
+import { AUDIENCE_LABEL } from "@/lib/utils/audience";
 import { saveProductReview } from "@/lib/data/admin-sync";
 import { followerTotal } from "@/lib/sellers/follower-total";
 import { deleteSellerAdmin, fetchAdminSellers, setAdminSellerFollowers, setAdminSellerState, setAdminSellerStatus } from "@/lib/sellers/client";
@@ -33,7 +35,7 @@ import { isReadyToPack } from "@/lib/sellers/order-readiness";
 import { useAdminStore } from "@/lib/store/admin-store";
 import { getProductTotalStock } from "@/lib/utils/catalog";
 import { formatNaira } from "@/lib/utils/currency";
-import type { Order, Product, SellerStatus } from "@/types/store";
+import type { Order, Product, Seller, SellerStatus } from "@/types/store";
 
 const LIST_HREF = adminPath("?tab=sellers");
 
@@ -53,6 +55,14 @@ const DONE: Record<SellerStatus, string> = {
 type Tab = "overview" | "products" | "orders" | "payouts";
 
 /** This seller's items in one order, when the order is paid (or pay on delivery) and their part was not cancelled. */
+/** For example "Footwear, Bags for Men". */
+function sellsText(seller: Seller): string {
+  const kinds = ITEM_GROUPS.filter((g) => seller.sells?.includes(g.id)).map((g) => g.label);
+  if (kinds.length === 0) return "Not answered";
+  const audiences = (seller.sellsFor ?? []).map((a) => AUDIENCE_LABEL[a]);
+  return audiences.length > 0 ? `${kinds.join(", ")} for ${audiences.join(", ")}` : kinds.join(", ");
+}
+
 function saleKobo(order: Order, sellerId: string): number {
   if (!isReadyToPack(order) || order.trackingStatus === "cancelled") return 0;
   if (order.sellerDeliveries?.[sellerId]?.status === "cancelled") return 0;
@@ -182,6 +192,7 @@ export function AdminSellerDetail({ sellerId }: { sellerId: string }) {
                 <Detail label="WhatsApp" value={seller.whatsappNumber} />
                 <Detail label="Email" value={seller.email} wide />
                 <Detail label="Address" value={seller.businessAddress} wide />
+                <Detail label="Sells" value={sellsText(seller)} wide />
                 <Detail label="State" value={stateName(seller.state)} />
                 <Detail label="Commission" value={`${seller.commissionPercent}%`} />
                 <Detail label="Shop discount" value={seller.discount?.enabled ? `${seller.discount.percent}% off` : "Off"} />

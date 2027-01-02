@@ -13,6 +13,8 @@ const shopFrontImageSchema = z.object({
 /** Shape of the seller application form. Shared by the browser form and the API route. */
 export const sellerApplicationSchema = z.object({
   businessName: z.string().trim().min(2, "Enter your business name.").max(120),
+  sells: z.array(z.enum(["clothes", "footwear", "bags", "accessories"])).min(1, "Tick at least one thing you sell."),
+  sellsFor: z.array(z.enum(["women", "men", "unisex"])).min(1, "Tick who your products are for."),
   businessAddress: z.string().trim().min(5, "Enter your business address.").max(300),
   phone: z
     .string()
@@ -37,6 +39,10 @@ export const sellerApplicationSchema = z.object({
 });
 
 export type SellerApplicationInput = z.infer<typeof sellerApplicationSchema>;
+
+/** A seller changes what they sell and who for. */
+export const sellerRangeSchema = sellerApplicationSchema.pick({ sells: true, sellsFor: true });
+export type SellerRangeInput = z.infer<typeof sellerRangeSchema>;
 
 /** Fields a seller may edit on their own profile. Bank, state and approval are not editable here. */
 export const sellerProfileSchema = sellerApplicationSchema

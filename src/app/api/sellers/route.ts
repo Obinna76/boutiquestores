@@ -5,9 +5,11 @@ import { createSellerApplication, getSellerById, updateSellerProfile } from "@/l
 import {
   sellerApplicationSchema,
   sellerProfileSchema,
+  sellerRangeSchema,
   sellerShopBannerSchema,
   sellerShopPhotoSchema,
   type SellerProfileInput,
+  type SellerRangeInput,
   type SellerShopBannerInput,
   type SellerShopPhotoInput,
 } from "@/lib/sellers/schema";
@@ -26,7 +28,7 @@ export async function GET(request: Request) {
   return NextResponse.json({ seller });
 }
 
-/** The seller edits their own details, shop photo or shop banner. */
+/** The seller edits their own details, what they sell, shop photo or shop banner. */
 export async function PATCH(request: Request) {
   const check = await verifyUserRequest(request);
   if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status });
@@ -34,13 +36,16 @@ export async function PATCH(request: Request) {
   const profile = sellerProfileSchema.safeParse(body);
   const photo = sellerShopPhotoSchema.safeParse(body);
   const banner = sellerShopBannerSchema.safeParse(body);
-  const input: Partial<SellerProfileInput & SellerShopPhotoInput & SellerShopBannerInput> | null = profile.success
+  const range = sellerRangeSchema.safeParse(body);
+  const input: Partial<SellerProfileInput & SellerShopPhotoInput & SellerShopBannerInput & SellerRangeInput> | null = profile.success
     ? profile.data
     : photo.success
       ? photo.data
       : banner.success
         ? banner.data
-        : null;
+        : range.success
+          ? range.data
+          : null;
   if (!input) {
     const message = (profile.success ? undefined : profile.error.issues[0]?.message) ?? "Check the form and try again.";
     return NextResponse.json({ error: message }, { status: 400 });

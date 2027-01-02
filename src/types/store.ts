@@ -413,6 +413,9 @@ export interface Seller {
   id: string;
   email: string;
   businessName: string;
+  /** What the shop sells and who for, to shorten the product form. Missing on sellers who registered before this was asked. */
+  sells?: import("@/lib/constants/product-items").ItemGroup[];
+  sellsFor?: ProductAudience[];
   businessAddress: string;
   /** Nigerian state id where the seller is based. Set at registration; only admin can change it. */
   state?: string;
