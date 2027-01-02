@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 /** Profiles moved into each workspace. Old links keep working. */
 const PROFILE_PATHS: Record<string, string> = {
   rider: "/ride/profile",
-  seller: "/sell/profile",
+  seller: "/sell/settings",
   collection: "/collect/profile",
 };
 

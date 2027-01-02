@@ -23,7 +23,7 @@ import { ShopBadge } from "@/components/sellers/ShopBadge";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { workspacePageFor, type WorkspacePageInfo } from "@/components/partner/workspace-page";
 import { greeting } from "@/components/partner/workspace";
-import { profileHref, WorkspaceBottomNav, WorkspaceSideNav, type WorkspaceRole as Role } from "@/components/partner/WorkspaceNav";
+import { settingsHref, WorkspaceBottomNav, WorkspaceSideNav, type WorkspaceRole as Role } from "@/components/partner/WorkspaceNav";
 
 const ROLE_LABEL: Record<Role, string> = {
   rider: "Rider",
@@ -220,11 +220,11 @@ export function PartnerShell({ children, wide = false }: { children: React.React
     </div>
   );
 
-  /** Opens their profile, where they edit their details. Not needed on the profile pages themselves. */
+  /** Opens their settings, where they edit their details. Not needed on the settings page itself. */
   const settingsLink =
-    role && status === "signed_in" && profile && pathname !== profileHref(role) ? (
+    role && status === "signed_in" && profile && pathname !== settingsHref(role) ? (
       <Link
-        href={profileHref(role)}
+        href={settingsHref(role)}
         aria-label="Settings"
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DED9D0] bg-white text-[#111111] transition hover:border-brand hover:bg-[#F6FAF8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >

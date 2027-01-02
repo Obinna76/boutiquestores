@@ -11,6 +11,7 @@ import {
   Home,
   Inbox,
   Package,
+  Store,
   Truck,
   UserRound,
   type LucideIcon,
@@ -26,21 +27,22 @@ interface NavItem {
   href: string;
 }
 
-/** The profile page inside each workspace, so it stays within the installed app. */
-export function profileHref(role: WorkspaceRole): string {
-  return { seller: "/sell/profile", rider: "/ride/profile", collection: "/collect/profile" }[role];
+/** Where each workspace's account settings are, so they stay within the installed app. */
+export function settingsHref(role: WorkspaceRole): string {
+  return { seller: "/sell/settings", rider: "/ride/profile", collection: "/collect/profile" }[role];
 }
 
 /** The sections of each workspace. `home` is the workspace's own address, e.g. /collect/lagos. */
 function navItems(role: WorkspaceRole, home: string): NavItem[] {
   const tab = (key: string) => `${home}?tab=${key}`;
-  const profile: NavItem = { key: "profile", label: "Profile", icon: UserRound, href: profileHref(role) };
+  const profile: NavItem = { key: "profile", label: "Profile", icon: UserRound, href: settingsHref(role) };
   if (role === "seller") {
     return [
       { key: "overview", label: "Home", icon: Home, href: home },
       { key: "orders", label: "Orders", icon: ClipboardList, href: tab("orders") },
       { key: "products", label: "Products", icon: Package, href: tab("products") },
-      profile,
+      // A seller's own page is their shop. Their settings are behind the button in the top bar.
+      { key: "profile", label: "My shop", icon: Store, href: "/sell/shop" },
     ];
   }
   if (role === "rider") {
@@ -63,7 +65,7 @@ function navItems(role: WorkspaceRole, home: string): NavItem[] {
 
 /** Which section a page belongs to, so order and delivery pages keep their section highlighted. */
 function activeKey(pathname: string, tab: string | null, items: NavItem[]): string {
-  if (/^\/(sell|ride|collect)\/profile$/.test(pathname)) return "profile";
+  if (/^\/(sell|ride|collect)\/profile$/.test(pathname) || pathname === "/sell/shop" || pathname === "/sell/settings") return "profile";
   if (pathname.startsWith("/sell/orders")) return "orders";
   if (pathname.startsWith("/ride/delivery")) return "deliveries";
   if (pathname.startsWith("/ride/bucket")) return "offers";

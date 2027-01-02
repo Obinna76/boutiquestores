@@ -21,9 +21,9 @@ function opened(title: string, fallback: string): WorkspacePageInfo {
   return { title, back: { title, fallback } };
 }
 
-function profilePage(role: ProfileRole, path: string, params: Params): WorkspacePageInfo {
+function profilePage(role: ProfileRole, path: string, params: Params, main: WorkspacePageInfo = { title: "Profile" }): WorkspacePageInfo {
   const section = parseProfileSection(params.get("section"));
-  return section ? opened(profileSectionTitle(section, role), path) : { title: "Profile" };
+  return section ? opened(profileSectionTitle(section, role), path) : main;
 }
 
 /** The tab open on a workspace's home address, or null on the home screen itself. */
@@ -36,7 +36,8 @@ function tabPage(role: ProfileRole, params: Params): WorkspacePageInfo | null {
 export function workspacePageFor(pathname: string, params: Params): WorkspacePageInfo | null {
   if (pathname === "/sell/dashboard") return tabPage("seller", params);
   if (pathname === "/sell/products/new") return opened("Add product", "/sell/dashboard?tab=products");
-  if (pathname === "/sell/profile") return profilePage("seller", pathname, params);
+  if (pathname === "/sell/shop") return { title: "My shop" };
+  if (pathname === "/sell/settings") return profilePage("seller", pathname, params, opened("Settings", "/sell/shop"));
   if (pathname.startsWith("/sell/orders/")) return opened("Order", "/sell/dashboard?tab=orders");
   if (pathname === "/sell") return { title: "Application" };
 

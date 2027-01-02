@@ -25,7 +25,7 @@ import { parseProfileSection, PROFILE_SECTIONS } from "@/lib/sellers/profile-sec
 import { DEFAULT_TAG_COLOR } from "@/lib/utils/discount";
 import type { PayoutBankAccount, Seller } from "@/types/store";
 
-const HOME = "/sell/profile";
+const HOME = "/sell/settings";
 
 interface Props {
   seller: Seller;
@@ -36,7 +36,7 @@ interface Props {
   storeCard: ReactNode;
 }
 
-/** The seller's profile: a menu, where each button opens its own page. The open page is kept in ?section=. */
+/** The seller's settings: a menu, where each button opens its own page. The open page is kept in ?section=. */
 export function SellerProfile({ seller, onChange, detailsForm, storeCard }: Props) {
   const requested = useSearchParams().get("section");
   const section = parseProfileSection(requested);

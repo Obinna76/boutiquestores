@@ -78,10 +78,10 @@ export function SellerDashboard() {
 
   usePublishBadge("orders", (orders ?? []).filter(needsSeller).length);
 
-  /** After registration the seller lands on their profile, where the payout account lives. */
+  /** After registration the seller lands on their settings, where the payout account lives. */
   function handleSellerApplied(created: Seller) {
     setSeller(created);
-    router.push("/sell/profile");
+    router.push("/sell/settings");
   }
 
   if (status === "signed_out") return <BusinessAuthCard businessType="seller" />;

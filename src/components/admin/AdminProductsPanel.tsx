@@ -1009,7 +1009,7 @@ export function AdminProductsPanel({
                 {knownGroup ? `${knownGroup}${knownAudience ? ` for ${knownAudience}` : ""}` : `For ${knownAudience}`}
               </span>
               {" · "}
-              <Link href="/sell/profile?section=sells" className="font-semibold text-[#0B5A40] underline underline-offset-4">
+              <Link href="/sell/settings?section=sells" className="font-semibold text-[#0B5A40] underline underline-offset-4">
                 Change what you sell
               </Link>
             </p>

@@ -17,6 +17,9 @@ const nextConfig: NextConfig = {
     // Old workspace addresses keep working, including the installed apps' manifests and seller order pages.
     return [
       // Order emails sent before this was corrected link to /track-order.
+      // My shop was at /sell/profile, which first held the settings. Their section links go to the settings.
+      { source: "/sell/profile", has: [{ type: "query" as const, key: "section" }], destination: "/sell/settings", permanent: false },
+      { source: "/sell/profile", destination: "/sell/shop", permanent: false },
       { source: "/track-order", destination: "/track", permanent: true },
       { source: "/about-us", destination: "/about", permanent: true },
       // Old rider and seller workspace pages, deleted from the app, keep working through these redirects.
