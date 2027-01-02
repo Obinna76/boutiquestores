@@ -8,6 +8,7 @@ import { AdminProductsPanel } from "@/components/admin/AdminProductsPanel";
 import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
 import { LoadProblem, MessagePanel, WorkspaceSkeleton, primaryButton } from "@/components/partner/workspace";
 import { createSellerProductRequest, fetchMySeller } from "@/lib/sellers/client";
+import { isStoreSeller } from "@/lib/sellers/store-seller";
 import { useAccountStore } from "@/lib/store/account-store";
 import type { Seller } from "@/types/store";
 
@@ -53,6 +54,7 @@ export function SellerAddProduct() {
     <AdminProductsPanel
       products={[]}
       sellerMode
+      autoApproved={isStoreSeller(seller.id)}
       sellerDiscount={seller.discount}
       sellRange={{ sells: seller.sells, sellsFor: seller.sellsFor }}
       imagePurpose="seller-product"

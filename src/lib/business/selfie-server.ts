@@ -1,4 +1,5 @@
 import "server-only";
+import { isStoreSeller } from "@/lib/sellers/store-seller";
 import { randomUUID } from "node:crypto";
 import { v2 as cloudinary } from "cloudinary";
 import { getAdminDb } from "@/lib/firebase/admin";
@@ -90,6 +91,8 @@ export async function acceptSelfie(
 
 /** Whether this account has a business record that is still missing a selfie. */
 export async function selfieStatus(uid: string): Promise<{ required: boolean }> {
+  // The store's own seller account has no person behind it to photograph.
+  if (isStoreSeller(uid)) return { required: false };
   const db = requireDb();
   const snaps = await Promise.all(BUSINESS_COLLECTIONS.map((c) => db.collection(c).doc(uid).get()));
   const required = snaps.some((snap) => snap.exists && !(snap.data() as { selfie?: SelfieRecord }).selfie);

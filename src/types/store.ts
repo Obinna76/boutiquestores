@@ -425,7 +425,8 @@ export interface Seller {
   phone?: string;
   /** WhatsApp number the seller can be reached on for collection. Set at registration. */
   whatsappNumber?: string;
-  bank: PayoutBankAccount;
+  /** Missing only on the store's own seller account, which is never paid out. */
+  bank?: PayoutBankAccount;
   shopFrontImage: ProductImage;
   status: SellerStatus;
   /** Customers following the shop. Maintained only by the server follow API. */

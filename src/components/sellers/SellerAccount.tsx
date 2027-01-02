@@ -13,6 +13,7 @@ import { fetchMyPayouts } from "@/lib/payouts/client";
 import { fetchMySeller, fetchSellerOrders, fetchSellerProducts } from "@/lib/sellers/client";
 import { followerTotal } from "@/lib/sellers/follower-total";
 import { countsAsSale } from "@/lib/sellers/order-view";
+import { isStoreSeller } from "@/lib/sellers/store-seller";
 import { useAccountStore } from "@/lib/store/account-store";
 import { formatNaira } from "@/lib/utils/currency";
 import type { Seller } from "@/types/store";
@@ -74,7 +75,7 @@ export function SellerAccount() {
         Edit details
       </Link>
 
-      {seller.status === "approved" && <Totals />}
+      {seller.status === "approved" && <Totals paid={!isStoreSeller(seller.id)} />}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="space-y-4">
@@ -93,9 +94,9 @@ export function SellerAccount() {
               <Detail label="Followers" value={followerTotal(seller).toLocaleString("en-NG")} />
             </DetailList>
           </Card>
-          <BankCard bank={seller.bank} />
+          {!isStoreSeller(seller.id) && <BankCard bank={seller.bank} />}
         </div>
-        <IdentityCard selfie={seller.selfie} endpoint="/api/sellers/selfie" />
+        {!isStoreSeller(seller.id) && <IdentityCard selfie={seller.selfie} endpoint="/api/sellers/selfie" />}
       </div>
 
       <SignOut />
@@ -103,8 +104,8 @@ export function SellerAccount() {
   );
 }
 
-/** The same four numbers the admin sees. A dash shows while one is loading or when it did not load. */
-function Totals() {
+/** The same numbers the admin sees. A dash shows while one is loading or when it did not load. */
+function Totals({ paid }: { paid: boolean }) {
   const [sales, setSales] = useState<{ kobo: number; orders: number } | null>(null);
   const [products, setProducts] = useState<number | null>(null);
   const [paidKobo, setPaidKobo] = useState<number | null>(null);
@@ -131,7 +132,7 @@ function Totals() {
       <Metric label="Sales" value={sales ? formatNaira(sales.kobo) : "—"} hint="Before commission" icon={TrendingUp} />
       <Metric label="Orders" value={sales ? sales.orders : "—"} hint="With your items" icon={ShoppingBag} href="/sell/dashboard?tab=orders" />
       <Metric label="Products" value={products ?? "—"} hint="In your shop" icon={Package} href="/sell/shop" />
-      <Metric label="Paid out" value={paidKobo === null ? "—" : formatNaira(paidKobo)} hint="See payouts" icon={Banknote} href="/sell/settings?section=payouts" />
+      {paid && <Metric label="Paid out" value={paidKobo === null ? "—" : formatNaira(paidKobo)} hint="See payouts" icon={Banknote} href="/sell/settings?section=payouts" />}
     </div>
   );
 }

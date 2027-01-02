@@ -32,6 +32,7 @@ import {
   WorkspaceSkeleton,
   primaryButton,
 } from "@/components/partner/workspace";
+import { isStoreSeller } from "@/lib/sellers/store-seller";
 import { SellerApplyForm } from "@/components/sellers/SellerApplyForm";
 import { SellerOrderList } from "@/components/sellers/SellerOrderList";
 import { SellerOverview } from "@/components/sellers/SellerOverview";
@@ -118,10 +119,10 @@ export function SellerDashboard() {
 
   return (
     <DashMotion>
-      <PayoutAccountPrompt bank={seller.bank} onSaved={(bank) => setSeller((prev) => (prev ? { ...prev, bank } : prev))} />
+      {!isStoreSeller(seller.id) && <PayoutAccountPrompt bank={seller.bank} onSaved={(bank) => setSeller((prev) => (prev ? { ...prev, bank } : prev))} />}
       <FadeSection key={tab}>
         {tab === "products" ? (
-          <SellerProductsTab sellerDiscount={seller.discount} sellRange={{ sells: seller.sells, sellsFor: seller.sellsFor }} />
+          <SellerProductsTab autoApproved={isStoreSeller(seller.id)} sellerDiscount={seller.discount} sellRange={{ sells: seller.sells, sellsFor: seller.sellsFor }} />
         ) : ordersError ? (
           <LoadProblem message={ordersError} />
         ) : !orders ? (
@@ -136,7 +137,7 @@ export function SellerDashboard() {
   );
 }
 
-function SellerProductsTab({ sellerDiscount, sellRange }: { sellerDiscount: Seller["discount"]; sellRange: Pick<Seller, "sells" | "sellsFor"> }) {
+function SellerProductsTab({ autoApproved, sellerDiscount, sellRange }: { autoApproved: boolean; sellerDiscount: Seller["discount"]; sellRange: Pick<Seller, "sells" | "sellsFor"> }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -172,6 +173,7 @@ function SellerProductsTab({ sellerDiscount, sellRange }: { sellerDiscount: Sell
         <AdminProductsPanel
           products={products}
           sellerMode
+          autoApproved={autoApproved}
           addHref="/sell/products/new"
           sellerDiscount={sellerDiscount}
           sellRange={sellRange}

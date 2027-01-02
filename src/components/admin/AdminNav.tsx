@@ -1,9 +1,8 @@
 "use client";
 
 import { adminPath } from "@/lib/utils/admin-path";
-import Link from "next/link";
 import { useSearchParams, useSelectedLayoutSegment } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   Bike,
@@ -30,6 +29,8 @@ import {
 } from "lucide-react";
 import { SectionLink } from "@/components/partner/WorkspaceNav";
 import { shopLink } from "@/lib/utils/shop-link";
+import { BUSINESS_IS_SEPARATE, businessLink } from "@/lib/constants/business-site";
+import { getClientAuth } from "@/lib/firebase/client";
 import type { AdminCounts } from "@/components/admin/admin-counts";
 
 export type AdminTab =
@@ -114,12 +115,11 @@ export function parseAdminTab(value: string | null): AdminTab {
 }
 
 /** Which section a page belongs to, so an order or seller page keeps its section highlighted. */
-function useActiveSection(): AdminTab | "shop" {
+function useActiveSection(): AdminTab {
   // The first folder under admin, such as "orders". Null on the home page. Read from the route, not the
   // address, because the address has no /admin when admin runs on its own domain.
   const folder = useSelectedLayoutSegment();
   const tab = parseAdminTab(useSearchParams().get("tab"));
-  if (folder === "shop") return "shop";
   if (folder === "delivery") return "ready_delivery";
   return folder ? parseAdminTab(folder) : tab;
 }
@@ -137,6 +137,51 @@ function Count({ value, quiet = false, label, className = "" }: { value: number 
 const LINK = "flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-lime";
 const IDLE = "text-white/75 hover:bg-white/6 hover:text-white";
 
+/** Signs in to the store's seller account and opens its workspace. */
+function MyShopButton() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function open() {
+    setBusy(true);
+    setError(null);
+    try {
+      const idToken = await getClientAuth().currentUser?.getIdToken();
+      const response = await fetch("/api/admin/store-seller/session", { method: "POST", headers: { Authorization: `Bearer ${idToken}` } });
+      const data = (await response.json().catch(() => ({}))) as { token?: string; error?: string };
+      if (!response.ok || !data.token) throw new Error(data.error ?? "Could not open the shop.");
+      const page = BUSINESS_IS_SEPARATE ? businessLink("/sell/enter") : shopLink("/sell/enter");
+      // The part after "#" stays in the browser and never reaches server logs.
+      // A full page load on purpose: the shop is normally on another address.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign(`${page}#token=${data.token}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not open the shop.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => void open()}
+        disabled={busy}
+        className="flex h-11 w-full items-center gap-3 rounded-xl bg-lime px-3 text-sm font-semibold text-brand transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime disabled:opacity-60"
+      >
+        <ShoppingBag className="h-[18px] w-[18px]" aria-hidden />
+        {busy ? "Opening…" : "My shop"}
+        <ChevronRight className="ml-auto h-4 w-4" aria-hidden />
+      </button>
+      {error && (
+        <p role="alert" className="mt-2 px-1 text-xs font-semibold text-lime">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Every section, grouped. Used in the desktop sidebar and in the phone menu. */
 export function AdminSideNav({ counts, onNavigate }: { counts: AdminCounts; onNavigate?: () => void }) {
   const active = useActiveSection();
@@ -149,16 +194,7 @@ export function AdminSideNav({ counts, onNavigate }: { counts: AdminCounts; onNa
 
   return (
     <nav ref={navRef} aria-label="Admin sections" className="space-y-6">
-      <Link
-        href={adminPath("/shop")}
-        onClick={onNavigate}
-        aria-current={active === "shop" ? "page" : undefined}
-        className="flex h-11 items-center gap-3 rounded-xl bg-lime px-3 text-sm font-semibold text-brand transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
-      >
-        <ShoppingBag className="h-[18px] w-[18px]" aria-hidden />
-        My shop
-        <ChevronRight className="ml-auto h-4 w-4" aria-hidden />
-      </Link>
+      <MyShopButton />
 
       {NAV_GROUPS.map((group) => (
         <div key={group.label}>

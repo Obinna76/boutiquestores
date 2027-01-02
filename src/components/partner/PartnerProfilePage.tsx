@@ -14,6 +14,7 @@ import { WorkerProfile } from "@/components/partner/WorkerProfile";
 import { RIDER_VEHICLES } from "@/lib/riders/schema";
 import { stateName } from "@/lib/constants/nigeria-states";
 import type { CollectionOfficer, PayoutBankAccount, Rider, Seller } from "@/types/store";
+import { isStoreSeller } from "@/lib/sellers/store-seller";
 import { PayoutAccountPrompt } from "@/components/partner/PayoutAccountCard";
 import { inputClass, labelClass } from "@/components/partner/ui";
 import { Card, LoadProblem, MessagePanel, Toast, WorkspaceSkeleton, primaryButton } from "@/components/partner/workspace";
@@ -259,7 +260,7 @@ export function PartnerProfilePage({ role }: { role: PartnerRole }) {
 
   return (
     <div className="space-y-6">
-      {payee && <PayoutAccountPrompt bank={payee.bank} onSaved={onBankSaved} />}
+      {payee && !isStoreSeller((payee as Seller).id) && <PayoutAccountPrompt bank={payee.bank} onSaved={onBankSaved} />}
       <Toast error={error} onClose={closeToast} />
       {role === "seller" ? (
         <SellerProfile seller={record as Seller} onChange={setRecord} detailsForm={detailsForm} storeCard={storeCard} />

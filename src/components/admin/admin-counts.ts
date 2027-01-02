@@ -1,5 +1,6 @@
 "use client";
 
+import { isStoreItem } from "@/lib/sellers/store-seller";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { AdminTab } from "@/components/admin/AdminNav";
 import { countOutstandingOrders } from "@/lib/collection/awaiting";
@@ -64,7 +65,7 @@ export function useLoadAdminCounts(supportChats: AdminSupportChat[]): AdminCount
     return {
       orders: orders.filter((o) => isAwaitingPayment(o) || o.trackingStatus === "order_placed").length,
       // Orders with at least one item the store posted itself (no seller).
-      store_orders: awaitingPayment.filter((o) => o.items.some((item) => !item.sellerId)).length,
+      store_orders: awaitingPayment.filter((o) => o.items.some((item) => isStoreItem(item.sellerId))).length,
       confirm_payment: awaitingPayment.length,
       products: products.filter((p) => p.reviewStatus === "pending").length,
       // Customers waiting for a specialist.

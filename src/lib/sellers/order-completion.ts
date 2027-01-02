@@ -1,4 +1,5 @@
 import "server-only";
+import { isStoreSeller } from "@/lib/sellers/store-seller";
 import { checkBuyer, type BuyerProof } from "@/lib/checkout/buyer-proof";
 import { findOrderByCodeAndPhone } from "@/lib/checkout/lookup-order";
 import { getAdminDb } from "@/lib/firebase/admin";
@@ -100,6 +101,8 @@ async function completeOrder(orderId: string, by: "customer" | "auto", dueBefore
 
     const settlements: Record<string, SellerSettlement> = {};
     for (const sellerId of order.sellerIds) {
+      // Buyers already paid the store, so its own shop is owed nothing.
+      if (isStoreSeller(sellerId)) continue;
       // Cancelled sellers are not paid, even though their items were in the order.
       const cancelled = order.sellerDeliveries?.[sellerId]?.status === "cancelled";
       const grossKobo = cancelled ? 0 : (grossBySeller.get(sellerId) ?? 0);

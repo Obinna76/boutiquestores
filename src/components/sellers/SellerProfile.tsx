@@ -20,6 +20,7 @@ import { updateMyDiscount, updateMySellRange } from "@/lib/sellers/client";
 import { sellerRangeSchema } from "@/lib/sellers/schema";
 import { ITEM_GROUPS } from "@/lib/constants/product-items";
 import { AUDIENCE_LABEL } from "@/lib/utils/audience";
+import { isStoreSeller } from "@/lib/sellers/store-seller";
 import { followerTotal } from "@/lib/sellers/follower-total";
 import { parseProfileSection, PROFILE_SECTIONS } from "@/lib/sellers/profile-sections";
 import { DEFAULT_TAG_COLOR } from "@/lib/utils/discount";
@@ -62,8 +63,8 @@ export function SellerProfile({ seller, onChange, detailsForm, storeCard }: Prop
           }}
         />
       )}
-      {section === "bank" && <PayoutAccountCard bank={seller.bank} onSaved={(bank: PayoutBankAccount) => onChange({ ...seller, bank })} />}
-      {section === "payouts" && <PayoutHistory />}
+      {section === "bank" && !isStoreSeller(seller.id) && <PayoutAccountCard bank={seller.bank} onSaved={(bank: PayoutBankAccount) => onChange({ ...seller, bank })} />}
+      {section === "payouts" && !isStoreSeller(seller.id) && <PayoutHistory />}
       {section === "account" && storeCard}
     </div>
   );
@@ -114,14 +115,19 @@ function Menu({ seller, onChange }: { seller: Seller; onChange: (seller: Seller)
 
       <MenuGroup title="Sales and money">
         <DiscountRow seller={seller} onChange={onChange} />
-        <MenuRow
-          href={`${HOME}?section=bank`}
-          title={PROFILE_SECTIONS.bank}
-          icon={Landmark}
-          summary={bank?.accountNumber ? `${bank.bankName} · ••••${bank.accountNumber.slice(-4)}` : "Not added yet"}
-          warn={!bank?.accountNumber}
-        />
-        <MenuRow href={`${HOME}?section=payouts`} title={PROFILE_SECTIONS.payouts} icon={ReceiptText} summary="Money paid to you" />
+        {/* The store already holds the buyers' money, so its shop has no payouts. */}
+        {!isStoreSeller(seller.id) && (
+          <>
+            <MenuRow
+              href={`${HOME}?section=bank`}
+              title={PROFILE_SECTIONS.bank}
+              icon={Landmark}
+              summary={bank?.accountNumber ? `${bank.bankName} · ••••${bank.accountNumber.slice(-4)}` : "Not added yet"}
+              warn={!bank?.accountNumber}
+            />
+            <MenuRow href={`${HOME}?section=payouts`} title={PROFILE_SECTIONS.payouts} icon={ReceiptText} summary="Money paid to you" />
+          </>
+        )}
       </MenuGroup>
 
       <MenuGroup title="Account">

@@ -33,10 +33,12 @@ export async function POST(request: Request) {
   const results: Array<{ id: string; businessName: string; ok: boolean; error?: string; payoutsSent?: number }> = [];
   for (const seller of missing) {
     try {
+      const { bank } = seller;
+      if (!bank) continue;
       const recipientCode = await createTransferRecipient({
-        accountName: seller.bank.accountName,
-        accountNumber: seller.bank.accountNumber,
-        bankCode: seller.bank.bankCode,
+        accountName: bank.accountName,
+        accountNumber: bank.accountNumber,
+        bankCode: bank.bankCode,
       });
       await db
         .collection(SELLERS_COLLECTION)

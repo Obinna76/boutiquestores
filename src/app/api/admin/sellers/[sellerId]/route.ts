@@ -3,6 +3,7 @@ import { SelfieRequiredError } from "@/lib/business/selfie-server";
 import { z } from "zod";
 import { verifyAdminRequest } from "@/lib/firebase/require-admin";
 import { setSellerStatus } from "@/lib/sellers/sellers";
+import { isStoreSeller } from "@/lib/sellers/store-seller";
 import { deleteSellerRecord } from "@/lib/admin/delete-workers";
 import { notifyApplicationDecision } from "@/lib/notifications/events";
 
@@ -20,6 +21,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ s
   try {
     const result = await deleteSellerRecord(sellerId);
     if (result === "not_found") return NextResponse.json({ error: "Seller not found." }, { status: 404 });
+    if (result === "store") return NextResponse.json({ error: "This is the store's own shop. It cannot be deleted." }, { status: 409 });
     if (result === "has_orders") {
       return NextResponse.json(
         { error: "This seller has orders, so their record must stay. Suspend them instead." },
@@ -48,6 +50,9 @@ export async function PATCH(
   }
 
   const { sellerId } = await params;
+  if (isStoreSeller(sellerId) && parsed.data.status !== "approved") {
+    return NextResponse.json({ error: "This is the store's own shop. It stays approved." }, { status: 409 });
+  }
   let seller: Awaited<ReturnType<typeof setSellerStatus>>;
   try {
     seller = await setSellerStatus(sellerId, parsed.data.status);

@@ -1,4 +1,5 @@
 import "server-only";
+import { isStoreSeller } from "@/lib/sellers/store-seller";
 import { z } from "zod";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { categoryAudience, productAudience } from "@/lib/utils/audience";
@@ -13,6 +14,8 @@ import type { Seller } from "@/types/store";
 
 const PRODUCTS = "products";
 const SELLER_IMAGE_MARKER = "/ogobest/sellers/";
+/** Photos the admin uploaded for the store's products before it had a seller account. */
+const STORE_IMAGE_MARKER = "/ogobest/products/";
 
 export class SellerProductError extends Error {
   constructor(
@@ -25,10 +28,7 @@ export class SellerProductError extends Error {
 
 const imageSchema = z.object({
   publicId: z.string().min(1).max(200),
-  url: z
-    .string()
-    .url()
-    .refine((url) => url.includes(SELLER_IMAGE_MARKER), "Upload product photos from the form."),
+  url: z.string().url(),
   alt: z.string().max(200),
   width: z.number().int().optional(),
   height: z.number().int().optional(),
@@ -88,10 +88,14 @@ function typeFits(type: ProductType | undefined, category: CategorySlug): boolea
   return !type || typesForCategory(category).some((t) => t.slug === type);
 }
 
-function parseInput(input: unknown): SellerProductInput {
+function parseInput(input: unknown, sellerId: string): SellerProductInput {
   const parsed = sellerProductSchema.safeParse(input);
   if (!parsed.success) {
     throw new SellerProductError(parsed.error.issues[0]?.message ?? "Check the product and try again.", 400);
+  }
+  const allowed = isStoreSeller(sellerId) ? [SELLER_IMAGE_MARKER, STORE_IMAGE_MARKER] : [SELLER_IMAGE_MARKER];
+  if (parsed.data.images.some((image) => !allowed.some((marker) => image.url.includes(marker)))) {
+    throw new SellerProductError("Upload product photos from the form.", 400);
   }
   checkUniqueSkus(parsed.data.variants);
   const audience = productAudience(parsed.data);
@@ -168,9 +172,9 @@ export async function listSellerProducts(sellerId: string): Promise<Product[]> {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-/** New seller products start hidden and waiting for admin review. */
+/** New seller products start hidden and waiting for admin review. The store's own go straight into its shop. */
 export async function createSellerProduct(sellerId: string, input: unknown): Promise<Product> {
-  const data = parseInput(input);
+  const data = parseInput(input, sellerId);
   if (!data.id.startsWith("prod-")) throw new SellerProductError("Invalid product ID.", 400);
   const seller = await getSellerById(sellerId);
   const now = new Date().toISOString();
@@ -188,8 +192,8 @@ export async function createSellerProduct(sellerId: string, input: unknown): Pro
     ...(seller?.state ? { state: seller.state } : {}),
     featured: false,
     isNewArrival: true,
-    isPublished: false,
-    reviewStatus: "pending",
+    isPublished: isStoreSeller(sellerId),
+    reviewStatus: isStoreSeller(sellerId) ? "approved" : "pending",
     likeBoost: 0,
     createdAt: now,
     updatedAt: now,
@@ -204,7 +208,7 @@ export async function createSellerProduct(sellerId: string, input: unknown): Pro
 
 /** Editing sends the product back to review, so it is hidden until an admin approves it again. */
 export async function updateSellerProduct(sellerId: string, productId: string, input: unknown): Promise<Product> {
-  const data = parseInput(input);
+  const data = parseInput(input, sellerId);
   if (data.id !== productId) throw new SellerProductError("Product ID does not match.", 400);
 
   const ref = requireDb().collection(PRODUCTS).doc(productId);
@@ -234,8 +238,9 @@ export async function updateSellerProduct(sellerId: string, productId: string, i
     ...pricing.fields,
     ...(sellerState ? { state: sellerState } : {}),
     productType: data.productType,
-    isPublished: false,
-    reviewStatus: "pending",
+    // The store does not review its own changes, and a product it hid stays hidden.
+    isPublished: isStoreSeller(sellerId) ? existing.isPublished : false,
+    reviewStatus: isStoreSeller(sellerId) ? "approved" : "pending",
     updatedAt: new Date().toISOString(),
   }) as Product;
   await ref.set(product);

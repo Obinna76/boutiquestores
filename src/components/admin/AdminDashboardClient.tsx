@@ -1,5 +1,6 @@
 "use client";
 
+import { isStoreItem } from "@/lib/sellers/store-seller";
 import { adminPath } from "@/lib/utils/admin-path";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
@@ -48,7 +49,7 @@ export function AdminDashboardClient() {
   const clearAllOrders = useAdminStore((s) => s.clearAllOrders);
 
   // Orders with at least one item the store posted itself (no seller). Delivery progress is set by hand.
-  const storeOrders = useMemo(() => orders.filter((o) => o.items.some((item) => !item.sellerId)), [orders]);
+  const storeOrders = useMemo(() => orders.filter((o) => o.items.some((item) => isStoreItem(item.sellerId))), [orders]);
 
   return (
     <DashMotion>

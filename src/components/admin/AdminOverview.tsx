@@ -1,5 +1,6 @@
 "use client";
 
+import { isStoreItem } from "@/lib/sellers/store-seller";
 import { adminPath } from "@/lib/utils/admin-path";
 import Image from "next/image";
 import { useMemo, useState } from "react";
@@ -181,7 +182,7 @@ export function AdminOverview({ products, productsLoaded, orders, ordersLoaded }
   const lowStock = useMemo(
     () =>
       products
-        .filter((p) => !p.sellerId)
+        .filter((p) => isStoreItem(p.sellerId))
         .flatMap((p) =>
           p.variants
             .filter((v) => v.stock <= LOW_STOCK)

@@ -12,6 +12,7 @@ import { NIGERIAN_STATES } from "@/lib/constants/nigeria-states";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { fetchAdminSellers } from "@/lib/sellers/client";
+import { isStoreItem } from "@/lib/sellers/store-seller";
 import { productTypeName, typesForCategory } from "@/lib/constants/product-types";
 import {
   ITEM_GROUPS,
@@ -72,6 +73,8 @@ interface AdminProductsPanelProps {
   onLabelProduct: (productId: string, labels: ProductLabels) => Promise<void>;
   /** Seller dashboard: hides store-only fields and limits publishing to approved products. */
   sellerMode?: boolean;
+  /** The store's own seller account: its products need no review. */
+  autoApproved?: boolean;
   /** Which upload rules the product photos follow. Defaults to the store's own uploads. */
   imagePurpose?: UploadPurpose;
   /** Admin only: approve or reject a seller's product. */
@@ -382,6 +385,7 @@ export function AdminProductsPanel({
   onUpdateProduct,
   onLabelProduct,
   sellerMode = false,
+  autoApproved = false,
   imagePurpose = "product",
   onReviewProduct,
   onToggleGoogle,
@@ -405,7 +409,7 @@ export function AdminProductsPanel({
   const [draft, setDraft] = useState<ProductDraft>(() => {
     // Start with the location of the newest store product, since items are often posted in batches.
     const newest = products
-      .filter((item) => !item.sellerId && item.state)
+      .filter((item) => isStoreItem(item.sellerId) && item.state)
       .reduce<Product | null>((a, b) => (a && a.createdAt > b.createdAt ? a : b), null);
     return {
       ...EMPTY_DRAFT,
@@ -505,7 +509,8 @@ export function AdminProductsPanel({
       : null;
   const isFormOpen = formState !== null;
   const isEditing = formState?.mode === "edit";
-  const picksState = !sellerMode && !editedProduct?.sellerId;
+  // New products are the store seller's, which sells from its own state. Only older store products still choose one.
+  const picksState = !sellerMode && !!editedProduct && !editedProduct.sellerId;
   // Waiting for review or rejected: only Approve puts it in the shop.
   const needsApproval = !!editedProduct?.reviewStatus && editedProduct.reviewStatus !== "approved";
 
@@ -872,8 +877,8 @@ export function AdminProductsPanel({
     await runWithFeedback(
       {
         processing: newFiles.length > 0 ? "Uploading your product…" : "Saving…",
-        success: sellerMode ? "Sent for approval" : "Saved",
-        message: sellerMode ? `${name} will show in the shop once it is approved.` : `${name} is saved.`,
+        success: sellerMode && !autoApproved ? "Sent for approval" : "Saved",
+        message: sellerMode && !autoApproved ? `${name} will show in the shop once it is approved.` : `${name} is saved.`,
         onOk: onDone,
       },
       async () => {

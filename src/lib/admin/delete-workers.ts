@@ -1,4 +1,5 @@
 import "server-only";
+import { isStoreSeller } from "@/lib/sellers/store-seller";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
 import { OFFICER_CLAIM, OFFICERS_COLLECTION } from "@/lib/officers/officers";
 import { RIDERS_COLLECTION } from "@/lib/riders/riders";
@@ -45,7 +46,9 @@ export async function deleteOfficerRecord(uid: string): Promise<boolean> {
  * Deletes a seller and their products. A seller who appears on any order is kept,
  * because those orders, payments and refunds need the seller's record. Suspend them instead.
  */
-export async function deleteSellerRecord(sellerId: string): Promise<"deleted" | "not_found" | "has_orders"> {
+export async function deleteSellerRecord(sellerId: string): Promise<"deleted" | "not_found" | "has_orders" | "store"> {
+  // Deleting the store's own account would delete all the store's products.
+  if (isStoreSeller(sellerId)) return "store";
   const db = requireDb();
   const ref = db.collection(SELLERS_COLLECTION).doc(sellerId);
   const snap = await ref.get();
