@@ -149,7 +149,7 @@ export function sizesFor(picked: ProductItem, audience: ProductAudience | ""): s
   return picked.scale === "shoe" ? SHOE_SIZES[audience || "unisex"] : SCALE_SIZES[picked.scale];
 }
 
-/** Sizes already ticked when the item is chosen, so a bag or a watch needs no tap. */
+/** Sizes already ticked on the admin form when the item is chosen, so a bag or a watch needs no tap. */
 export function defaultSizes(picked: ProductItem): string[] {
   return picked.scale === "one" || picked.scale === "bag" ? ["One Size"] : [];
 }

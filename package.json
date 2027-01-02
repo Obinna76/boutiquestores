@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node tests/run.mjs",
+    "combine:photos": "node --conditions=react-server --import=tsx scripts/combine-product-photos.ts",
     "trim:colors": "node --conditions=react-server --import=tsx scripts/trim-product-colors.ts",
     "clean:images": "node --conditions=react-server --import=tsx scripts/clean-images.ts",
     "fix:email": "node --conditions=react-server --import=tsx scripts/fix-account-email.ts",

@@ -36,6 +36,13 @@ test("the store's products go straight into its shop; other sellers' wait for re
   await assert.rejects(createSellerProduct("ada", product("prod-3", "ogobest/products")));
 });
 
+test("a new product keeps only one picture", async () => {
+  store();
+  seed("sellers", "ada", { businessName: "Ada", state: "lagos", status: "approved" });
+  const one = product("prod-4", "ogobest/sellers/products");
+  await assert.rejects(createSellerProduct("ada", { ...one, images: [...one.images, ...one.images] }), /one picture/);
+});
+
 test("the store's shop cannot be deleted and needs no selfie", async () => {
   store();
   seed("products", "p1", { sellerId: STORE_SELLER_ID });

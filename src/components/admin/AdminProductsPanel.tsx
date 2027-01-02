@@ -39,6 +39,8 @@ import { MAX_PRODUCT_COLORS } from "@/lib/products/color-limit";
 import { isOnGoogle } from "@/lib/seo/structured-data";
 import { MAX_PRODUCT_IMAGES, uploadProductImages, type UploadPurpose } from "@/lib/cloudinary/upload";
 import { nextRandomStock } from "@/lib/products/random-stock";
+import { fitOnWhite, groupPhotos, makeCollage } from "@/lib/products/collage";
+import { detectMixed } from "@/lib/products/detect-mixed";
 import { detectClothColor } from "@/lib/products/detect-color";
 import { formatNaira, nairaToKobo } from "@/lib/utils/currency";
 import { DISCOUNT_TAG_COLORS, DEFAULT_TAG_COLOR, discountedKobo, productDiscount, type DiscountTagColorId } from "@/lib/utils/discount";
@@ -150,7 +152,6 @@ interface VariantDraft {
   colorHex: string;
   stock: string;
   priceOverrideNaira: string;
-  imageIndex?: number;
 }
 
 interface ColorOption {
@@ -199,6 +200,10 @@ const COLOR_PRESETS: ColorOption[] = [
 
 function sameText(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+function newProductId(): string {
+  return `prod-${Date.now()}`;
 }
 
 function uniqueValues(values: string[]): string[] {
@@ -343,7 +348,6 @@ function variantToDraft(variant: ProductVariant): VariantDraft {
       variant.priceOverrideKobo !== undefined
         ? String(variant.priceOverrideKobo / 100)
         : "",
-    imageIndex: variant.imageIndex,
   };
 }
 
@@ -449,6 +453,35 @@ export function AdminProductsPanel({
     picksRef.current = { sizes: selectedSizes, colors: selectedColors };
   }, [selectedSizes, selectedColors]);
   const formRef = useRef<HTMLFormElement>(null);
+  // Whether each new photo is already several photos joined. Checked when picked; the poster can change it.
+  const [mixed, setMixed] = useState<Map<File, boolean>>(new Map());
+  // Items already posted from the photos picked, when they make more than one.
+  const [posted, setPosted] = useState(0);
+  const checking = newFiles.some((file) => !mixed.has(file));
+  const groups = useMemo(
+    () => groupPhotos(newFiles.map((file) => mixed.get(file) === true)).map((group) => group.map((i) => newFiles[i])),
+    [newFiles, mixed],
+  );
+  const plainFiles = useMemo(() => newFiles.filter((file) => mixed.get(file) === false), [newFiles, mixed]);
+  // The picture the plain photos will become.
+  const [collage, setCollage] = useState<{ files: File[]; url: string } | null>(null);
+  useEffect(() => {
+    if (plainFiles.length < 2) return;
+    let url = "";
+    let stale = false;
+    makeCollage(plainFiles)
+      .then((file) => {
+        if (stale) return;
+        url = URL.createObjectURL(file);
+        setCollage({ files: plainFiles, url });
+      })
+      // The same problem is explained when the product is saved.
+      .catch(() => {});
+    return () => {
+      stale = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [plainFiles]);
   const [sellerNames, setSellerNames] = useState<Record<string, string>>({});
 
   // Business names for the seller tick on each product (admin view only).
@@ -572,7 +605,8 @@ export function AdminProductsPanel({
     const offered = picked ? sizesFor(picked, audience) : [];
     const kept = selectedSizes.filter((size) => offered.some((o) => sameText(o, size)));
     setExtraSizes([]);
-    applySizes(kept.length > 0 || !picked ? kept : defaultSizes(picked));
+    // A seller ticks the size themselves, as they type the price. The store's form still ticks "One Size" for them.
+    applySizes(kept.length > 0 || !picked || sellerMode ? kept : defaultSizes(picked));
   }
 
   function chooseGroup(group: ItemGroup) {
@@ -746,37 +780,20 @@ export function AdminProductsPanel({
 
   /**
    * Picks colours from the cloth in newly added photos, only when the poster has chosen no colour.
-   * Each colour gets the first photo it was read from.
    */
-  async function autoPickColors(files: File[], firstIndex: number) {
+  async function autoPickColors(files: File[]) {
     if (picksRef.current.colors.length > 0) return;
-    const found: { name: string; imageIndex: number }[] = [];
-    for (let i = 0; i < files.length; i += 1) {
-      const option = await detectClothColor(files[i], colorOptions);
-      if (!option) continue;
-      if (!found.some((f) => sameText(f.name, option.name))) {
-        found.push({ name: option.name, imageIndex: firstIndex + i });
-      }
+    const found: string[] = [];
+    for (const file of files) {
+      const option = await detectClothColor(file, colorOptions);
+      if (option && !found.some((name) => sameText(name, option.name))) found.push(option.name);
     }
     // The poster may have chosen colours while the photos were being read.
     if (found.length === 0 || picksRef.current.colors.length > 0) return;
-    const colors = found.slice(0, MAX_PRODUCT_COLORS).map((f) => f.name);
+    const colors = found.slice(0, MAX_PRODUCT_COLORS);
     setSelectedColors(colors);
     syncVariants(picksRef.current.sizes, colors);
-    setVariants((prev) =>
-      prev.map((v) => {
-        const hit = found.find((f) => sameText(f.name, v.color));
-        return hit ? { ...v, imageIndex: hit.imageIndex } : v;
-      }),
-    );
     setAutoPicked(true);
-  }
-
-  /** One photo per colour: applied to every size row of that colour. */
-  function setColorPhoto(color: string, imageIndex: number | undefined) {
-    setVariants((prev) =>
-      prev.map((v) => (sameText(v.color, color) ? { ...v, imageIndex } : v)),
-    );
   }
 
   /** Says what is missing under that part of the form, scrolls to it and puts the cursor there. */
@@ -809,6 +826,10 @@ export function AdminProductsPanel({
     if (keptImages.length + newFiles.length > MAX_PRODUCT_IMAGES) {
       return fail("photos", `A product can have up to ${MAX_PRODUCT_IMAGES} images.`);
     }
+    if (checking) return fail("photos", "Still checking your photos. Tap save again.");
+    if (formState.mode === "edit" && groups.length > 1) {
+      return fail("photos", "A product has one picture. Add the other mixed photos as new products.");
+    }
     if (selectedColors.length === 0) return fail("colors", "Choose a colour.");
     if (selectedColors.length > MAX_PRODUCT_COLORS) {
       return fail("colors", `A product can have up to ${MAX_PRODUCT_COLORS} colours. Remove ${selectedColors.length - MAX_PRODUCT_COLORS} to save.`);
@@ -836,7 +857,7 @@ export function AdminProductsPanel({
     }
 
     const productId =
-      formState.mode === "edit" ? formState.product.id : `prod-${Date.now()}`;
+      formState.mode === "edit" ? formState.product.id : newProductId();
     const suffix = productId.slice(-4);
 
     const seenCombos = new Set<string>();
@@ -858,7 +879,6 @@ export function AdminProductsPanel({
         colorHex: v.colorHex,
         stock: Math.max(0, Math.floor(Number(v.stock) || 0)),
       };
-      if (v.imageIndex !== undefined) variant.imageIndex = v.imageIndex;
       // A discount covers every size and colour, so size prices are not used with one.
       if (v.priceOverrideNaira.trim() && !discountApplies) {
         const override = Number(v.priceOverrideNaira);
@@ -874,15 +894,28 @@ export function AdminProductsPanel({
     setSaveError(null);
     setIsSaving(true);
     const original = formState.mode === "edit" ? formState.product : null;
-    await runWithFeedback(
+    // One item is saved at a time. The photos of the others stay in the form for the next save.
+    const current = groups[0] ?? [];
+    const rest = newFiles.filter((file) => !current.includes(file));
+    const total = posted + Math.max(1, groups.length);
+    const sent = sellerMode && !autoApproved;
+    const saved = await runWithFeedback(
       {
         processing: newFiles.length > 0 ? "Uploading your product…" : "Saving…",
-        success: sellerMode && !autoApproved ? "Sent for approval" : "Saved",
-        message: sellerMode && !autoApproved ? `${name} will show in the shop once it is approved.` : `${name} is saved.`,
-        onOk: onDone,
+        success: rest.length > 0 ? `Item ${posted + 1} of ${total} ${sent ? "sent" : "saved"}` : sent ? "Sent for approval" : "Saved",
+        message:
+          rest.length > 0
+            ? "Now pick the colours and stock for the next one, then save it. If you leave now, the rest are not posted."
+            : sent
+              ? `${name} will show in the shop once it is approved.`
+              : `${name} is saved.`,
+        onOk: rest.length > 0 ? () => showField(formRef.current, "photos") : onDone,
       },
       async () => {
-    const uploaded = await uploadProductImages(newFiles, name, imagePurpose);
+    // Plain photos are joined into one picture. A mixed photo is kept whole.
+    const toUpload =
+      current.length > 1 ? [await makeCollage(current)] : current.length === 1 && mixed.get(current[0]) ? [await fitOnWhite(current[0])] : current;
+    const uploaded = await uploadProductImages(toUpload, name, imagePurpose);
 
     const images = [...keptImages, ...uploaded];
     const tags = draft.tags
@@ -940,10 +973,24 @@ export function AdminProductsPanel({
       setExpandedProductId(product.id);
     }
     // On the add page the form stays behind the screen until OK is tapped.
-    if (!onDone) closeForm();
+    if (!onDone && rest.length === 0) closeForm();
       },
     );
     setIsSaving(false);
+    if (saved) startNextItem(rest, total);
+  }
+
+  /** Keeps the name, price and sizes for the next item; its colours and stock are chosen afresh. */
+  function startNextItem(rest: File[], total: number) {
+    if (rest.length === 0) return setPosted(0);
+    setPosted(total - groupPhotos(rest.map((file) => mixed.get(file) === true)).length);
+    setNewFiles(rest);
+    setSelectedColors([]);
+    setVariants([]);
+    setAutoPicked(false);
+    picksRef.current = { sizes: selectedSizes, colors: [] };
+    const next = groupPhotos(rest.map((file) => mixed.get(file) === true))[0];
+    void autoPickColors(next.map((i) => rest[i]));
   }
 
   const review = (productId: string, decision: "approved" | "rejected") =>
@@ -955,21 +1002,39 @@ export function AdminProductsPanel({
   function addPhotos(list: FileList | null) {
     clearError();
     const picked = Array.from(list ?? []);
-    const offset = keptImages.length + newFiles.length;
-    const accepted = picked.slice(0, Math.max(0, MAX_PRODUCT_IMAGES - offset));
-    setNewFiles((prev) => [...prev, ...accepted].slice(0, Math.max(0, MAX_PRODUCT_IMAGES - keptImages.length)));
-    if (accepted.length > 0) void autoPickColors(accepted, offset);
+    if (picked.length === 0) return;
+    // A product has one picture, so new photos take the place of the saved one.
+    setKeptImages([]);
+    const accepted = picked.slice(0, Math.max(0, MAX_PRODUCT_IMAGES - newFiles.length));
+    setNewFiles((prev) => [...prev, ...accepted].slice(0, MAX_PRODUCT_IMAGES));
+    if (accepted.length > 0) void checkPhotos(accepted);
+  }
+
+  /** Finds the mixed photos first, so colours are read from the first item only. */
+  async function checkPhotos(added: File[]) {
+    const answers = await Promise.all(added.map(detectMixed));
+    // An answer the poster has already given is kept.
+    setMixed((prev) => {
+      const next = new Map(prev);
+      added.forEach((file, i) => next.set(file, prev.get(file) ?? answers[i]));
+      return next;
+    });
+    const all = [...newFiles, ...added];
+    const first = groupPhotos(all.map((file) => mixed.get(file) ?? answers[added.indexOf(file)] ?? false))[0];
+    await autoPickColors(first.map((i) => all[i]));
   }
 
   const photos = [
     ...keptImages.map((image, index) => ({
       key: image.publicId,
       url: image.url,
+      file: undefined,
       remove: () => setKeptImages((prev) => prev.filter((_, i) => i !== index)),
     })),
     ...newFiles.map((file, index) => ({
       key: `${file.name}-${index}`,
       url: previews[index],
+      file,
       remove: () => setNewFiles((prev) => prev.filter((_, i) => i !== index)),
     })),
   ];
@@ -1078,14 +1143,19 @@ export function AdminProductsPanel({
             field="photos"
             error={fieldError}
             title="Photos"
-            hint={`Clear pictures sell faster. The first one is the cover. Up to ${MAX_PRODUCT_IMAGES}.`}
+            hint={`Up to ${MAX_PRODUCT_IMAGES}. Plain photos are joined into one picture. An already-mixed photo is posted as its own item.${isEditing ? " New photos replace the saved picture." : ""}`}
           >
             <div className={photos.length === 0 ? "" : "grid grid-cols-3 gap-2.5 sm:grid-cols-4 xl:grid-cols-6"}>
               {photos.map((photo, index) => (
-                <div key={photo.key} className="relative aspect-[4/5] overflow-hidden rounded-xl border border-[#E9E5DC] bg-[#EFEDE8]">
+                <div key={photo.key} className="min-w-0">
+                <div className="relative aspect-[4/5] overflow-hidden rounded-xl border border-[#E9E5DC] bg-[#EFEDE8]">
                   {photo.url && <Image src={photo.url} alt={`Photo ${index + 1}`} fill unoptimized sizes="160px" className="object-cover" />}
-                  {index === 0 && (
-                    <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">Cover</span>
+                  {photo.file && photo.file === plainFiles[0] && plainFiles.length > 1 ? (
+                    <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">Big</span>
+                  ) : (
+                    index === 0 && (
+                      <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">Cover</span>
+                    )
                   )}
                   <button
                     type="button"
@@ -1095,6 +1165,22 @@ export function AdminProductsPanel({
                   >
                     <X className="h-4 w-4" aria-hidden />
                   </button>
+                </div>
+                  {photo.file && (
+                    <label className="mt-1.5 flex min-h-8 items-center gap-1.5 text-[11px] font-semibold text-[#111111]">
+                      <input
+                        type="checkbox"
+                        checked={mixed.get(photo.file!) === true}
+                        disabled={!mixed.has(photo.file!)}
+                        onChange={(e) => {
+                          clearError();
+                          setMixed((prev) => new Map(prev).set(photo.file!, e.target.checked));
+                        }}
+                        className="h-4 w-4 accent-[#0F7A56]"
+                      />
+                      Already mixed
+                    </label>
+                  )}
                 </div>
               ))}
 
@@ -1121,6 +1207,35 @@ export function AdminProductsPanel({
                 </label>
               )}
             </div>
+            {groups.length > 0 && (posted > 0 || groups.length > 1) && (
+              <p role="status" className="mt-4 rounded-xl border border-[#F2D9A6] bg-[#FFF8E8] px-3 py-2.5 text-xs font-semibold text-[#7A4E00]">
+                {isEditing
+                  ? "A product has one picture. Add the other mixed photos as new products."
+                  : posted > 0
+                  ? `Item ${posted + 1} of ${posted + groups.length}. Pick its colours and stock, then save. If you leave now, the rest are not posted.`
+                  : `These photos make ${groups.length} items. You save them one at a time, with the same name, price and sizes.`}
+              </p>
+            )}
+            {!checking && (groups.length > 1 || plainFiles.length > 1) && (
+              <div className="mt-4">
+                <p className="mb-2 text-xs font-semibold text-[#111111]">How buyers will see {groups.length > 1 ? "them" : "it"}</p>
+                <ol className="flex flex-wrap gap-3">
+                  {groups.map((group, i) => {
+                    const url = group.length > 1 ? (collage?.files === plainFiles ? collage.url : "") : previews[newFiles.indexOf(group[0])];
+                    return (
+                      <li key={`${group[0].name}-${i}`} className={groups.length > 1 ? "w-28" : "w-full max-w-[18rem]"}>
+                        <div className="relative aspect-[4/5] overflow-hidden rounded-xl border border-[#E9E5DC] bg-white">
+                          {url && (
+                            <Image src={url} alt={`Item ${posted + i + 1}`} fill unoptimized sizes="288px" className={group.length > 1 ? "object-cover" : "object-contain"} />
+                          )}
+                        </div>
+                        {groups.length > 1 && <p className="mt-1 text-[11px] font-semibold text-[#6E6A63]">Item {posted + i + 1}</p>}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            )}
           </Section>
 
           {/* Colours */}
@@ -1384,46 +1499,6 @@ export function AdminProductsPanel({
                       </div>
                     ))}
                   </div>
-                </div>
-
-                {/* Photo per colour */}
-                <p className="mt-4 text-xs font-semibold text-[#111111]">
-                  Photo for each colour
-                </p>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {selectedColors.map((color) => {
-                    const current = variants.find((v) => sameText(v.color, color))?.imageIndex;
-                    return (
-                      <label
-                        key={color}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-[#E9E5DC] px-3 py-2 text-xs font-semibold text-[#111111]"
-                      >
-                        {color}
-                        <select
-                          value={current === undefined ? "" : String(current)}
-                          onChange={(e) =>
-                            setColorPhoto(
-                              color,
-                              e.target.value === "" ? undefined : Number(e.target.value),
-                            )
-                          }
-                          className="h-8 rounded-lg border border-[#DED9D0] bg-[#F7F5F2] px-2 text-xs font-normal text-[#111111]"
-                        >
-                          <option value="">Auto (first photo)</option>
-                          {keptImages.map((_, i) => (
-                            <option key={`kept-${i}`} value={i}>
-                              Photo {i + 1}
-                            </option>
-                          ))}
-                          {newFiles.map((_, i) => (
-                            <option key={`new-${i}`} value={keptImages.length + i}>
-                              New photo {i + 1}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    );
-                  })}
                 </div>
               </div>
             ) : (

@@ -17,6 +17,8 @@ const SELLER_IMAGE_MARKER = "/ogobest/sellers/";
 /** Photos the admin uploaded for the store's products before it had a seller account. */
 const STORE_IMAGE_MARKER = "/ogobest/products/";
 
+const ONE_PICTURE = "A product has one picture. Refresh the page and add your photos again.";
+
 export class SellerProductError extends Error {
   constructor(
     message: string,
@@ -176,6 +178,8 @@ export async function listSellerProducts(sellerId: string): Promise<Product[]> {
 export async function createSellerProduct(sellerId: string, input: unknown): Promise<Product> {
   const data = parseInput(input, sellerId);
   if (!data.id.startsWith("prod-")) throw new SellerProductError("Invalid product ID.", 400);
+  // The form joins several photos into one before uploading, to save storage.
+  if (data.images.length > 1) throw new SellerProductError(ONE_PICTURE, 400);
   const seller = await getSellerById(sellerId);
   const now = new Date().toISOString();
   const base: SellerProductInput = { ...data };
@@ -215,6 +219,8 @@ export async function updateSellerProduct(sellerId: string, productId: string, i
   const snapshot = await ref.get();
   const existing = snapshot.exists ? ({ ...(snapshot.data() as Omit<Product, "id">), id: productId } as Product) : null;
   if (!existing || existing.sellerId !== sellerId) throw new SellerProductError("Product not found.", 404);
+  // A product saved earlier with several photos may keep them, but never gain more.
+  if (data.images.length > Math.max(1, existing.images.length)) throw new SellerProductError(ONE_PICTURE, 400);
 
   // The location always follows the seller's profile.
   const seller = await getSellerById(sellerId);
