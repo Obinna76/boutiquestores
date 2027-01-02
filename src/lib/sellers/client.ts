@@ -88,6 +88,11 @@ export async function updateMySellRange(input: SellerRangeInput): Promise<Seller
   return data.seller;
 }
 
+export async function updateMyPins(pinnedProductIds: string[]): Promise<Seller> {
+  const data = await authedFetch<{ seller: Seller }>("/api/sellers", { method: "PATCH", body: JSON.stringify({ pinnedProductIds }) });
+  return data.seller;
+}
+
 export async function updateMyShopBanner(shopBanner: ShopBanner): Promise<Seller> {
   const data = await authedFetch<{ seller: Seller }>("/api/sellers", { method: "PATCH", body: JSON.stringify({ shopBanner }) });
   return data.seller;

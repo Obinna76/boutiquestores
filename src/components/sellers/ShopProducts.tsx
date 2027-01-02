@@ -1,16 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
-import { ProductImage } from "@/components/shop/ProductImage";
-import { optimizedImageUrl } from "@/lib/cloudinary/image";
+import { ProductCard } from "@/components/shop/ProductCard";
 import { useCartStore } from "@/lib/store/cart-store";
 import { findVariant, getProductTotalStock, getUniqueColors, getUniqueSizes, productStateId } from "@/lib/utils/catalog";
 import { matchesAudience } from "@/lib/utils/audience";
 import { formatNaira } from "@/lib/utils/currency";
-import { productDiscount } from "@/lib/utils/discount";
 import type { Product, ProductVariant } from "@/types/store";
 
 const TABS = [
@@ -64,7 +61,7 @@ export function ShopProductsView({ products, tab }: { products: Product[]; tab: 
       {shown.length === 0 ? (
         <p className="px-4 py-14 text-center text-sm text-[#5D5952]">Nothing in this section yet.</p>
       ) : (
-        <ul className="grid grid-cols-3 gap-x-2 gap-y-5 px-3 py-4 sm:gap-x-4 sm:gap-y-8 sm:px-6 md:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-6 px-3 py-4 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 sm:px-6 md:grid-cols-4">
           {shown.map((product) => (
             <li key={product.id} className="flex min-w-0 flex-col">
               <ShopProduct product={product} onChoose={() => setChoosing(product)} />
@@ -81,27 +78,11 @@ export function ShopProductsView({ products, tab }: { products: Product[]; tab: 
 function ShopProduct({ product, onChoose }: { product: Product; onChoose: () => void }) {
   const addToCart = useAddToCart(product);
   const available = product.variants.filter((v) => v.stock > 0);
-  const price = formatNaira(product.priceKobo);
-  const discount = productDiscount(product, product.priceKobo);
 
   return (
     <>
-      <Link
-        href={`/shop/product/${product.slug}`}
-        aria-label={`View ${product.name}, ${price}`}
-        className="relative block aspect-[3/4] overflow-hidden rounded-lg border border-[#ECE8E1] bg-[#F4F1EC]"
-      >
-        <ProductImage
-          src={optimizedImageUrl(product.images[0]?.url || "/images/placeholder-product.svg", 600)}
-          alt={product.images[0]?.alt || product.name}
-          sizes="(max-width: 768px) 33vw, 220px"
-          className="object-cover"
-        />
-      </Link>
-      <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5">
-        <span className="text-sm font-bold text-[#111111]">{price}</span>
-        {discount && <span className="text-[11px] text-[#9E9990] line-through">{formatNaira(discount.originalKobo)}</span>}
-      </p>
+      {/* The same card as the rest of the store, so buyers see every detail. */}
+      <ProductCard product={product} compact />
       <div className="mt-auto pt-2">
         <button
           type="button"

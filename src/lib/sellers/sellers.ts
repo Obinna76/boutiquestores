@@ -3,7 +3,7 @@ import { assertSelfieForApproval } from "@/lib/business/selfie-server";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { SELLER_AGREEMENT_VERSION } from "@/lib/sellers/agreement";
 import { SELLER_COMMISSION_PERCENT } from "@/lib/sellers/commission";
-import type { SellerApplicationInput, SellerDiscountInput, SellerProfileInput, SellerRangeInput, SellerShopBannerInput, SellerShopPhotoInput } from "@/lib/sellers/schema";
+import type { SellerApplicationInput, SellerDiscountInput, SellerProfileInput, SellerPinsInput, SellerRangeInput, SellerShopBannerInput, SellerShopPhotoInput } from "@/lib/sellers/schema";
 import type { Seller, SellerStatus } from "@/types/store";
 import { applyDiscountToProducts } from "@/lib/discounts/apply-discount";
 import { toTitleCase } from "@/lib/utils/account-name";
@@ -72,7 +72,7 @@ export async function createSellerApplication(input: {
 /** A seller updates their own business name, address and WhatsApp number. */
 export async function updateSellerProfile(
   sellerId: string,
-  input: Partial<SellerProfileInput & SellerShopPhotoInput & SellerShopBannerInput & SellerRangeInput>,
+  input: Partial<SellerProfileInput & SellerShopPhotoInput & SellerShopBannerInput & SellerRangeInput & SellerPinsInput>,
 ): Promise<Seller | null> {
   const ref = requireDb().collection(SELLERS_COLLECTION).doc(sellerId);
   const snapshot = await ref.get();

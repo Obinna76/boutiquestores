@@ -4,15 +4,18 @@ import { createTransferRecipient, resolveBankAccount } from "@/lib/paystack/clie
 import { createSellerApplication, getSellerById, updateSellerProfile } from "@/lib/sellers/sellers";
 import {
   sellerApplicationSchema,
+  sellerPinsSchema,
   sellerProfileSchema,
   sellerRangeSchema,
   sellerShopBannerSchema,
   sellerShopPhotoSchema,
+  type SellerPinsInput,
   type SellerProfileInput,
   type SellerRangeInput,
   type SellerShopBannerInput,
   type SellerShopPhotoInput,
 } from "@/lib/sellers/schema";
+import { listSellerProducts } from "@/lib/sellers/seller-products";
 import { acceptSelfie } from "@/lib/business/selfie-server";
 import { notifyAdminNewApplication, notifyApplicationReceived } from "@/lib/notifications/events";
 import { getIntegrationReadiness } from "@/lib/utils/env";
@@ -28,7 +31,7 @@ export async function GET(request: Request) {
   return NextResponse.json({ seller });
 }
 
-/** The seller edits their own details, what they sell, shop photo or shop banner. */
+/** The seller edits their own details, what they sell, shop photo, shop banner or pinned products. */
 export async function PATCH(request: Request) {
   const check = await verifyUserRequest(request);
   if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status });
@@ -37,7 +40,8 @@ export async function PATCH(request: Request) {
   const photo = sellerShopPhotoSchema.safeParse(body);
   const banner = sellerShopBannerSchema.safeParse(body);
   const range = sellerRangeSchema.safeParse(body);
-  const input: Partial<SellerProfileInput & SellerShopPhotoInput & SellerShopBannerInput & SellerRangeInput> | null = profile.success
+  const pins = sellerPinsSchema.safeParse(body);
+  const input: Partial<SellerProfileInput & SellerShopPhotoInput & SellerShopBannerInput & SellerRangeInput & SellerPinsInput> | null = profile.success
     ? profile.data
     : photo.success
       ? photo.data
@@ -45,7 +49,9 @@ export async function PATCH(request: Request) {
         ? banner.data
         : range.success
           ? range.data
-          : null;
+          : pins.success
+            ? pins.data
+            : null;
   if (!input) {
     const message = (profile.success ? undefined : profile.error.issues[0]?.message) ?? "Check the form and try again.";
     return NextResponse.json({ error: message }, { status: 400 });
@@ -54,6 +60,13 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Upload your shop photo first." }, { status: 400 });
   }
   try {
+    if (input.pinnedProductIds) {
+      // Only the seller's own products can be pinned to their page.
+      const own = new Set((await listSellerProducts(check.uid)).map((p) => p.id));
+      if (input.pinnedProductIds.some((id) => !own.has(id))) {
+        return NextResponse.json({ error: "You can only pin your own products." }, { status: 400 });
+      }
+    }
     const seller = await updateSellerProfile(check.uid, input);
     if (!seller) return NextResponse.json({ error: "You have not applied to sell yet." }, { status: 404 });
     return NextResponse.json({ seller });

@@ -434,6 +434,8 @@ export interface Seller {
   followerBoost?: number;
   /** What the seller put behind their name on their shop page. Missing means "default". */
   shopBanner?: ShopBanner;
+  /** Products the seller pinned to the top of their shop page, in the order pinned. */
+  pinnedProductIds?: string[];
   /** Commission the platform keeps from each sale, as a percentage. */
   commissionPercent: number;
   /** The seller's discount settings. Missing means discounts are off. */

@@ -3,13 +3,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ChevronRight, Plus, Search, Shirt, Store } from "lucide-react";
+import { AlertTriangle, ChevronRight, Pin, Plus, Search, Shirt, Store } from "lucide-react";
 import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
 import { LoadProblem, MessagePanel, Pill, WorkspaceSkeleton, primaryButton, type PillTone } from "@/components/partner/workspace";
+import { PinnedRow } from "@/components/sellers/PinnedRow";
 import { ShopLinkShare } from "@/components/sellers/ShopLinkShare";
 import { StockSheet } from "@/components/sellers/StockSheet";
 import { optimizedImageUrl } from "@/lib/cloudinary/image";
-import { fetchMySeller, fetchSellerOrders, fetchSellerProducts } from "@/lib/sellers/client";
+import { fetchMySeller, fetchSellerOrders, fetchSellerProducts, updateMyPins } from "@/lib/sellers/client";
+import { MAX_PINNED } from "@/lib/sellers/schema";
+import { runWithFeedback } from "@/lib/store/feedback-store";
 import { buildShelf, type Shelf, type ShelfItem } from "@/lib/sellers/inventory";
 import { useAccountStore } from "@/lib/store/account-store";
 import { formatNaira } from "@/lib/utils/currency";
@@ -65,6 +68,8 @@ export function MyShop() {
 
   return (
     <Shop
+      pinnedIds={seller.pinnedProductIds ?? []}
+      onSellerSaved={(saved) => setData((prev) => (prev ? { ...prev, seller: saved } : prev))}
       products={data.products}
       orders={data.orders}
       onProductSaved={(saved) => setData((prev) => (prev ? { ...prev, products: prev.products.map((p) => (p.id === saved.id ? saved : p)) } : prev))}
@@ -72,7 +77,15 @@ export function MyShop() {
   );
 }
 
-function Shop({ products, orders, onProductSaved }: { products: Product[]; orders: SellerOrderView[]; onProductSaved: (product: Product) => void }) {
+interface ShopProps {
+  products: Product[];
+  orders: SellerOrderView[];
+  pinnedIds: string[];
+  onProductSaved: (product: Product) => void;
+  onSellerSaved: (seller: Seller) => void;
+}
+
+function Shop({ products, orders, pinnedIds, onProductSaved, onSellerSaved }: ShopProps) {
   const shelf = useMemo(() => buildShelf(products, orders), [products, orders]);
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
@@ -82,6 +95,20 @@ function Shop({ products, orders, onProductSaved }: { products: Product[]; order
   const query = search.trim().toLowerCase();
   const shown = shelf.items.filter((i) => (filter === "all" || i.state === filter) && i.product.name.toLowerCase().includes(query));
   const open = products.find((p) => p.id === openId);
+  // Pins of products that have since been removed are dropped on the next save.
+  const pinned = pinnedIds.flatMap((id) => products.find((p) => p.id === id) ?? []);
+  const [pinning, setPinning] = useState(false);
+
+  async function togglePin(id: string) {
+    const ids = pinned.map((p) => p.id);
+    const unpin = ids.includes(id);
+    setPinning(true);
+    await runWithFeedback(
+      { processing: "Saving…", success: unpin ? "Unpinned" : "Pinned", message: unpin ? "Removed from the top of your shop page." : "Buyers now see it at the top of your shop page." },
+      async () => onSellerSaved(await updateMyPins(unpin ? ids.filter((x) => x !== id) : [...ids, id])),
+    );
+    setPinning(false);
+  }
 
   function showShelf(next: Filter) {
     setFilter(next);
@@ -105,6 +132,8 @@ function Shop({ products, orders, onProductSaved }: { products: Product[]; order
           {shelf.low} {shelf.low === 1 ? "product is" : "products are"} running low.
         </Alert>
       )}
+
+      {products.length > 0 && <Pinned pinned={pinned} busy={pinning} onUnpin={(id) => void togglePin(id)} />}
 
       <section ref={shelves} aria-labelledby="shelves-title" className="scroll-mt-20 space-y-3">
         <div className="flex items-center justify-between gap-3">
@@ -163,7 +192,15 @@ function Shop({ products, orders, onProductSaved }: { products: Product[]; order
             ) : (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {shown.map((item) => (
-                  <ShelfCard key={item.product.id} item={item} onOpen={() => setOpenId(item.product.id)} />
+                  <ShelfCard
+                    key={item.product.id}
+                    item={item}
+                    onOpen={() => setOpenId(item.product.id)}
+                    pinned={pinnedIds.includes(item.product.id)}
+                    // Buyers cannot see a hidden product, so it cannot be newly pinned.
+                    pinDisabled={pinning || (!pinnedIds.includes(item.product.id) && (pinned.length >= MAX_PINNED || hiddenLabel(item.product) !== null))}
+                    onPin={() => void togglePin(item.product.id)}
+                  />
                 ))}
               </ul>
             )}
@@ -222,7 +259,52 @@ function hiddenLabel(product: Product): string | null {
   return product.isPublished ? null : "Hidden";
 }
 
-function ShelfCard({ item, onOpen }: { item: ShelfItem; onOpen: () => void }) {
+/** What buyers see first on the shop page. */
+function Pinned({ pinned, busy, onUnpin }: { pinned: Product[]; busy: boolean; onUnpin: (id: string) => void }) {
+  return (
+    <section aria-labelledby="pinned-title" className="rounded-3xl bg-[#F6EFFC] p-3 sm:p-4">
+      <h2 id="pinned-title" className="flex items-center gap-2 font-sans text-lg font-extrabold tracking-tight">
+        <Pin className="h-4 w-4 fill-[#55198B] text-[#55198B]" aria-hidden />
+        Pinned
+        <span className="text-sm font-semibold text-[#6E6A63] tabular-nums">
+          {pinned.length}/{MAX_PINNED}
+        </span>
+      </h2>
+      <p className="mt-0.5 mb-3 text-sm text-[#5D5952]">
+        {pinned.length === 0 ? "Tap the pin on a product below. It shows first on your shop page." : "Buyers see these first. Swipe to see them all."}
+      </p>
+      {pinned.length > 0 && (
+        <PinnedRow
+          products={pinned}
+          action={(product) => (
+            <>
+              {hiddenLabel(product) && <p className="mb-1 text-center text-[11px] font-semibold text-[#7A4A00]">{hiddenLabel(product)}</p>}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onUnpin(product.id)}
+                aria-label={`Unpin ${product.name}`}
+                className={`h-9 w-full rounded-full border border-[#DED9D0] text-xs font-semibold text-[#4D4942] disabled:opacity-50 ${FOCUS}`}
+              >
+                Unpin
+              </button>
+            </>
+          )}
+        />
+      )}
+    </section>
+  );
+}
+
+interface ShelfCardProps {
+  item: ShelfItem;
+  onOpen: () => void;
+  pinned: boolean;
+  pinDisabled: boolean;
+  onPin: () => void;
+}
+
+function ShelfCard({ item, onOpen, pinned, pinDisabled, onPin }: ShelfCardProps) {
   const { product, pieces, state, sold, emptyOptions, lastSoldAt } = item;
   const image = product.images[0]?.url;
   const hidden = hiddenLabel(product);
@@ -230,7 +312,17 @@ function ShelfCard({ item, onOpen }: { item: ShelfItem; onOpen: () => void }) {
   const lastSale = lastSoldAt && new Date(lastSoldAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
   return (
-    <li className="min-w-0">
+    <li className="relative min-w-0">
+      <button
+        type="button"
+        onClick={onPin}
+        disabled={pinDisabled}
+        aria-pressed={pinned}
+        aria-label={`${pinned ? "Unpin" : "Pin"} ${product.name}`}
+        className={`absolute top-2 right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full shadow transition active:scale-95 disabled:opacity-40 ${FOCUS} ${pinned ? "bg-[#55198B] text-white" : "bg-white/95 text-[#111111]"}`}
+      >
+        <Pin className={`h-4 w-4 ${pinned ? "fill-current" : ""}`} aria-hidden />
+      </button>
       <button type="button" onClick={onOpen} className={`flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white text-left transition active:scale-[0.98] ${FOCUS}`}>
         <span className="relative block aspect-[4/5] w-full bg-[#EFEDE8]">
           {image && <Image src={optimizedImageUrl(image, 400)} alt="" fill sizes="(min-width: 1024px) 220px, 50vw" className={`object-cover ${state === "out" ? "opacity-50 grayscale" : ""}`} />}

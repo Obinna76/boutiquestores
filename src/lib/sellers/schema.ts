@@ -64,6 +64,15 @@ export type SellerShopPhotoInput = z.infer<typeof sellerShopPhotoSchema>;
 export const sellerShopBannerSchema = z.object({ shopBanner: z.enum(["default", "photo"]) });
 export type SellerShopBannerInput = z.infer<typeof sellerShopBannerSchema>;
 
+export const MAX_PINNED = 6;
+export const sellerPinsSchema = z.object({
+  pinnedProductIds: z
+    .array(z.string().min(1).max(120))
+    .max(MAX_PINNED, `You can pin up to ${MAX_PINNED} products.`)
+    .refine((ids) => new Set(ids).size === ids.length, "A product is pinned twice."),
+});
+export type SellerPinsInput = z.infer<typeof sellerPinsSchema>;
+
 export const discountTagColorSchema = z.custom<DiscountTagColorId>(
   (value) => DISCOUNT_TAG_COLORS.some((c) => c.id === value),
   "Choose a tag colour.",

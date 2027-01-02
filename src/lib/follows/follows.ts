@@ -59,7 +59,11 @@ export async function isFollowingShop(uid: string, sellerId: string): Promise<bo
 }
 
 /** What a shop page needs that must not wait for the cached shop list, so a change shows at once. */
-export async function getShopLive(sellerId: string): Promise<{ followerCount: number; banner: ShopBanner }> {
+export async function getShopLive(sellerId: string): Promise<{ followerCount: number; banner: ShopBanner; pinnedProductIds: string[] }> {
   const data = (await requireDb().collection(SELLERS_COLLECTION).doc(sellerId).get()).data() ?? {};
-  return { followerCount: followerTotal(data), banner: data.shopBanner === "photo" ? "photo" : "default" };
+  return {
+    followerCount: followerTotal(data),
+    banner: data.shopBanner === "photo" ? "photo" : "default",
+    pinnedProductIds: Array.isArray(data.pinnedProductIds) ? data.pinnedProductIds : [],
+  };
 }
