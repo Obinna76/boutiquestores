@@ -187,8 +187,8 @@ export function RiderDashboard({ view = { kind: "list" } }: { view?: RiderView }
         <RiderApplyForm
           onSubmitted={(rider) => {
             setApplication(rider);
-            // After registration the rider lands on their profile, where the payout account lives.
-            router.push("/ride/profile");
+            // After registration the rider lands on their settings, where the payout account lives.
+            router.push("/ride/settings");
           }}
         />
       );

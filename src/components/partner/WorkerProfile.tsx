@@ -44,7 +44,7 @@ export function WorkerProfile({ role, record, onBankSaved, detailsForm, storeCar
     );
   }
 
-  const href = (key: ProfileSection) => `/${role === "rider" ? "ride" : "collect"}/profile?section=${key}`;
+  const href = (key: ProfileSection) => `/${role === "rider" ? "ride" : "collect"}/settings?section=${key}`;
   const status = record.status ?? "approved";
   const name = record.name || "Your profile";
   const details = rider

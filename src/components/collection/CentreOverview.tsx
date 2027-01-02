@@ -119,7 +119,7 @@ export function CentreOverview({ home, stateName, sellers, awaiting, outstanding
             )}
           </Card>
 
-          <Card title="Next buses" count={buses.length} link={buses.length > 0 ? { href: tab("bucket"), label: "Hand over" } : undefined}>
+          <Card fold title="Next buses" count={buses.length} link={buses.length > 0 ? { href: tab("bucket"), label: "Hand over" } : undefined}>
             {buses.length === 0 ? (
               <Empty icon={Truck} title="Nothing for the bus" text="Parcels you confirm are grouped here by destination and travel day." />
             ) : (
@@ -144,7 +144,7 @@ export function CentreOverview({ home, stateName, sellers, awaiting, outstanding
             )}
           </Card>
 
-          <Card title="Expected from sellers" count={outstanding.length} link={outstanding.length > 0 ? { href: tab("submit"), label: "See all" } : undefined}>
+          <Card fold title="Expected from sellers" count={outstanding.length} link={outstanding.length > 0 ? { href: tab("submit"), label: "See all" } : undefined}>
             {outstanding.length === 0 ? (
               <Empty icon={CheckCircle2} title="Nothing outstanding" text="Every seller in this state has brought in their goods." />
             ) : (
@@ -160,7 +160,7 @@ export function CentreOverview({ home, stateName, sellers, awaiting, outstanding
         </div>
 
         {/* Last on phones, under the stages on desktop. */}
-        <Card title="Sellers" count={sellerRows.length} className="lg:col-span-2">
+        <Card fold title="Sellers" count={sellerRows.length} className="lg:col-span-2">
           {sellerRows.length === 0 ? (
             <p className="text-sm text-[#6E6A63]">No sellers in this state yet.</p>
           ) : (

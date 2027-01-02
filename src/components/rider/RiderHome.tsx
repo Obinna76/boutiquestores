@@ -58,11 +58,11 @@ export function RiderHome({ waiting, offerSingles, offerBuckets, mine, delivered
 
         <div className="grid min-w-0 gap-4 lg:col-span-3">
           {later.length > 0 && (
-            <Card title="Up next" count={later.length} link={{ href: DELIVERIES, label: "See all" }}>
+            <Card fold title="Up next" count={later.length} link={{ href: DELIVERIES, label: "See all" }}>
               <DeliveryRows packages={later.slice(0, LIST_LIMIT)} />
             </Card>
           )}
-          <Card title="Open offers" count={waiting} link={waiting > 0 ? { href: OFFERS, label: "See all" } : undefined}>
+          <Card fold title="Open offers" count={waiting} link={waiting > 0 ? { href: OFFERS, label: "See all" } : undefined}>
             {waiting === 0 ? (
               <Empty icon={Inbox} title="No offers right now" text="This page checks for new deliveries every minute." />
             ) : (

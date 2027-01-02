@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
       // Order emails sent before this was corrected link to /track-order.
       // The settings were once at /sell/profile, so old links to one of their sections still work.
       { source: "/sell/profile", has: [{ type: "query" as const, key: "section" }], destination: "/sell/settings", permanent: false },
+      { source: "/ride/profile", has: [{ type: "query" as const, key: "section" }], destination: "/ride/settings", permanent: false },
+      { source: "/collect/profile", has: [{ type: "query" as const, key: "section" }], destination: "/collect/settings", permanent: false },
       { source: "/track-order", destination: "/track", permanent: true },
       { source: "/about-us", destination: "/about", permanent: true },
       // Old rider and seller workspace pages, deleted from the app, keep working through these redirects.

@@ -29,13 +29,13 @@ interface NavItem {
 
 /** Where each workspace's account settings are, so they stay within the installed app. */
 export function settingsHref(role: WorkspaceRole): string {
-  return { seller: "/sell/settings", rider: "/ride/profile", collection: "/collect/profile" }[role];
+  return { seller: "/sell/settings", rider: "/ride/settings", collection: "/collect/settings" }[role];
 }
 
 /** The sections of each workspace. `home` is the workspace's own address, e.g. /collect/lagos. */
 function navItems(role: WorkspaceRole, home: string): NavItem[] {
   const tab = (key: string) => `${home}?tab=${key}`;
-  const profile: NavItem = { key: "profile", label: "Profile", icon: UserRound, href: settingsHref(role) };
+  const profile: NavItem = { key: "profile", label: "Profile", icon: UserRound, href: role === "rider" ? "/ride/profile" : "/collect/profile" };
   if (role === "seller") {
     return [
       { key: "overview", label: "Home", icon: Home, href: home },
@@ -67,7 +67,7 @@ function navItems(role: WorkspaceRole, home: string): NavItem[] {
 function activeKey(pathname: string, tab: string | null, items: NavItem[]): string {
   // The seller's profile is opened from the top bar, so it belongs to no section.
   if (pathname === "/sell/profile") return "";
-  if (/^\/(ride|collect)\/profile$/.test(pathname) || pathname === "/sell/shop" || pathname === "/sell/settings") return "profile";
+  if (/^\/(ride|collect)\/(profile|settings)$/.test(pathname) || pathname === "/sell/shop" || pathname === "/sell/settings") return "profile";
   if (pathname.startsWith("/sell/orders")) return "orders";
   if (pathname.startsWith("/ride/delivery")) return "deliveries";
   if (pathname.startsWith("/ride/bucket")) return "offers";

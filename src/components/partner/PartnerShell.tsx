@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { signOut } from "firebase/auth";
 import { CircleUser, LogOut, Settings } from "lucide-react";
 import { InstallAppButton } from "@/components/partner/InstallAppButton";
 import { getClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
 import { useAccountStore } from "@/lib/store/account-store";
-import { stateName } from "@/lib/constants/nigeria-states";
 import { fetchMyRider } from "@/lib/riders/client";
 import { fetchMySeller } from "@/lib/sellers/client";
 import { fetchMyOfficer } from "@/lib/officers/client";
@@ -17,7 +16,6 @@ import { STORE_INFO } from "@/lib/constants/store";
 import { BackButton } from "@/components/ui/BackButton";
 import { recordPageView } from "@/lib/navigation/visit-trail";
 import { shopLink } from "@/lib/utils/shop-link";
-import { WorkspaceMenu } from "@/components/partner/WorkspaceMenu";
 import { badgeIcon } from "@/components/partner/badge-icon";
 import { ShopBadge } from "@/components/sellers/ShopBadge";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
@@ -60,7 +58,6 @@ interface ProfileDetails {
   vehicle?: string;
   /** The address of this person's workspace home. */
   home: string;
-  rows: [string, string | undefined][];
 }
 
 /** Reads which page is open. Kept apart because reading ?tab= and ?section= needs its own Suspense. */
@@ -79,12 +76,6 @@ async function loadProfile(role: Role): Promise<ProfileDetails | null> {
       status: r.status ?? "approved",
       vehicle: r.vehicleType,
       home: "/ride",
-      rows: [
-        ["WhatsApp", r.whatsappNumber ?? r.phone],
-        ["State", r.state ? stateName(r.state) : undefined],
-        ["Vehicle", r.vehicleType],
-        ["Plate number", r.plateNumber],
-      ],
     };
   }
   if (role === "seller") {
@@ -94,11 +85,6 @@ async function loadProfile(role: Role): Promise<ProfileDetails | null> {
       name: s.businessName,
       status: s.status,
       home: "/sell/dashboard",
-      rows: [
-        ["WhatsApp", s.whatsappNumber],
-        ["State", s.state ? stateName(s.state) : undefined],
-        ["Business address", s.businessAddress],
-      ],
     };
   }
   const o = await fetchMyOfficer();
@@ -107,17 +93,12 @@ async function loadProfile(role: Role): Promise<ProfileDetails | null> {
     name: o.name,
     status: o.status,
     home: `/collect/${o.state}`,
-    rows: [
-      ["WhatsApp", o.whatsappNumber],
-      ["Collection centre", stateName(o.state)],
-    ],
   };
 }
 
 /**
  * The frame around every partner workspace. Desktop: a green sidebar with the sections.
- * Phones: a slim header and a bottom bar. The profile icon opens the worker's details: on their own page for
- * sellers, in a drop-down for riders and officers.
+ * Phones: a slim header and a bottom bar. The profile icon opens the worker's own page.
  * `wide` is for public landing pages, which set their own width and spacing.
  */
 export function PartnerShell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
@@ -126,11 +107,9 @@ export function PartnerShell({ children, wide = false }: { children: React.React
   const user = useAccountStore((s) => s.user);
   const status = useAccountStore((s) => s.status);
   const openAuth = useAccountStore((s) => s.openAuth);
-  const [open, setOpen] = useState(false);
   const [profile, setProfile] = useState<ProfileDetails | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => recordPageView(pathname, "business"), [pathname]);
 
   useEffect(() => {
@@ -145,25 +124,7 @@ export function PartnerShell({ children, wide = false }: { children: React.React
     };
   }, [role, status]);
 
-  // Close the profile menu on outside click or Escape.
-  useEffect(() => {
-    if (!open) return;
-    function onDown(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setOpen(false);
-    }
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
   function handleSignOut() {
-    setOpen(false);
     if (isFirebaseClientConfigured()) void signOut(getClientAuth());
   }
 
@@ -171,6 +132,9 @@ export function PartnerShell({ children, wide = false }: { children: React.React
   const nav = role && status === "signed_in" && profile?.status === "approved" ? { role, home: profile.home } : null;
   // While the profile loads, keep the sidebar's space so the page does not jump sideways.
   const sidebar = !!role && (!!nav || (status === "loading" && isPrivateWorkspacePath(pathname)) || (status === "signed_in" && !profile && !profileError && !profileLoaded));
+
+  // Settings pages are for filling in forms, and have a back button, so phones get no bottom bar there.
+  const bottomNav = role && pathname === settingsHref(role) ? null : nav;
 
   // Partners see their profile button, a greeting and their name on the left, in place of the store name.
   const identityLeft = !!role && status === "signed_in" && (!!profile || !profileLoaded);
@@ -203,30 +167,11 @@ export function PartnerShell({ children, wide = false }: { children: React.React
     </>
   );
 
-  /** A seller's button opens their profile page. Riders and officers get a drop-down. */
-  const profileMenu = (greet: boolean) =>
-    role === "seller" ? (
-      <Link href="/sell/profile" className={`${profileButtonClass} min-w-0`}>
-        {profileFace(greet)}
-      </Link>
-    ) : (
-    <div ref={menuRef} className="relative min-w-0">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={profileButtonClass}>
-        {profileFace(greet)}
-      </button>
-
-      {open && (
-        <WorkspaceMenu
-          name={profile?.name}
-          email={user?.email}
-          status={profile?.status}
-          rows={profile?.rows ?? []}
-          icon={role ? badgeIcon(role, profile?.vehicle) : undefined}
-          error={profileError}
-          onSignOut={handleSignOut}
-        />
-      )}
-    </div>
+  /** The button opens their profile page. */
+  const profileButton = (greet: boolean) => (
+    <Link href={role === "rider" ? "/ride/profile" : role === "seller" ? "/sell/profile" : "/collect/profile"} className={`${profileButtonClass} min-w-0`}>
+      {profileFace(greet)}
+    </Link>
   );
 
   /** Opens their settings, where they edit their details. Not needed on the settings page itself. */
@@ -244,7 +189,7 @@ export function PartnerShell({ children, wide = false }: { children: React.React
   const mainBar = (
     <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
       {identityLeft ? (
-        profileMenu(true)
+        profileButton(true)
       ) : (
         <Link
           href="/business"
@@ -258,7 +203,7 @@ export function PartnerShell({ children, wide = false }: { children: React.React
       <div className="flex shrink-0 items-center gap-2">
         {role && <InstallAppButton appName={APP_LABEL[role]} />}
         {status === "signed_in" ? (
-          !identityLeft && profileMenu(false)
+          !identityLeft && role && profileButton(false)
         ) : status === "signed_out" ? (
           <button
             type="button"
@@ -276,7 +221,7 @@ export function PartnerShell({ children, wide = false }: { children: React.React
   /** Pages other than the home screen: the page name in the middle, with the back or profile button on the left. */
   const titledBar = (page: WorkspacePageInfo) => (
     <div className="mx-auto grid h-16 max-w-6xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 sm:px-6 lg:px-8">
-      {page.back ? <BackButton fallback={page.back.fallback} area="business" /> : profileMenu(false)}
+      {page.back ? <BackButton fallback={page.back.fallback} area="business" /> : profileButton(false)}
       {/* Not a heading: each page has its own h1. */}
       <p className="truncate text-center font-sans text-base font-bold sm:text-lg">{page.title}</p>
       <div className="justify-self-end">{settingsLink}</div>
@@ -324,7 +269,7 @@ export function PartnerShell({ children, wide = false }: { children: React.React
           )}
         </header>
 
-        <div className={wide ? "" : `mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8 ${nav ? "pb-[calc(env(safe-area-inset-bottom)+7rem)] lg:pb-12" : "pb-12"}`}>
+        <div className={wide ? "" : `mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8 ${bottomNav ? "pb-[calc(env(safe-area-inset-bottom)+7rem)] lg:pb-12" : "pb-12"}`}>
           {children}
         </div>
 
@@ -342,9 +287,9 @@ export function PartnerShell({ children, wide = false }: { children: React.React
         )}
       </div>
 
-      {nav && (
+      {bottomNav && (
         <Suspense fallback={null}>
-          <WorkspaceBottomNav {...nav} />
+          <WorkspaceBottomNav {...bottomNav} />
         </Suspense>
       )}
     </div>

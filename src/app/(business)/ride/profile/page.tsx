@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { PartnerProfilePage } from "@/components/partner/PartnerProfilePage";
+import { WorkerAccount } from "@/components/partner/WorkerAccount";
 
 export const metadata: Metadata = {
   title: "Your profile",
-  description: "View and update your 9ja Boutique Stores partner details.",
+  description: "Your 9ja Boutique Stores rider account.",
 };
 
 export default function ProfilePage() {
-  return <PartnerProfilePage role="rider" />;
+  return <WorkerAccount role="rider" />;
 }

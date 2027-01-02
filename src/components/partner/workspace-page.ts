@@ -21,7 +21,7 @@ function opened(title: string, fallback: string): WorkspacePageInfo {
   return { title, back: { title, fallback } };
 }
 
-function profilePage(role: ProfileRole, path: string, params: Params, main: WorkspacePageInfo = { title: "Profile" }): WorkspacePageInfo {
+function profilePage(role: ProfileRole, path: string, params: Params, main: WorkspacePageInfo): WorkspacePageInfo {
   const section = parseProfileSection(params.get("section"));
   return section ? opened(profileSectionTitle(section, role), path) : main;
 }
@@ -43,7 +43,8 @@ export function workspacePageFor(pathname: string, params: Params): WorkspacePag
   if (pathname === "/sell") return { title: "Application" };
 
   if (pathname === "/ride") return tabPage("rider", params);
-  if (pathname === "/ride/profile") return profilePage("rider", pathname, params);
+  if (pathname === "/ride/profile") return { title: "Profile" };
+  if (pathname === "/ride/settings") return profilePage("rider", pathname, params, opened("Settings", "/ride/profile"));
   if (pathname.startsWith("/ride/delivery/")) return opened("Delivery", "/ride?tab=deliveries");
   if (pathname.startsWith("/ride/bucket/")) return opened("Bus bucket", "/ride?tab=offers");
   if (pathname.startsWith("/ride/list/")) {
@@ -51,7 +52,8 @@ export function workspacePageFor(pathname: string, params: Params): WorkspacePag
     return isRiderSection(section) ? opened(RIDER_SECTION_TITLES[section], "/ride") : null;
   }
 
-  if (pathname === "/collect/profile") return profilePage("collection", pathname, params);
+  if (pathname === "/collect/profile") return { title: "Profile" };
+  if (pathname === "/collect/settings") return profilePage("collection", pathname, params, opened("Settings", "/collect/profile"));
   if (pathname === "/collect") return { title: "Application" };
   return pathname.startsWith("/collect/") ? tabPage("collection", params) : null;
 }

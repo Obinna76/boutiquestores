@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Banknote, LogOut, Package, Pencil, ShoppingBag, TrendingUp, UserRound } from "lucide-react";
+import { Banknote, Package, Pencil, ShoppingBag, TrendingUp, UserRound } from "lucide-react";
 import { BankCard, Detail, DetailList, IdentityCard, ProfileHeader, formatDate } from "@/components/admin/AdminProfile";
 import { sellsText } from "@/components/admin/AdminSellerDetail";
 import { BusinessAuthCard } from "@/components/partner/BusinessAuthCard";
+import { SignOutButton } from "@/components/partner/SignOutButton";
 import { Card, LoadProblem, MessagePanel, Metric, WorkspaceSkeleton, secondaryButton } from "@/components/partner/workspace";
-import { logOut } from "@/lib/firebase/account";
 import { stateName } from "@/lib/constants/nigeria-states";
 import { fetchMyPayouts } from "@/lib/payouts/client";
 import { fetchMySeller, fetchSellerOrders, fetchSellerProducts } from "@/lib/sellers/client";
@@ -17,18 +17,6 @@ import { isStoreSeller } from "@/lib/sellers/store-seller";
 import { useAccountStore } from "@/lib/store/account-store";
 import { formatNaira } from "@/lib/utils/currency";
 import type { Seller } from "@/types/store";
-
-const signOutButton =
-  "flex h-12 w-full items-center justify-center gap-2 rounded-full bg-rose-50 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700";
-
-function SignOut() {
-  return (
-    <button type="button" onClick={() => void logOut()} className={signOutButton}>
-      <LogOut className="h-4 w-4" aria-hidden />
-      Sign out
-    </button>
-  );
-}
 
 /** The seller's profile page: everything the store holds about them, and sign out. */
 export function SellerAccount() {
@@ -56,7 +44,7 @@ export function SellerAccount() {
     return (
       <div className="mx-auto max-w-md space-y-4">
         {error ? <LoadProblem message={error} /> : <MessagePanel icon={UserRound} title="No profile yet" text="Your profile appears here after you apply." />}
-        <SignOut />
+        <SignOutButton />
       </div>
     );
   }
@@ -99,7 +87,7 @@ export function SellerAccount() {
         {!isStoreSeller(seller.id) && <IdentityCard selfie={seller.selfie} endpoint="/api/sellers/selfie" />}
       </div>
 
-      <SignOut />
+      <SignOutButton />
     </div>
   );
 }

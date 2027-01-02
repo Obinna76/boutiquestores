@@ -2,9 +2,9 @@ import { notFound, redirect } from "next/navigation";
 
 /** Profiles moved into each workspace. Old links keep working. */
 const PROFILE_PATHS: Record<string, string> = {
-  rider: "/ride/profile",
+  rider: "/ride/settings",
   seller: "/sell/settings",
-  collection: "/collect/profile",
+  collection: "/collect/settings",
 };
 
 export default async function PartnerProfileRoute({ params }: { params: Promise<{ role: string }> }) {
