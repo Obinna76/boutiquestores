@@ -4,6 +4,9 @@ import { RESERVED_SHOP_NAMES } from "@/lib/sellers/shop-slug";
 /** Seller short links live under this domain: ada.boutiquestores.ng. Unset turns them off. */
 const LINK_DOMAIN = process.env.NEXT_PUBLIC_SELLER_LINK_DOMAIN?.trim().toLowerCase() || null;
 
+/** Names that open one of our own pages: sell.boutiquestores.ng is the page for sellers. */
+const PAGE_NAMES: ReadonlyMap<string, string> = new Map([["sell", "/sell"]]);
+
 /** The longest name one part of a web address can have. */
 const MAX_LABEL = 63;
 
@@ -23,7 +26,8 @@ export function shortLinkTarget(host: string, pathname: string, search: string):
   const name = host.slice(0, -LINK_DOMAIN.length - 1);
   const isShop = !name.includes(".") && !RESERVED_SHOP_NAMES.has(name);
   const target = new URL(SITE_URL);
-  target.pathname = pathname === "/" && isShop ? `/${name}` : pathname;
+  const home = PAGE_NAMES.get(name) ?? (isShop ? `/${name}` : "/");
+  target.pathname = pathname === "/" ? home : pathname;
   target.search = search;
   return target;
 }
